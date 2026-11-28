@@ -1261,6 +1261,16 @@ function registerSchematicWriteTools(
           },
         };
       } catch (err) {
+        if (!transactionId || !projectId) {
+          const failure = bridgeFailure(err);
+          const suggestion = (err as { suggestion?: unknown } | null)?.suggestion;
+          return {
+            ...failure,
+            persistence_verified: false,
+            details:
+              typeof suggestion === 'string' ? { ...failure.details, suggestion } : failure.details,
+          };
+        }
         return transactionFailure(err);
       }
     },
