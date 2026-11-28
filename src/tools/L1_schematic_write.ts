@@ -1264,11 +1264,19 @@ function registerSchematicWriteTools(
         if (!transactionId || !projectId) {
           const failure = bridgeFailure(err);
           const suggestion = (err as { suggestion?: unknown } | null)?.suggestion;
+          const details =
+            typeof suggestion === 'string' ? { ...failure.details, suggestion } : failure.details;
           return {
             ...failure,
             persistence_verified: false,
             details:
-              typeof suggestion === 'string' ? { ...failure.details, suggestion } : failure.details,
+              failure.error_code === 'UNSUPPORTED_RUNTIME'
+                ? {
+                    ...details,
+                    recovery_guidance:
+                      'Do not retry automated deletion. Inspect the intended object in the focused schematic. If it is the intended text, use the editor Delete and Save workflow, then reopen to confirm persistence.',
+                  }
+                : details,
           };
         }
         return transactionFailure(err);
