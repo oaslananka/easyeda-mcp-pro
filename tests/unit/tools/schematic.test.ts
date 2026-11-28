@@ -1193,6 +1193,35 @@ describe('Schematic Tools', () => {
     });
   });
 
+  it('preserves the standalone legacy text-deletion refusal and manual recovery guidance', async () => {
+    const tool = registry.get('easyeda_schematic_delete_primitive')!;
+    const message =
+      'Native text deletion requires the verified EasyEDA Pro 4.1.105 single-text workflow';
+    const suggestion =
+      'Use the editor Delete and Save workflow on other runtimes; reopen to confirm persistence.';
+    bridgeCall.mockRejectedValueOnce(
+      Object.assign(new Error(message), {
+        code: 'UNSUPPORTED_RUNTIME',
+        suggestion,
+      }),
+    );
+
+    const result = await tool.handler(context, {
+      primitiveIds: ['legacy-text'],
+      confirmWrite: true,
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      persistence_verified: false,
+      error_code: 'UNSUPPORTED_RUNTIME',
+      error: message,
+      details: { suggestion },
+    });
+    expect(tool.outputSchema?.safeParse(result).success).toBe(true);
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     true,
     undefined,
