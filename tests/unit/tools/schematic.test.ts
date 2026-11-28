@@ -1256,6 +1256,49 @@ describe('Schematic Tools', () => {
     expect(bridgeCall).toHaveBeenCalledTimes(1);
   });
 
+  it('offers conditional text recovery even when an unsupported runtime gives no suggestion', async () => {
+    const tool = registry.get('easyeda_schematic_delete_primitive')!;
+    bridgeCall.mockRejectedValueOnce(
+      Object.assign(new Error('Unsupported runtime'), {
+        code: 'UNSUPPORTED_RUNTIME',
+      }),
+    );
+    const result = await tool.handler(context, { primitiveIds: ['text-1'], confirmWrite: true });
+    expect(result).toEqual({
+      success: false,
+      persistence_verified: false,
+      error_code: 'UNSUPPORTED_RUNTIME',
+      error: 'Unsupported runtime',
+      details: {
+        recovery_guidance:
+          'Do not retry automated deletion. Inspect the intended object in the focused schematic. If it is the intended text, use the editor Delete and Save workflow, then reopen to confirm persistence.',
+      },
+    });
+    expect(tool.outputSchema?.safeParse(result).success).toBe(true);
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves other standalone deletion errors without adding manual text recovery', async () => {
+    const tool = registry.get('easyeda_schematic_delete_primitive')!;
+    const details = { reason: 'target changed' };
+    bridgeCall.mockRejectedValueOnce(
+      Object.assign(new Error('Document changed'), {
+        code: 'DOCUMENT_TARGET_MISMATCH',
+        data: details,
+      }),
+    );
+    const result = await tool.handler(context, { primitiveIds: ['text-1'], confirmWrite: true });
+    expect(result).toEqual({
+      success: false,
+      persistence_verified: false,
+      error_code: 'DOCUMENT_TARGET_MISMATCH',
+      error: 'Document changed',
+      details,
+    });
+    expect(tool.outputSchema?.safeParse(result).success).toBe(true);
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     true,
     undefined,
