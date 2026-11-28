@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.24.5](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.4...easyeda-mcp-pro-v1.24.5) (2026-11-28)
+
+
+### Bug Fixes
+
+* **schematic:** preserve standalone delete refusal guidance ([#1204](https://github.com/oaslananka/easyeda-mcp-pro/issues/1204)) ([161d76d](https://github.com/oaslananka/easyeda-mcp-pro/commit/161d76d64e73805699b3ab2d1cdc20a9e32f2317))
+* **schematic:** provide safe standalone delete recovery guidance ([#1206](https://github.com/oaslananka/easyeda-mcp-pro/issues/1206)) ([12953c2](https://github.com/oaslananka/easyeda-mcp-pro/commit/12953c23cdbb61aecb589eb9ecec885144bc3114))
+
 ## [1.24.4](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.3...easyeda-mcp-pro-v1.24.4) (2026-11-28)
 
 
