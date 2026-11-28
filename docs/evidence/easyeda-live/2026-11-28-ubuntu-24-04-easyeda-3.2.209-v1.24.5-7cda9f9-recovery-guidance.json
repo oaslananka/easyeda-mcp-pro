@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "kind": "exact-v1245-native-legacy-refusal-recovery-guidance",
+  "recordedAtUtc": "2026-11-28T23:26:44Z",
+  "candidate": {
+    "releasePullRequest": 1205,
+    "exactCommit": "7cda9f9292163bb1c7c50c2db5caafb99ff84851",
+    "treeSha1": "fe9cba6cba6ee12e73ca864261c12f50b2d47bb1",
+    "packageVersion": "1.24.5",
+    "compatibilitySensitiveTreeSha1": {
+      "easyeda-bridge-extension/src": "813959ee1e560cf0e42418e8ad5fb55693c3ee20",
+      "src/bridge": "f43cbbe82d20135c085bea6c1f748285e46dce1f",
+      "src/remote": "5ee2cbfc4226456fe47b25c5dad2b7918ba00177",
+      "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+      "src/tools": "26f4627ceae66a7c064adb976c96fc680a5a6f67",
+      "src/transactions": "4a6246ec5d21aaa4db28d61b6723923728c2a7b5"
+    },
+    "extensionSha256": "ee14e910098c29a7d55e0b38a429aefb068a0a7309827ff03c85105abc9a69b8",
+    "extensionBytes": 253594,
+    "matchingPreviouslyOwnerInstalledArchive": true,
+    "dependencyLockSha256": "01c611d022790064bce68e8266bb53743bd5f81be6fc4521ab7ce5643bf44387",
+    "nodeVersion": "24.22.3",
+    "pnpmVersion": "11.29.0"
+  },
+  "environment": {
+    "operatingSystem": "Ubuntu 24.04.5 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-44-generic",
+    "nodeVersion": "24.22.3"
+  },
+  "editor": {
+    "version": "3.2.209.8a704eab",
+    "electronVersion": "not independently recorded",
+    "electronVersionProvenance": "Electron version not independently measured during these exact-candidate runs.",
+    "chromiumVersion": "not independently recorded",
+    "chromiumVersionProvenance": "Chromium version not independently measured during these exact-candidate runs."
+  },
+  "extension": {
+    "installedPackageVersion": "1.24.5",
+    "loaderReportedVersion": "1.24.5",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "2a1dbe73076c707d",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d2b40x588exdfcd",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "ee14e910098c29a7d55e0b38a429aefb068a0a7309827ff03c85105abc9a69b8",
+    "packageSizeBytes": 253594
+  },
+  "fixture": {
+    "project": "Owner-controlled isolated local disposable schematic, previously saved marker; no personal design",
+    "schematic": "Focus-verified P1; one existing text marker; zero components and wires",
+    "disposable": true,
+    "readOnly": false
+  },
+  "nativeAcceptance": {
+    "validatedAtUtc": "2026-11-28T23:16:20Z",
+    "health": {
+      "status": "ok",
+      "version": "1.24.5",
+      "easyeda_version": "3.2.209",
+      "extension_version": "1.24.5"
+    },
+    "exactTargetVerified": true,
+    "unconfirmedDenied": true,
+    "confirmedRefusal": {
+      "success": false,
+      "persistenceVerified": false,
+      "errorCode": "UNSUPPORTED_RUNTIME",
+      "reason": "native component type read failed",
+      "originalSuggestion": "Use a verified rollback-capable workflow; net flags, ports, sheets, and unknown component kinds cannot be deleted standalone.",
+      "recoveryGuidance": "Do not retry automated deletion. Inspect the intended object in the focused schematic. If it is the intended text, use the editor Delete and Save workflow, then reopen to confirm persistence."
+    },
+    "exactMarkerRetained": true,
+    "beforeAndAfterComponents": 0,
+    "beforeAndAfterWires": 0,
+    "fixtureSha256BeforeAndAfter": "9da104370110ad0e17eec787d04164312f78233694cbed7753c148cf302e00fb",
+    "sqliteIntegrity": "ok",
+    "cleanupVerified": true,
+    "firstPreflightFailedBeforeMutation": true,
+    "onlineModeRestored": true
+  },
+  "separateOnlineReadOnlyRuntime": {
+    "health": {
+      "status": "ok",
+      "server": "1.24.5",
+      "extension": "1.24.5",
+      "easyeda": "3.2.209"
+    },
+    "bridgeVersion": "1.0.0",
+    "registryHash": "2a1dbe73076c707d",
+    "computedNativeRegistryHash": "2a1dbe73076c707d",
+    "listsMatch": true,
+    "devMode": false,
+    "dispatcherBuildId": "d2b40x588exdfcd",
+    "source": "loader_status",
+    "methodCount": 88,
+    "selfTest": {
+      "passed": true,
+      "checks": [
+        {
+          "name": "config_valid",
+          "status": "pass",
+          "message": "Config valid"
+        },
+        {
+          "name": "bridge_connected",
+          "status": "pass",
+          "message": "Bridge connected"
+        },
+        {
+          "name": "easyeda_version_detected",
+          "status": "pass",
+          "message": "EasyEDA Pro version 3.2.209"
+        },
+        {
+          "name": "extension_version_match",
+          "status": "pass",
+          "message": "Extension version matches server version"
+        },
+        {
+          "name": "method_registry_match",
+          "status": "skipped",
+          "message": "Skipped: extension did not report a dispatcher method-list hash (pre-0.22 build)"
+        }
+      ]
+    }
+  },
+  "reportSha256": {
+    "nativeAcceptance": "b491946e6ca2c91c6b6b5e60c004558ce2d6517bc4eadbe519b6df8e99cd7307",
+    "onlineRuntime": "8d2327e12fb12eb5e36655ef45fbabde6710c46413003d28112890dcf06d8940"
+  },
+  "knownLimitations": [
+    "Exact candidate acceptance is limited to EasyEDA Pro 3.2.209 on Ubuntu x86_64; Electron and Chromium versions were not independently measured. Native Windows/macOS GUI and EasyEDA 4.1.105 native deletion were not tested.",
+    "The same owner-installed extension archive was rebuilt byte-identically; the installed internal extension storage was not independently read back. The baked build identity was corroborated by the separate Online read-only probe and build with hot-swap off.",
+    "Handshake method hash was not reported (self-test skipped that field). Independent comparison of all 88 live native capabilities and registered server methods gave identical sorted lists and computed hash. This is not an assertion of handshake hash reporting.",
+    "Offline test invoked one confirmed standalone delete request, which failed closed before mutation. Exact marker and zero-component/zero-wire inventory were retained; fixture bytes and SQLite integrity remained unchanged. No successful native delete, new save/reopen, full 34/34 acceptance or Beta API deletion is claimed for this exact candidate.",
+    "The first connection preflight failed without sending any mutation request; second attempt passed. No production Cloud or independent real-user acceptance, electrical sign-off, manufacturing or provider interaction. Prior test evidence remains historical."
+  ],
+  "evidence": ["https://github.com/oaslananka/easyeda-mcp-pro/pull/1205#issuecomment-7247339341"]
+}
