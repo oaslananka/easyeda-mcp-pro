@@ -1222,6 +1222,40 @@ describe('Schematic Tools', () => {
     expect(bridgeCall).toHaveBeenCalledTimes(1);
   });
 
+  it('provides safe manual recovery when the native standalone deletion owner is unknown', async () => {
+    const tool = registry.get('easyeda_schematic_delete_primitive')!;
+    const message = 'Standalone delete refused for legacy-text: native component type read failed';
+    const suggestion =
+      'Use a verified rollback-capable workflow; net flags, ports, sheets, and unknown component kinds cannot be deleted standalone.';
+    bridgeCall.mockRejectedValueOnce(
+      Object.assign(new Error(message), {
+        code: 'UNSUPPORTED_RUNTIME',
+        suggestion,
+        data: { primitiveId: 'legacy-text' },
+      }),
+    );
+
+    const result = await tool.handler(context, {
+      primitiveIds: ['legacy-text'],
+      confirmWrite: true,
+    });
+
+    expect(result).toMatchObject({
+      success: false,
+      persistence_verified: false,
+      error_code: 'UNSUPPORTED_RUNTIME',
+      error: message,
+      details: {
+        primitiveId: 'legacy-text',
+        suggestion,
+        recovery_guidance:
+          'Do not retry automated deletion. Inspect the intended object in the focused schematic. If it is the intended text, use the editor Delete and Save workflow, then reopen to confirm persistence.',
+      },
+    });
+    expect(tool.outputSchema?.safeParse(result).success).toBe(true);
+    expect(bridgeCall).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     true,
     undefined,
