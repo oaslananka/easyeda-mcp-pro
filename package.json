@@ -135,13 +135,13 @@
     "build:apps": "node scripts/build-mcp-apps.mjs"
   },
   "dependencies": {
-    "@better-auth/cimd": "1.7.28",
-    "@better-auth/mcp": "1.7.28",
-    "@better-auth/oauth-provider": "1.7.28",
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
     "@modelcontextprotocol/ext-apps": "2.0.4",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.4.0",
-    "better-auth": "1.7.28",
+    "better-auth": "1.7.29",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "8.7.5",
