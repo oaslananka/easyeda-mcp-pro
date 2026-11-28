@@ -51,6 +51,14 @@ describe('Remote Relay documentation policy', () => {
     const guide = read('docs/guide/cloud-ai-connectors.md');
 
     expect(status).not.toContain('not-yet-released');
+    const latest = status.split('## Latest recorded owner-pilot deployment')[1]?.split('\n## ')[0];
+    expect(latest).toContain('Hosted Cloud 1.19.1');
+    expect(latest).toContain('issuecomment-7159351365');
+    expect(latest).toContain('issuecomment-7160975188');
+    expect(latest).toContain('1.24.4');
+    expect(latest).toContain('not deployed');
+    expect(latest).toContain('issuecomment-7241797843');
+    expect(latest).toContain('public rollout #850 remains HOLD');
     expect(status).toContain('Hosted Cloud 1.19.0');
     expect(status).toContain('issuecomment-7148198015');
     expect(status).toContain('Earlier owner-pilot native acceptance (2026-11-21)');
@@ -62,6 +70,20 @@ describe('Remote Relay documentation policy', () => {
     expect(guide).not.toContain('#1057 is Draft');
     expect(guide).toContain('[Canonical Remote Relay status](../REMOTE_RELAY_STATUS.md)');
     expect(guide).toContain('MCP OAuth connected does not mean EasyEDA is connected.');
+  });
+
+  it('makes the owner-pilot boundary visible before Cloud connection instructions', () => {
+    const readme = read('README.md');
+    expect(readme).toContain('[Cloud pilot (restricted)]');
+    const setup = readme
+      .split('## Use with ChatGPT, Claude, Cursor or Codex')[1]
+      ?.split('\n## ')[0];
+    expect(setup).toContain('owner-restricted pilot, not general availability');
+    expect(setup).toContain('[Local MCP]');
+    expect(setup).toContain('[Remote Relay status](docs/REMOTE_RELAY_STATUS.md)');
+    expect(setup?.indexOf('owner-restricted pilot')).toBeLessThan(
+      setup?.indexOf('open the guided Cloud connection') ?? -1,
+    );
   });
 
   it('links the canonical status page from VitePress navigation', () => {

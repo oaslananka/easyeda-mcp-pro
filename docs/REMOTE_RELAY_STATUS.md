@@ -6,7 +6,35 @@
 
 `MCP_BRIDGE_BACKEND=remote_relay` is an implemented, explicitly selected runtime path. It is not the default and is not yet advertised as Beta or production-ready. Local bridge mode remains the supported default.
 
-## Latest recorded owner-pilot deployment (2026-11-24 UTC)
+## Latest recorded owner-pilot deployment (2026-11-25 UTC)
+
+**Experimental; public rollout #850 remains HOLD.** Hosted Cloud 1.19.1
+was deployed to the existing owner-restricted pilot from the immutable
+published release image. One healthy SQLite writer, verified backup and
+rollback image, OAuth discovery, unauthenticated access denial and preservation
+of the authenticated workspace were recorded in the
+[deployment evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7159351365).
+
+The exact deployed 1.19.1 subsequently passed bounded owner-operated
+[native pairing, read and ERC](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7160975188),
+[session-only recovery](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7161153065)
+and [browser-scoped simulated network interruption](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7161367364).
+The separately authenticated second account was operated by the same maintainer;
+[read isolation evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7161621550)
+is not independent human acceptance. Earlier native write/export evidence
+remains version-specific.
+
+As of 2026-11-28, published stable 1.24.4 was **not deployed** to this pilot.
+The [isolated image rollback rehearsal](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7241641071)
+and [synthetic OAuth grant continuity and revocation rehearsal](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7241797843)
+passed; these are not live provider callbacks, native acceptance or production
+rollout evidence. Production origin isolation remains unaccepted
+([ingress evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7236727150)).
+Historical credential remediation, actual suspension/expiry and remembered-device
+recovery, remaining native V4 checks and the independent new-user journey
+remain open. Local MCP is unaffected.
+
+## Earlier recorded owner-pilot deployment (2026-11-24 UTC)
 
 **Experimental; public rollout #850 remains HOLD.** Hosted Cloud 1.19.0
 was deployed in place to the existing owner-restricted pilot from the
