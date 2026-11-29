@@ -1,4 +1,5 @@
 import { type ToolContext } from '../tools/types.js';
+import { readStable } from '../live/readback.js';
 import { gatherLivePrimitiveBounds, incompleteLiveBoundsMessage } from './live-primitive-bounds.js';
 import { buildEngineSheetGeometry } from './live-functional-layout.js';
 import { gatherLiveSchematicSnapshot } from './live-snapshot.js';
@@ -213,13 +214,35 @@ export async function applyLiveLayoutAutofix(
       transactionManager,
       bridge: ctx.bridge,
       readConnectivity: () => readLiveConnectivityFingerprint(ctx, projectId),
+      verifyLayout: async () => {
+        const read = await readStable(() =>
+          gatherLiveLayoutAutofixPreview(ctx, projectId, options),
+        );
+        const actual = read.value;
+        const fixed = new Set(preview.moves.flatMap((move) => move.resolvesViolationIds));
+        const initial = new Set(preview.violations.map((violation) => violation.id));
+        if (
+          !read.stable ||
+          actual.unavailablePrimitiveIds.length > 0 ||
+          actual.primitiveCount !== primitiveCount ||
+          actual.preview.violations.some(
+            (violation) => fixed.has(violation.id) || !initial.has(violation.id),
+          )
+        ) {
+          throw new Error(
+            'Native layout readback does not confirm the planned geometry improvement.',
+          );
+        }
+      },
       ...(options.batchSize !== undefined ? { batchSize: options.batchSize } : {}),
     });
     return toApplyResult(base, result);
   } catch (error) {
     if (error instanceof LayoutAutofixConnectivityError) {
       return toApplyResult(base, error.result, {
-        errorCode: 'AUTOFIX_ROLLED_BACK',
+        errorCode: error.result.rollbackVerified
+          ? 'AUTOFIX_ROLLED_BACK'
+          : 'AUTOFIX_ROLLBACK_UNVERIFIED',
         error: error.message,
       });
     }
@@ -228,7 +251,11 @@ export async function applyLiveLayoutAutofix(
       applied: false,
       batchesVerified: 0,
       actualStateReadAfterFailure: false,
-      report: preview.report,
+      report: {
+        ...preview.report,
+        fixed: [],
+        remaining: preview.violations.map((issue) => issue.id),
+      },
       errorCode: 'AUTOFIX_APPLY_FAILED',
       error: error instanceof Error ? error.message : String(error),
     };

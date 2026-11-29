@@ -27,6 +27,10 @@ interface BridgeFixtureOptions {
   changeNoConnectAfterWrite?: boolean;
   overlappingPins?: 'before' | 'after';
   incompleteOccupancy?: boolean;
+  whitespaceSensitive?: boolean;
+  movement?: 'noop' | 'wrong-position';
+  staleBounds?: boolean;
+  failedRestore?: boolean;
 }
 
 function buildBridgeMock(options: BridgeFixtureOptions = {}) {
@@ -36,6 +40,7 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
   // counter -- otherwise the pre-write "before" checkpoint never stabilizes
   // on a single consistent value.
   let writeHappened = false;
+  let position = { x: COMPONENT_ITEM.x, y: COMPONENT_ITEM.y };
   return vi.fn(async (method: string, params: any) => {
     switch (method) {
       case 'schematic.getSheetInfo':
@@ -49,9 +54,23 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
                 { ...COMPONENT_ITEM, primitiveId: 'unknown-blocker', reference: 'U2' },
               ],
             }
-          : { total: 1, items: [COMPONENT_ITEM] };
+          : { total: 1, items: [{ ...COMPONENT_ITEM, ...position }] };
       case 'schematic.primitiveBounds':
-        return { items: [BOUNDS_ITEM] };
+        return {
+          items: [
+            options.staleBounds
+              ? BOUNDS_ITEM
+              : {
+                  ...BOUNDS_ITEM,
+                  bounds: {
+                    minX: position.x,
+                    maxX: position.x + 40,
+                    minY: position.y - 20,
+                    maxY: position.y,
+                  },
+                },
+          ],
+        };
       case 'api.call':
         return {
           result: [
@@ -91,11 +110,30 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
             }
           : { total: 0, samples: [] };
       case 'schematic.getPrimitiveSnapshot':
-        return { primitiveId: params?.primitiveId, position: { x: 600, y: 100 } };
+        return {
+          primitiveId: params?.primitiveId,
+          primitiveKind: 'component',
+          property: {
+            ...position,
+            ...(options.whitespaceSensitive
+              ? { otherProperty: { Description: 'Native description ' } }
+              : {}),
+          },
+        };
       case 'schematic.modifyPrimitive':
         writeHappened = true;
+        if (options.movement !== 'noop') {
+          const { x, y } = params.property;
+          if (typeof x === 'number' && typeof y === 'number') {
+            position = { x: x + (options.movement === 'wrong-position' ? 1 : 0), y };
+          }
+        }
         return { ok: true };
       case 'schematic.restorePrimitiveSnapshot':
+        if (!options.failedRestore) {
+          position = { ...params.snapshot.property };
+          writeHappened = false;
+        }
         return { ok: true };
       default:
         throw new Error(`Unexpected method ${method}`);
@@ -184,6 +222,26 @@ describe('easyeda_schematic_layout_autofix_apply', () => {
     );
   });
 
+  it('keeps the violation unresolved when native attribute preservation cannot be guaranteed', async () => {
+    const bridgeCall = buildBridgeMock({ whitespaceSensitive: true });
+    const result = await registry
+      .get('easyeda_schematic_layout_autofix_apply')!
+      .handler(makeContext(bridgeCall), { projectId: 'project-whitespace', confirmWrite: true });
+    expect(result).toMatchObject({
+      applied: false,
+      errorCode: 'AUTOFIX_APPLY_FAILED',
+      batchesVerified: 0,
+      report: { fixed: [], remaining: [result.violations[0].id] },
+    });
+    expect(result.transactionId).toBeUndefined();
+    expect(result.error).toMatch(/whitespace-sensitive/);
+    expect(bridgeCall).not.toHaveBeenCalledWith('schematic.modifyPrimitive', expect.anything());
+    expect(bridgeCall).not.toHaveBeenCalledWith(
+      'schematic.restorePrimitiveSnapshot',
+      expect.anything(),
+    );
+  });
+
   it('applies the move and commits when connectivity stays stable across the write batch', async () => {
     const bridgeCall = buildBridgeMock();
     const result = await registry
@@ -199,14 +257,68 @@ describe('easyeda_schematic_layout_autofix_apply', () => {
     expect(result.report.remaining).toEqual([]);
     expect(result.transactionState).toBe('committed');
     expect(result.errorCode).toBeUndefined();
-    expect(bridgeCall).toHaveBeenCalledWith(
-      'schematic.modifyPrimitive',
-      expect.objectContaining({ primitiveId: 'component-u1' }),
-    );
+    expect(bridgeCall).toHaveBeenCalledWith('schematic.modifyPrimitive', {
+      primitiveId: 'component-u1',
+      property: result.moves[0].to,
+    });
     expect(bridgeCall).not.toHaveBeenCalledWith(
       'schematic.restorePrimitiveSnapshot',
       expect.anything(),
     );
+  });
+
+  it.each(['noop', 'wrong-position'] as const)(
+    'does not report a fixed violation after a native %s acknowledgement',
+    async (movement) => {
+      const bridgeCall = buildBridgeMock({ movement });
+      const result = await registry
+        .get('easyeda_schematic_layout_autofix_apply')!
+        .handler(makeContext(bridgeCall), {
+          projectId: 'project-movement-' + movement,
+          confirmWrite: true,
+        });
+      expect(result).toMatchObject({
+        applied: false,
+        errorCode: 'AUTOFIX_ROLLED_BACK',
+        transactionState: 'rolled-back',
+        report: { fixed: [], remaining: [result.violations[0].id] },
+      });
+      expect(result.error).toMatch(/requested position/);
+    },
+  );
+
+  it('refuses a position change whose rendered bounds still violate the intended geometry', async () => {
+    const bridgeCall = buildBridgeMock({ staleBounds: true });
+    const result = await registry
+      .get('easyeda_schematic_layout_autofix_apply')!
+      .handler(makeContext(bridgeCall), { projectId: 'project-stale-bounds', confirmWrite: true });
+    expect(result).toMatchObject({
+      applied: false,
+      errorCode: 'AUTOFIX_ROLLED_BACK',
+      transactionState: 'rolled-back',
+      report: { fixed: [], remaining: [result.violations[0].id] },
+    });
+    expect(result.error).toMatch(/geometry improvement/);
+  });
+
+  it('reports unverified rollback when native restore leaves an incorrect position', async () => {
+    const bridgeCall = buildBridgeMock({ movement: 'wrong-position', failedRestore: true });
+    const result = await registry
+      .get('easyeda_schematic_layout_autofix_apply')!
+      .handler(makeContext(bridgeCall), {
+        projectId: 'project-failed-restore',
+        confirmWrite: true,
+      });
+    expect(result).toMatchObject({
+      applied: false,
+      errorCode: 'AUTOFIX_ROLLBACK_UNVERIFIED',
+      transactionState: 'failed',
+      report: { fixed: [], remaining: [result.violations[0].id] },
+    });
+    expect(result.error).toMatch(/inspect the native document/);
+    expect(
+      bridgeCall.mock.calls.filter(([method]) => method === 'schematic.restorePrimitiveSnapshot'),
+    ).toHaveLength(1);
   });
 
   it('rolls back and reports the failure when the move changes connectivity', async () => {

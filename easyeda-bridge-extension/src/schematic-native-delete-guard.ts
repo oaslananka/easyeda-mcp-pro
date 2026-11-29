@@ -61,7 +61,7 @@ function canonicalJsonSnapshot(value: unknown, seen = new WeakSet<object>()): un
   }
 }
 
-function witnessedSnapshotMatches(
+export function witnessedSnapshotMatches(
   expected: SchematicPrimitiveSnapshot,
   actual: SchematicPrimitiveSnapshot,
 ): boolean {

@@ -1268,8 +1268,8 @@ export function registerSchematicLayoutTools(
     name: 'easyeda_schematic_layout_autofix_apply',
     title: 'Apply cosmetic schematic layout autofix moves',
     description:
-      'Apply cosmetic moves in a snapshot-backed transaction. Refuses missing component bounds or ambiguous pin endpoints before writing. ' +
-      'Verifies connectivity after each batch; connectivity changes or write failures trigger rollback. dryRun:true previews only.',
+      'Apply component moves with complete bounds and unambiguous pins; connected or whitespace-sensitive components may be refused. ' +
+      'Checks position, properties, geometry and connectivity; failures roll back or report unverified recovery. dryRun:true previews only.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'high',

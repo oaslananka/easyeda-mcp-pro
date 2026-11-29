@@ -2455,6 +2455,65 @@ describe('schematic transaction operations', () => {
     });
   });
 
+  it('refuses position writes with whitespace-sensitive attributes before native mutation', async () => {
+    const modify = vi.fn(async () => true);
+    const current = {
+      getState_PrimitiveId: () => 'cmp-risk',
+      getState_ComponentType: () => 'component',
+      getState_X: () => 300,
+      getState_Y: () => 400,
+      getState_OtherProperty: () => ({ Description: 'Native description ' }),
+    };
+    const { operations, callFirst } = createSubject({
+      SCH_PrimitiveComponent: { get: vi.fn().mockResolvedValue(current), modify },
+      SCH_PrimitiveWire: { getAll: vi.fn().mockResolvedValue([]) },
+    });
+    callFirst.mockResolvedValue([{ getState_X: () => 280, getState_Y: () => 400 }]);
+    await expect(operations.modifyPrimitive('cmp-risk', { x: 50, y: 780 })).rejects.toThrow(
+      /whitespace/i,
+    );
+    expect(modify).not.toHaveBeenCalled();
+  });
+
+  it('preserves exact native attributes during a position-only move and its rollback', async () => {
+    let x = 300;
+    let y = 400;
+    let description = 'Native description';
+    const component = {
+      getState_PrimitiveId: () => 'cmp-position',
+      getState_ComponentType: () => 'component',
+      getState_X: () => x,
+      getState_Y: () => y,
+      getState_Designator: () => 'R3',
+      getState_OtherProperty: () => ({ Description: description, Value: '1k' }),
+    };
+    const modify = vi.fn(async (_id: string, property: Record<string, unknown>) => {
+      if (typeof property.x === 'number') x = property.x;
+      if (typeof property.y === 'number') y = property.y;
+      // Observed on native 3.2.209: replaying otherProperty trims Description.
+      if (property.otherProperty) description = description.trim();
+      return component;
+    });
+    const { operations, callFirst } = createSubject({
+      SCH_PrimitiveComponent: { get: vi.fn().mockResolvedValue(component), modify },
+      SCH_PrimitiveWire: { getAll: vi.fn().mockResolvedValue([]) },
+    });
+    callFirst.mockImplementation(async () => [{ getState_X: () => x - 20, getState_Y: () => y }]);
+    const before = await operations.getPrimitiveSnapshot('cmp-position', 'component');
+    await operations.modifyPrimitive('cmp-position', { x: 50, y: 780 });
+    expect(modify).toHaveBeenNthCalledWith(1, 'cmp-position', { x: 50, y: 780 });
+    expect(await operations.getPrimitiveSnapshot('cmp-position', 'component')).toEqual({
+      ...before,
+      property: { ...before.property, x: 50, y: 780 },
+    });
+    await expect(operations.restorePrimitiveSnapshot(before)).resolves.toEqual({
+      restored: true,
+      snapshot: before,
+    });
+    expect(modify).toHaveBeenNthCalledWith(2, 'cmp-position', { x: 300, y: 400 });
+    expect(description).toBe('Native description');
+  });
+
   it('merges component state and contains a failed pin-coordinate read', async () => {
     const pinFailure = new Error('pins unavailable');
     const modify = vi.fn().mockResolvedValue({ ok: true });

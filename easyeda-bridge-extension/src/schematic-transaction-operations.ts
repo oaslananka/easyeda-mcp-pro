@@ -17,7 +17,10 @@ import {
   sameNativeMarkerContext,
 } from './schematic-marker-scope.js';
 import { isRecord } from './utils.js';
-import { createNativeTransactionalDeleteGuard } from './schematic-native-delete-guard.js';
+import {
+  createNativeTransactionalDeleteGuard,
+  witnessedSnapshotMatches,
+} from './schematic-native-delete-guard.js';
 
 export type PublicTextAlignMode = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
@@ -239,6 +242,24 @@ function componentMoveOrigin(
     return { x: oldX, y: oldY };
   }
   return undefined;
+}
+
+/** The native beta modify API accepts partial properties. Replaying unrelated
+ * attributes can normalize user text (observed Description trailing space loss). */
+function isPositionOnlyModification(property: Record<string, unknown>): boolean {
+  const keys = Object.keys(property);
+  return keys.length > 0 && keys.every((key) => key === 'x' || key === 'y');
+}
+
+function componentPositionRestore(
+  expected: SchematicPrimitiveSnapshot,
+  current: SchematicPrimitiveSnapshot,
+): Record<string, unknown> | undefined {
+  const { x, y } = expected.property;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+  return witnessedSnapshotMatches(expected, { ...current, property: { ...current.property, x, y } })
+    ? { x, y }
+    : undefined;
 }
 
 export function createSchematicTransactionOperations(
@@ -1597,6 +1618,19 @@ export function createSchematicTransactionOperations(
       failUnverifiedMove('Component position or identity unavailable; move refused.');
     const moveOrigin = componentMoveOrigin(oldX, oldY, property);
     if (moveOrigin) {
+      const attributes = safeGetState(current, 'OtherProperty');
+      if (
+        isRecord(attributes) &&
+        Object.values(attributes).some(
+          (value) => typeof value === 'string' && value.trim() !== value,
+        )
+      ) {
+        throw newBridgeError(
+          'MOVE_ATTRIBUTE_PRESERVATION_UNVERIFIED',
+          'Native move refused: whitespace-sensitive component attributes may be altered.',
+          'Move the component manually without changing its attributes.',
+        );
+      }
       const pins = await getComponentPinCoordinates(primitiveId);
       await assertSafeUnwiredMove(
         pins,
@@ -1604,7 +1638,10 @@ export function createSchematicTransactionOperations(
         (merged.y as number) - moveOrigin.y,
       );
     }
-    const result = await primitiveClass.modify(primitiveId, merged);
+    const result = await primitiveClass.modify(
+      primitiveId,
+      isPositionOnlyModification(property) ? property : merged,
+    );
     return handled({ result, followedWireIds: [], wireFollowFailures: [] });
   }
 
@@ -1778,7 +1815,13 @@ export function createSchematicTransactionOperations(
     input: unknown,
   ): Promise<{ restored: true; snapshot: SchematicPrimitiveSnapshot }> {
     const snapshot = parseSchematicPrimitiveSnapshot(input);
-    await modifyPrimitive(snapshot.primitiveId, snapshot.property);
+    let property = snapshot.property;
+    if (snapshot.primitiveKind === 'component') {
+      const current = await getSchematicPrimitiveSnapshot(snapshot.primitiveId, 'component');
+      if (witnessedSnapshotMatches(snapshot, current)) return { restored: true, snapshot: current };
+      property = componentPositionRestore(snapshot, current) ?? property;
+    }
+    await modifyPrimitive(snapshot.primitiveId, property);
     return {
       restored: true,
       snapshot: await getSchematicPrimitiveSnapshot(snapshot.primitiveId),
