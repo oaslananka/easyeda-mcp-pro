@@ -9,11 +9,14 @@ import {
   projectSessionConsentEligible,
   sideEffectForTool,
   getRequiredToolScopes,
+  handleRegisteredToolCall,
 } from '../../../src/tools/registry.js';
 import { type ToolDefinition, type ToolContext } from '../../../src/tools/types.js';
 import { registerBuiltinTools } from '../../../src/tools/register.js';
 import { EnvSchema } from '../../../src/config/env.js';
 import { checkRemoteScope, requiredScopeForRisk } from '../../../src/remote/scope.js';
+import { RemoteGateway } from '../../../src/remote/gateway.js';
+import { REMOTE_RELAY_PROTOCOL_VERSION } from '../../../src/remote/protocol.js';
 import { registeredOutputSchema, writePlanOutputSchema } from '../../../src/tools/transaction.js';
 import {
   getGlobalMetricsCollector,
@@ -76,6 +79,27 @@ function mockContext(overrides?: Partial<ToolContext>): ToolContext {
     },
     ...overrides,
   };
+}
+
+function fingerprintReadFixture() {
+  return vi.fn(async (method: string, input: unknown) => {
+    switch (method) {
+      case 'schematic.listComponents':
+        return { total: 1, items: [{ primitiveId: 'comp-R1', reference: 'R1' }] };
+      case 'api.call':
+        expect(input).toEqual({
+          path: 'SCH_PrimitiveComponent.getAllPinsByPrimitiveId',
+          args: ['comp-R1'],
+        });
+        return { result: [{ primitiveId: 'pin-1', pinNumber: '1', x: 0, y: 0 }] };
+      case 'schematic.listNets':
+        return [{ netName: 'GND', nodes: [{ component: 'R1', pin: '1' }] }];
+      case 'system.inspectWires':
+        return { total: 0, samples: [] };
+      default:
+        throw new Error('Unexpected bridge method: ' + method);
+    }
+  });
 }
 
 // ── Required-field keys (every tool definition must have these) ────────────
@@ -504,6 +528,144 @@ describe('ToolRegistry', () => {
   });
 
   describe('capability scope gate', () => {
+    it.each(['schematic:read', 'easyeda:read', 'schematic:write', 'easyeda:write'])(
+      'computes the real connectivity fingerprint using only read RPCs with %s',
+      async (scope) => {
+        registry.setProfile('pro');
+        registerBuiltinTools(registry, TEST_CONFIG);
+        const call = fingerprintReadFixture();
+        const { server, handlers } = mockMcpServer();
+        registry.registerAllOnServer(
+          server as any,
+          mockContext({
+            profile: 'pro',
+            bridge: { connected: true, call },
+            config: { ...mockContext().config, TOOL_SCOPES: scope },
+          }),
+        );
+        const name = 'easyeda_schematic_connectivity_fingerprint';
+        const response = await handlers.get(name)!({ projectId: 'proj-1' });
+        expect(response.isError, JSON.stringify(response.structuredContent)).toBeFalsy();
+        expect(response.structuredContent).toMatchObject({
+          componentCount: 1,
+          netCount: 1,
+          hash: expect.any(String),
+          normalized: { pinNetMembership: expect.arrayContaining([expect.any(Object)]) },
+        });
+        expect(call.mock.calls.map(([method]) => method)).toEqual([
+          'schematic.listComponents',
+          'api.call',
+          'schematic.listNets',
+          'system.inspectWires',
+        ]);
+      },
+    );
+
+    it('discovers and invokes the read-only fingerprint through the MCP client', async () => {
+      registry.setProfile('pro');
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const server = new McpServer({ name: 'fingerprint-scope-test', version: '1.0.0' });
+      const client = new Client({ name: 'fingerprint-scope-client', version: '1.0.0' });
+      const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+      const call = fingerprintReadFixture();
+      registry.registerAllOnServer(
+        server,
+        mockContext({
+          profile: 'pro',
+          bridge: { connected: true, call },
+          config: { ...mockContext().config, TOOL_SCOPES: 'schematic:read' },
+        }),
+      );
+      try {
+        await server.connect(serverTransport);
+        await client.connect(clientTransport);
+        const name = 'easyeda_schematic_connectivity_fingerprint';
+        const listed = await client.listTools();
+        expect(listed.tools.find((tool) => tool.name === name)?.annotations).toMatchObject({
+          readOnlyHint: true,
+          idempotentHint: true,
+        });
+        const result = await client.callTool({ name, arguments: { projectId: 'proj-1' } });
+        expect(result.isError).toBeFalsy();
+        expect(result.structuredContent).toMatchObject({ hash: expect.any(String) });
+        expect(call).toHaveBeenCalledTimes(4);
+      } finally {
+        await Promise.allSettled([client.close(), server.close()]);
+      }
+    });
+
+    it('still requires explicit confirmation for autofix apply with write scope', async () => {
+      registry.setProfile('pro');
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const call = vi.fn();
+      const result = await handleRegisteredToolCall(
+        registry.get('easyeda_schematic_layout_autofix_apply')!,
+        mockContext({
+          profile: 'pro',
+          bridge: { connected: true, call },
+          config: { ...mockContext().config, TOOL_SCOPES: 'schematic:write' },
+        }),
+        { projectId: 'proj-1' },
+        undefined,
+      );
+      expect(result.structuredContent).toMatchObject({
+        errorCode: ErrorCodes.CONFIRM_WRITE_REQUIRED,
+      });
+      expect(call).not.toHaveBeenCalled();
+    });
+
+    it.each(['pcb:read', 'project:write', 'api:read', 'workflows:read'])(
+      'denies unrelated scope %s before any fingerprint RPC',
+      async (scope) => {
+        registry.setProfile('pro');
+        registerBuiltinTools(registry, TEST_CONFIG);
+        const call = vi.fn();
+        const { server, handlers } = mockMcpServer();
+        registry.registerAllOnServer(
+          server as any,
+          mockContext({
+            profile: 'pro',
+            bridge: { connected: true, call },
+            config: { ...mockContext().config, TOOL_SCOPES: scope },
+          }),
+        );
+        const response = await handlers.get('easyeda_schematic_connectivity_fingerprint')!({
+          projectId: 'proj-1',
+        });
+        expect(response.structuredContent).toMatchObject({ errorCode: ErrorCodes.FORBIDDEN_SCOPE });
+        expect(call).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(['schematic:read', 'easyeda:read'])(
+      'does not grant autofix apply or transaction reservation to %s',
+      async (scope) => {
+        registry.setProfile('pro');
+        registerBuiltinTools(registry, TEST_CONFIG);
+        const call = vi.fn();
+        const { server, handlers } = mockMcpServer();
+        registry.registerAllOnServer(
+          server as any,
+          mockContext({
+            profile: 'pro',
+            bridge: { connected: true, call },
+            config: { ...mockContext().config, TOOL_SCOPES: scope },
+          }),
+        );
+        for (const name of [
+          'easyeda_schematic_layout_autofix_apply',
+          'easyeda_schematic_layout_autofix',
+          'easyeda_project_begin_transaction',
+        ]) {
+          const result = await handlers.get(name)!({ projectId: 'proj-1', confirmWrite: true });
+          expect(result.structuredContent, name).toMatchObject({
+            errorCode: ErrorCodes.FORBIDDEN_SCOPE,
+          });
+        }
+        expect(call).not.toHaveBeenCalled();
+      },
+    );
+
     it('should allow all tools when TOOL_SCOPES is empty', async () => {
       const tool = createMockTool('scope_default_allow', 'core');
       registry.register(tool);
@@ -1443,6 +1605,68 @@ describe('registered output schema compatibility', () => {
 });
 
 describe('ToolRegistry remote relay backend', () => {
+  it('uses the real paired gateway with read scope and no approval for the fingerprint', async () => {
+    const gateway = new RemoteGateway();
+    gateway.requireExplicitProjectSelection();
+    const identity = { userId: 'fingerprint-reader', scopes: ['easyeda.read'] as const };
+    const call = fingerprintReadFixture();
+    const session = gateway.registerExtension({
+      connectionId: 'fingerprint-fixture',
+      mode: 'hosted',
+      extensionVersion: '1.24.5',
+      activeProject: { projectId: 'proj-1', documentId: 'page-1', documentType: 'schematic' },
+      dispatch: async (request) => {
+        expect(request.riskLevel).toBe('read');
+        expect(request.requiresApproval).toBe(false);
+        return {
+          protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
+          type: 'tool_response',
+          messageId: 'response-' + request.messageId,
+          sessionId: request.sessionId,
+          requestMessageId: request.messageId,
+          timestamp: new Date().toISOString(),
+          ok: true,
+          result: await call(request.toolName, request.input),
+          durationMs: 1,
+        };
+      },
+    });
+    const code = gateway.createPairingCode({ identity, sessionId: session.sessionId });
+    expect(gateway.completePairing({ identity, code, sessionId: session.sessionId })).toBe(true);
+    expect(gateway.selectPairedProject(identity, session.sessionId)).toBe(true);
+    const registry = new ToolRegistry();
+    registry.setProfile('pro');
+    registerBuiltinTools(registry, TEST_CONFIG);
+    const tool = registry.get('easyeda_schematic_connectivity_fingerprint')!;
+    const ctx = mockContext({
+      profile: 'pro',
+      config: {
+        ...mockContext().config,
+        MCP_BRIDGE_BACKEND: 'remote_relay',
+        TOOL_SCOPES: 'schematic:read',
+      },
+      remote: { gateway },
+    });
+    const input = { projectId: 'proj-1', remoteSessionId: session.sessionId };
+    const authInfo = {
+      clientId: 'fixture-client',
+      scopes: ['easyeda:read'],
+      extra: { sub: identity.userId },
+    };
+    const result = await handleRegisteredToolCall(tool, ctx, input, { authInfo });
+    expect(result.structuredContent).toMatchObject({ hash: expect.any(String), componentCount: 1 });
+    expect(call).toHaveBeenCalledTimes(4);
+    const denied = await handleRegisteredToolCall(tool, ctx, input, {
+      authInfo: { ...authInfo, scopes: ['easyeda:write'] },
+    });
+    expect(denied.isError).toBe(true);
+    expect(denied.structuredContent).toMatchObject({
+      errorCode: ErrorCodes.REMOTE_RELAY,
+      details: { remoteCode: 'SCOPE_MISSING', status: 403 },
+    });
+    expect(call).toHaveBeenCalledTimes(4);
+  });
+
   it('advertises relay session and approval controls in remote MCP tool schemas', async () => {
     const routeToolRequest = vi.fn(async () => ({
       ok: true as const,

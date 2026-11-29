@@ -172,6 +172,19 @@ const STATIC_GROUP_SCOPES: Partial<Record<ToolDefinition['group'], string[]>> = 
 };
 
 function specialToolScopes(tool: ToolDefinition): string[] | undefined {
+  // The fingerprint reads native components, pins, nets and wires without
+  // reserving a transaction or modifying a design. Preserve existing writer
+  // clients without granting read clients access to other workflow tools.
+  if (
+    tool.name === 'easyeda_schematic_connectivity_fingerprint' &&
+    tool.risk === 'low' &&
+    !tool.confirmWrite &&
+    tool.annotations.readOnlyHint === true &&
+    sideEffectForTool(tool) === 'read-only'
+  ) {
+    return ['schematic:read', READ_ALL_SCOPE, 'schematic:write'];
+  }
+
   // Beginning a transaction reserves an exclusive document lock even before
   // the first native write. A read-only client must not be able to hold it.
   if (tool.name === 'easyeda_project_begin_transaction') return ['project:write'];

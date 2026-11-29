@@ -50,6 +50,13 @@ The active tool set is gated by the `TOOL_PROFILE` environment variable.
 
 `TOOL_SCOPES` can optionally add a second capability allowlist. Leave it empty for the default local all-capabilities mode, or set comma/space separated scopes such as `schematic:read,bom:read,export:write`.
 
+The pro-profile `easyeda_schematic_connectivity_fingerprint` requires only
+`schematic:read` (or `easyeda:read`). Existing `schematic:write` and
+`easyeda:write` clients remain compatible for this tool. Other workflow
+permissions are unchanged; the fingerprint does not reserve transactions
+or edit the design. Remote Relay independently requires its normal read
+OAuth scope and a paired, selected project.
+
 Mutation tools accept an optional `writeMode` control. Use `plan` or `preview` to validate and inspect a pending change without touching EasyEDA, then use the default `apply` mode with `confirmWrite=true` only after user approval. Use `verify` as a non-mutating checkpoint before running read-only diagnostics after an apply.
 
 | Profile          | Level   | Purpose                                                                                                                            |
