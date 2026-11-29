@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.24.6](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.5...easyeda-mcp-pro-v1.24.6) (2026-11-29)
+
+
+### Bug Fixes
+
+* allow read-only schematic connectivity fingerprints ([#1212](https://github.com/oaslananka/easyeda-mcp-pro/issues/1212)) ([d4a3f69](https://github.com/oaslananka/easyeda-mcp-pro/commit/d4a3f690590fb2326619d6d022467273ddf1fa30))
+* retain native no-connect pin evidence in live fingerprints ([#1209](https://github.com/oaslananka/easyeda-mcp-pro/issues/1209)) ([8bf2944](https://github.com/oaslananka/easyeda-mcp-pro/commit/8bf2944bfa2bf15208da3940a077289296a9b4f4))
+
 ## [1.24.5](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.4...easyeda-mcp-pro-v1.24.5) (2026-11-28)
 
 
