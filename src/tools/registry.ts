@@ -172,11 +172,12 @@ const STATIC_GROUP_SCOPES: Partial<Record<ToolDefinition['group'], string[]>> = 
 };
 
 function specialToolScopes(tool: ToolDefinition): string[] | undefined {
-  // The fingerprint reads native components, pins, nets and wires without
-  // reserving a transaction or modifying a design. Preserve existing writer
-  // clients without granting read clients access to other workflow tools.
+  // These reviewed schematic inspections use read-only native RPCs without
+  // reserving a transaction. Preserve existing writer clients, but keep other
+  // workflow tools (including confirmed autofix apply) behind their write scopes.
   if (
-    tool.name === 'easyeda_schematic_connectivity_fingerprint' &&
+    (tool.name === 'easyeda_schematic_connectivity_fingerprint' ||
+      tool.name === 'easyeda_schematic_layout_autofix') &&
     tool.risk === 'low' &&
     !tool.confirmWrite &&
     tool.annotations.readOnlyHint === true &&

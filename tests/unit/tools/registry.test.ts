@@ -529,6 +529,101 @@ describe('ToolRegistry', () => {
 
   describe('capability scope gate', () => {
     it.each(['schematic:read', 'easyeda:read', 'schematic:write', 'easyeda:write'])(
+      'allows a real autofix preview with %s and only read bridge calls',
+      async (scope) => {
+        registry.setProfile('pro');
+        registerBuiltinTools(registry, TEST_CONFIG);
+        const call = vi.fn(async (method: string) => {
+          switch (method) {
+            case 'schematic.getSheetInfo':
+              return { pageSize: { width: 1000, height: 700, unit: 'mil' } };
+            case 'schematic.listComponents':
+              return {
+                total: 1,
+                items: [{ primitiveId: 'comp-R1', reference: 'R1', x: 600, y: -100 }],
+              };
+            case 'schematic.primitiveBounds':
+              return {
+                items: [
+                  {
+                    primitiveId: 'comp-R1',
+                    bounds: { minX: 600, maxX: 640, minY: -100, maxY: -80 },
+                  },
+                ],
+              };
+            default:
+              throw new Error('Unexpected bridge method: ' + method);
+          }
+        });
+        const tool = registry.get('easyeda_schematic_layout_autofix')!;
+        expect(remoteRiskForTool(tool)).toBe('read');
+        const { server, handlers } = mockMcpServer();
+        registry.registerAllOnServer(
+          server as any,
+          mockContext({
+            profile: 'pro',
+            bridge: { connected: true, call },
+            config: { ...mockContext().config, TOOL_SCOPES: scope },
+          }),
+        );
+        const result = await handlers.get(tool.name)!({ projectId: 'proj-1' });
+        expect(result.isError, JSON.stringify(result.structuredContent)).toBeFalsy();
+        expect(result.structuredContent).toMatchObject({
+          mode: 'preview',
+          requiresConfirmWrite: true,
+          primitiveCount: 1,
+          moves: [expect.objectContaining({ primitiveId: 'comp-R1', property: 'position' })],
+        });
+        expect(call.mock.calls.map(([method]) => method)).toEqual([
+          'schematic.getSheetInfo',
+          'schematic.listComponents',
+          'schematic.primitiveBounds',
+        ]);
+      },
+    );
+
+    it.each(['pcb:read', 'project:write', 'api:read', 'workflows:read'])(
+      'denies autofix preview for unrelated scope %s before RPCs',
+      async (scope) => {
+        registry.setProfile('pro');
+        registerBuiltinTools(registry, TEST_CONFIG);
+        const call = vi.fn();
+        const result = await handleRegisteredToolCall(
+          registry.get('easyeda_schematic_layout_autofix')!,
+          mockContext({
+            profile: 'pro',
+            bridge: { connected: true, call },
+            config: { ...mockContext().config, TOOL_SCOPES: scope },
+          }),
+          { projectId: 'proj-1' },
+          undefined,
+        );
+        expect(result.structuredContent).toMatchObject({ errorCode: ErrorCodes.FORBIDDEN_SCOPE });
+        expect(call).not.toHaveBeenCalled();
+      },
+    );
+
+    it('does not widen the read-only preview exception to changed metadata or other workflows', () => {
+      registry.setProfile('pro');
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const tool = registry.get('easyeda_schematic_layout_autofix')!;
+      expect(getRequiredToolScopes(tool)).toEqual([
+        'schematic:read',
+        'easyeda:read',
+        'schematic:write',
+      ]);
+      for (const override of [
+        { risk: 'medium' as const },
+        { confirmWrite: true },
+        { annotations: { readOnlyHint: false } },
+        { sideEffect: 'design-mutation' as const },
+        { name: 'unreviewed_workflow' },
+      ]) {
+        expect(getRequiredToolScopes({ ...tool, ...override })).toEqual(['schematic:write']);
+      }
+    });
+
+    it.each(['schematic:read', 'easyeda:read', 'schematic:write', 'easyeda:write'])(
       'computes the real connectivity fingerprint using only read RPCs with %s',
       async (scope) => {
         registry.setProfile('pro');
@@ -654,7 +749,6 @@ describe('ToolRegistry', () => {
         );
         for (const name of [
           'easyeda_schematic_layout_autofix_apply',
-          'easyeda_schematic_layout_autofix',
           'easyeda_project_begin_transaction',
         ]) {
           const result = await handlers.get(name)!({ projectId: 'proj-1', confirmWrite: true });
