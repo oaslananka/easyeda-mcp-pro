@@ -113,6 +113,38 @@ describe('native PCB copper zone preview', () => {
     },
   );
 
+  it.each([[[]], [['focused-pcb-changed-during-preflight']]] as const)(
+    'discards stale net and layer evidence without verified PCB focus (%j)',
+    (blockers) => {
+      const result = summarizeZoneLiveReadiness({
+        runtimeVersion: '3.2.209',
+        runtimeVerified: true,
+        activePcb: false,
+        nativeCapabilities: true,
+        netVerified: true,
+        layerVerified: true,
+        boardGeometry: { containmentVerified: true },
+        readyToApply: false,
+        blockers,
+      });
+      expect(result).toMatchObject({
+        checked: true,
+        focusedPcbVerified: false,
+        netVerified: false,
+        layerVerified: false,
+        boardContainmentVerified: false,
+        readyToApply: false,
+        blockers: expect.arrayContaining([
+          ...blockers,
+          'active-pcb-unverified',
+          'net-not-in-active-pcb',
+          'copper-layer-unverified',
+          'candidate-board-containment-unverified',
+        ]),
+      });
+    },
+  );
+
   it('does not elevate outline evidence after runtime or PCB identity verification fails', () => {
     const base = {
       runtimeVersion: '3.2.209',
