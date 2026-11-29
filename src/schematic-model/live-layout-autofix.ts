@@ -1,5 +1,5 @@
 import { type ToolContext } from '../tools/types.js';
-import { gatherLivePrimitiveBounds } from './live-primitive-bounds.js';
+import { gatherLivePrimitiveBounds, incompleteLiveBoundsMessage } from './live-primitive-bounds.js';
 import { buildEngineSheetGeometry } from './live-functional-layout.js';
 import { gatherLiveSchematicSnapshot } from './live-snapshot.js';
 import { buildSchematicModel } from './model-builder.js';
@@ -90,9 +90,16 @@ export async function gatherLiveLayoutAutofixPreview(
     hardKeepouts: options.hardKeepouts,
     callerReservedRegions: options.callerReservedRegions,
     minimumClearance: options.minimumClearance,
-    maxMoves: options.maxMoves,
+    maxMoves: unavailablePrimitiveIds.length > 0 ? 0 : options.maxMoves,
   });
 
+  if (unavailablePrimitiveIds.length > 0) {
+    const reason = incompleteLiveBoundsMessage(unavailablePrimitiveIds);
+    preview.report.skipped = preview.violations.map((violation) => ({
+      violationId: violation.id,
+      reason,
+    }));
+  }
   return { preview, primitiveCount: primitives.length, unavailablePrimitiveIds };
 }
 
@@ -187,6 +194,17 @@ export async function applyLiveLayoutAutofix(
   }
 
   const base = { preview, primitiveCount, unavailablePrimitiveIds };
+  if (unavailablePrimitiveIds.length > 0) {
+    return {
+      ...base,
+      applied: false,
+      batchesVerified: 0,
+      actualStateReadAfterFailure: false,
+      report: preview.report,
+      errorCode: 'AUTOFIX_APPLY_FAILED',
+      error: incompleteLiveBoundsMessage(unavailablePrimitiveIds),
+    };
+  }
   const transactionManager = getGlobalTransactionManager();
   try {
     const result = await applyLayoutAutofix(preview, {

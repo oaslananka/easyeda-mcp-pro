@@ -1,5 +1,5 @@
 import { type ToolContext } from '../tools/types.js';
-import { gatherLivePrimitiveBounds } from './live-primitive-bounds.js';
+import { gatherLivePrimitiveBounds, incompleteLiveBoundsMessage } from './live-primitive-bounds.js';
 import { buildEngineSheetGeometry } from './live-functional-layout.js';
 import {
   checkPlacement,
@@ -55,8 +55,15 @@ export async function gatherLivePlacementCheck(
 
   const excluded = new Set(options.excludePrimitiveIds ?? []);
   const allBounds = await gatherLivePrimitiveBounds(ctx, projectId);
-  const occupiedRegions: PlacementConstraintRegion[] = allBounds.items
-    .filter((item) => !excluded.has(item.id) && item.combinedBounds)
+  const relevantItems = allBounds.items.filter((item) => !excluded.has(item.id));
+  const unavailableIds = relevantItems
+    .filter((item) => !item.combinedBounds)
+    .map((item) => item.id);
+  if (unavailableIds.length > 0) {
+    throw new Error(incompleteLiveBoundsMessage(unavailableIds));
+  }
+  const occupiedRegions: PlacementConstraintRegion[] = relevantItems
+    .filter((item) => item.combinedBounds)
     .map((item) => ({
       id: `existing:${item.id}`,
       kind: 'existing-object' as const,

@@ -1124,7 +1124,7 @@ export function registerSchematicLayoutTools(
     description:
       'Plan functional blocks from verified native A4 frame and rendered component bounds. ' +
       'Returns reservations, coordinates, occupancy, score and optional hypothetical A3 fallback. ' +
-      'Unverified frames are refused. Caller supplies roles/blockId/parentId. No writes.',
+      'Unverified frames or missing component bounds are refused. Caller supplies roles/blockId/parentId. No writes.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'low',
@@ -1174,7 +1174,7 @@ export function registerSchematicLayoutTools(
     title: 'Check or find a safe schematic placement',
     description:
       'Check candidate bounds, clearances and conflicts or search a safe region when x/y are omitted. ' +
-      'Uses the verified native A4 frame and captured component occupancy; unverified frames are refused. ' +
+      'Requires a verified native A4 frame and bounds for all non-excluded components. ' +
       'Read-only, no writes.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
@@ -1233,9 +1233,9 @@ export function registerSchematicLayoutTools(
     name: 'easyeda_schematic_layout_autofix',
     title: 'Preview cosmetic schematic layout autofix moves',
     description:
-      'Preview cosmetic moves for title-block, boundary and component-overlap violations. ' +
-      'Uses the verified native A4 frame and projected component occupancy; refuses unknown frames. ' +
-      'Read-only, no writes. Apply requires separate confirmation and connectivity verification.',
+      'Preview cosmetic moves for title-block, boundary and component overlaps on verified native A4. ' +
+      'Unknown frames are refused; missing component bounds are reported and block moves. ' +
+      'Read-only. Apply requires confirmation and connectivity verification.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'low',
@@ -1268,10 +1268,8 @@ export function registerSchematicLayoutTools(
     name: 'easyeda_schematic_layout_autofix_apply',
     title: 'Apply cosmetic schematic layout autofix moves',
     description:
-      'Apply the layout-autofix cosmetic moves in a snapshot-backed transaction, re-verifying a ' +
-      'connectivity fingerprint after every write batch. Refuses ambiguous pin endpoints before ' +
-      'writing; changes in captured connectivity or write failures trigger rollback and reporting. ' +
-      'dryRun:true previews only.',
+      'Apply cosmetic moves in a snapshot-backed transaction. Refuses missing component bounds or ambiguous pin endpoints before writing. ' +
+      'Verifies connectivity after each batch; connectivity changes or write failures trigger rollback. dryRun:true previews only.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'high',

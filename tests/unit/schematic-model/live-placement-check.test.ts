@@ -85,6 +85,38 @@ describe('gatherLivePlacementCheck', () => {
     expect(result.conflicts.some((c) => c.regionId === 'existing:blocker')).toBe(true);
   });
 
+  it.each([{ x: 100, y: 300 }, {}])(
+    'refuses incomplete relevant occupancy: %j',
+    async (position) => {
+      bridgeCall.mockImplementation(async (method: string) => {
+        if (method === 'schematic.getSheetInfo') return RAW_SHEET_INFO;
+        if (method === 'schematic.listComponents')
+          return { total: 1, items: [component('unknown-blocker', 100, 300)] };
+        if (method === 'schematic.primitiveBounds') return { items: [] };
+        throw new Error(`Unexpected method ${method}`);
+      });
+      await expect(
+        gatherLivePlacementCheck(makeCtx(bridgeCall), 'proj-1', {
+          width: 20,
+          height: 10,
+          ...position,
+        }),
+      ).rejects.toThrow(/bounds.*unknown-blocker/i);
+      const excluded = await gatherLivePlacementCheck(
+        makeCtx(bridgeCall),
+        'proj-1',
+        {
+          width: 20,
+          height: 10,
+          x: 100,
+          y: 300,
+        },
+        { excludePrimitiveIds: ['unknown-blocker'] },
+      );
+      expect(excluded).toMatchObject({ mode: 'check-placement', accepted: true });
+    },
+  );
+
   it('excludes a primitiveId from the occupied-region set', async () => {
     bridgeCall.mockImplementation(async (method: string) => {
       if (method === 'schematic.getSheetInfo') return RAW_SHEET_INFO;

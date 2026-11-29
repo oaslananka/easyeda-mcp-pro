@@ -26,6 +26,7 @@ interface BridgeFixtureOptions {
   breakConnectivityAfterWrite?: boolean;
   changeNoConnectAfterWrite?: boolean;
   overlappingPins?: 'before' | 'after';
+  incompleteOccupancy?: boolean;
 }
 
 function buildBridgeMock(options: BridgeFixtureOptions = {}) {
@@ -40,7 +41,15 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
       case 'schematic.getSheetInfo':
         return NATIVE_A4;
       case 'schematic.listComponents':
-        return { total: 1, items: [COMPONENT_ITEM] };
+        return options.incompleteOccupancy
+          ? {
+              total: 2,
+              items: [
+                COMPONENT_ITEM,
+                { ...COMPONENT_ITEM, primitiveId: 'unknown-blocker', reference: 'U2' },
+              ],
+            }
+          : { total: 1, items: [COMPONENT_ITEM] };
       case 'schematic.primitiveBounds':
         return { items: [BOUNDS_ITEM] };
       case 'api.call':
@@ -140,6 +149,34 @@ describe('easyeda_schematic_layout_autofix_apply', () => {
     });
     expect(result.violations).toHaveLength(1);
     expect(result.moves).toHaveLength(1);
+    expect(bridgeCall).not.toHaveBeenCalledWith('schematic.modifyPrimitive', expect.anything());
+    expect(bridgeCall).not.toHaveBeenCalledWith(
+      'schematic.getPrimitiveSnapshot',
+      expect.anything(),
+    );
+  });
+
+  it('reports known violations but refuses moves and apply when bystander bounds are unavailable', async () => {
+    const bridgeCall = buildBridgeMock({ incompleteOccupancy: true });
+    const preview = await registry
+      .get('easyeda_schematic_layout_autofix')!
+      .handler(makeContext(bridgeCall), {
+        projectId: 'project-incomplete-preview',
+      });
+    expect(preview.unavailablePrimitiveIds).toEqual(['unknown-blocker']);
+    expect(preview.violations).toHaveLength(1);
+    expect(preview.moves).toEqual([]);
+    expect(preview.report.remaining).toEqual([preview.violations[0].id]);
+    expect(preview.report.skipped[0].reason).toMatch(/bounds.*unknown-blocker/i);
+    const result = await registry
+      .get('easyeda_schematic_layout_autofix_apply')!
+      .handler(makeContext(bridgeCall), {
+        projectId: 'project-incomplete-apply',
+        confirmWrite: true,
+      });
+    expect(result).toMatchObject({ applied: false, errorCode: 'AUTOFIX_APPLY_FAILED', moves: [] });
+    expect(result.error).toMatch(/bounds.*unknown-blocker/i);
+    expect(result.transactionState).toBeUndefined();
     expect(bridgeCall).not.toHaveBeenCalledWith('schematic.modifyPrimitive', expect.anything());
     expect(bridgeCall).not.toHaveBeenCalledWith(
       'schematic.getPrimitiveSnapshot',

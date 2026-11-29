@@ -131,8 +131,13 @@ describe('gatherLiveFunctionalLayoutPlan', () => {
   it('includes an inferred title-block hard keepout', async () => {
     bridgeCall.mockImplementation(async (method: string) => {
       if (method === 'schematic.getSheetInfo') return RAW_SHEET_INFO;
-      if (method === 'schematic.listComponents') return { total: 0, items: [] };
-      if (method === 'schematic.primitiveBounds') return { items: [], combined: null };
+      if (method === 'schematic.listComponents')
+        return { total: 1, items: [component('a', 100, 300)] };
+      if (method === 'schematic.primitiveBounds')
+        return {
+          items: [{ primitiveId: 'a', bounds: { minX: 95, maxX: 105, minY: 295, maxY: 305 } }],
+          combined: null,
+        };
       return undefined;
     });
 
@@ -154,9 +159,13 @@ describe('gatherLiveFunctionalLayoutPlan', () => {
       if (method === 'schematic.getSheetInfo') return RAW_SHEET_INFO;
       if (method === 'schematic.listComponents') {
         capturedComponents += 1;
-        return { total: 0, items: [] };
+        return { total: 1, items: [component('a', 100, 300)] };
       }
-      if (method === 'schematic.primitiveBounds') return { items: [], combined: null };
+      if (method === 'schematic.primitiveBounds')
+        return {
+          items: [{ primitiveId: 'a', bounds: { minX: 95, maxX: 105, minY: 295, maxY: 305 } }],
+          combined: null,
+        };
       return undefined;
     });
 
@@ -175,23 +184,31 @@ describe('gatherLiveFunctionalLayoutPlan', () => {
     expect(plan.feasible).toBe(true);
   });
 
-  it('falls back to a default 10x10 size when a component has no live bounds', async () => {
-    bridgeCall.mockImplementation(async (method: string) => {
-      if (method === 'schematic.getSheetInfo') return RAW_SHEET_INFO;
-      if (method === 'schematic.listComponents') return { total: 1, items: [component('a', 0, 0)] };
-      if (method === 'schematic.primitiveBounds') {
-        return { items: [{ primitiveId: 'a', bounds: null }], combined: null };
-      }
-      return undefined;
-    });
-
-    const plan = await gatherLiveFunctionalLayoutPlan(makeCtx(bridgeCall), 'proj-1', [
-      { primitiveId: 'a', blockId: 'blk', role: 'main' },
-    ]);
-
-    expect(plan.feasible).toBe(true);
-    expect(plan.blockReservations[0].bounds.width).toBeGreaterThan(0);
-  });
+  it.each(['requested', 'missing', 'bystander'])(
+    'refuses incomplete live bounds: %s',
+    async (scenario) => {
+      const items = scenario === 'missing' ? [] : [component('a', 100, 300)];
+      if (scenario === 'bystander') items.push(component('b', 200, 300));
+      bridgeCall.mockImplementation(async (method: string) => {
+        if (method === 'schematic.getSheetInfo') return RAW_SHEET_INFO;
+        if (method === 'schematic.listComponents') return { total: items.length, items };
+        if (method === 'schematic.primitiveBounds') {
+          return {
+            items:
+              scenario === 'bystander'
+                ? [{ primitiveId: 'a', bounds: { minX: 95, maxX: 105, minY: 295, maxY: 305 } }]
+                : [],
+          };
+        }
+        throw new Error(`Unexpected method ${method}`);
+      });
+      await expect(
+        gatherLiveFunctionalLayoutPlan(makeCtx(bridgeCall), 'proj-1', [
+          { primitiveId: 'a', blockId: 'blk', role: 'main' },
+        ]),
+      ).rejects.toThrow(scenario === 'bystander' ? /bounds.*b/i : /bounds.*a/i);
+    },
+  );
 
   it('passes through constraints and allowA3Fallback', async () => {
     bridgeCall.mockImplementation(async (method: string) => {

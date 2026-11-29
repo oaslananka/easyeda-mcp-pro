@@ -1,5 +1,5 @@
 import { type ToolContext } from '../tools/types.js';
-import { gatherLivePrimitiveBounds } from './live-primitive-bounds.js';
+import { gatherLivePrimitiveBounds, incompleteLiveBoundsMessage } from './live-primitive-bounds.js';
 import {
   planFunctionalLayout,
   type FunctionalComponentRole,
@@ -120,12 +120,22 @@ export async function gatherLiveFunctionalLayoutPlan(
   const requestedIds = new Set(components.map((c) => c.primitiveId));
   const allBounds = await gatherLivePrimitiveBounds(ctx, projectId);
 
+  const boundsById = new Map(allBounds.items.map((item) => [item.id, item.combinedBounds]));
+  const unavailableIds = [
+    ...allBounds.items.filter((item) => !item.combinedBounds).map((item) => item.id),
+    ...components
+      .filter((item) => !boundsById.has(item.primitiveId))
+      .map((item) => item.primitiveId),
+  ];
+  if (unavailableIds.length > 0) {
+    throw new Error(incompleteLiveBoundsMessage(unavailableIds));
+  }
+
   const layoutComponents: FunctionalLayoutComponent[] = [];
   for (const input of components) {
-    const item = allBounds.items.find((i) => i.id === input.primitiveId);
-    const size = item?.combinedBounds
-      ? { width: item.combinedBounds.width, height: item.combinedBounds.height }
-      : { width: 10, height: 10 };
+    const bounds = boundsById.get(input.primitiveId);
+    if (!bounds) throw new Error(incompleteLiveBoundsMessage([input.primitiveId]));
+    const size = { width: bounds.width, height: bounds.height };
     layoutComponents.push({
       id: input.primitiveId,
       blockId: input.blockId,
