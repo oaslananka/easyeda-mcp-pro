@@ -139,3 +139,8 @@ export async function gatherLivePrimitiveBounds(
 
   return computePrimitiveBoundsBatch(inputs);
 }
+
+/** A caller must not treat unread component geometry as free space. */
+export function incompleteLiveBoundsMessage(ids: readonly string[]): string {
+  return `Live component bounds are unavailable for: ${[...new Set(ids)].sort().join(', ')}. Refresh the focused schematic and retry after all relevant component bounds are available.`;
+}
