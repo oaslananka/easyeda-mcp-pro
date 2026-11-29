@@ -88,7 +88,11 @@ sorted `candidatePinIds`, not as an arbitrary pin connection. The fingerprint di
 changes in those candidates from an endpoint with no matching pin. Autofix refuses to start
 a write with such ambiguity already present and rolls back if a batch introduces it. Inspect
 the candidate pins and resolve the ambiguity before requesting apply; a read-only fingerprint
-or preview remains available. This is geometric evidence, not proof of an electrical short.
+or preview remains available. Both `easyeda_schematic_connectivity_fingerprint` and
+`easyeda_schematic_layout_autofix` accept the local `schematic:read` scope (or
+`easyeda:read`); existing schematic write clients retain access.
+`easyeda_schematic_layout_autofix_apply` still requires write scope and confirmation.
+This is geometric evidence, not proof of an electrical short.
 Read a fresh baseline after upgrading the server because canonical pin identities or ambiguous
 endpoint evidence may change.
 An equal fingerprint compares captured evidence only: an omitted native NoConnect field does
