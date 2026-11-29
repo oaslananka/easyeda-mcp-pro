@@ -77,6 +77,17 @@ workflow") against a hypothetical USB-powered MCU board.
     affected regions, and the next safe action — do not claim the layout is
     production-ready.
 
+### Connectivity evidence limits
+
+Live fingerprints retain native pin identities when available and include explicitly reported
+NoConnect pin state. A positive NoConnect with no native pin identity, or duplicate native
+pin identities, prevents fingerprint construction rather than guessing a target. The
+NoConnect fingerprint identity is derived from its pin; it is not an addressable marker ID.
+Read a fresh baseline after upgrading the server because canonical pin identities may change.
+An equal fingerprint compares captured evidence only: an omitted native NoConnect field does
+not prove absence, and neither equal netlists nor these fingerprints alone establish a complete
+cross-page electrical graph or editor-wide writer ownership. Keep existing mutation guards.
+
 ## What this replaces
 
 Before this skill existed, agents were told to "make the schematic
