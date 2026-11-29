@@ -1,3 +1,4 @@
+import { NATIVE_A4 } from '../../fixtures/native-a4-sheet.js';
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { Client } from '@modelcontextprotocol/client';
 import { InMemoryTransport, McpServer } from '@modelcontextprotocol/server';
@@ -536,18 +537,18 @@ describe('ToolRegistry', () => {
         const call = vi.fn(async (method: string) => {
           switch (method) {
             case 'schematic.getSheetInfo':
-              return { pageSize: { width: 1000, height: 700, unit: 'mil' } };
+              return NATIVE_A4;
             case 'schematic.listComponents':
               return {
                 total: 1,
-                items: [{ primitiveId: 'comp-R1', reference: 'R1', x: 600, y: -100 }],
+                items: [{ primitiveId: 'comp-R1', reference: 'R1', x: 600, y: 100 }],
               };
             case 'schematic.primitiveBounds':
               return {
                 items: [
                   {
                     primitiveId: 'comp-R1',
-                    bounds: { minX: 600, maxX: 640, minY: -100, maxY: -80 },
+                    bounds: { minX: 600, maxX: 640, minY: 80, maxY: 100 },
                   },
                 ],
               };
