@@ -26,6 +26,7 @@ interface BridgeFixtureOptions {
   /** Every connectivity read taken after the first modifyPrimitive call reports the pin as disconnected. */
   breakConnectivityAfterWrite?: boolean;
   changeNoConnectAfterWrite?: boolean;
+  overlappingPins?: 'before' | 'after';
 }
 
 function buildBridgeMock(options: BridgeFixtureOptions = {}) {
@@ -55,6 +56,18 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
               rotation: 0,
               noConnected: Boolean(options.changeNoConnectAfterWrite && writeHappened),
             },
+            ...(options.overlappingPins
+              ? [
+                  {
+                    primitiveId: 'component-u1-pin2',
+                    pinNumber: '2',
+                    pinName: 'B',
+                    x: options.overlappingPins === 'before' || writeHappened ? 600 : 650,
+                    y: -100,
+                    rotation: 0,
+                  },
+                ]
+              : []),
           ],
         };
       case 'schematic.listNets': {
@@ -63,7 +76,12 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
         return disconnected ? [] : [{ netName: 'NET1', nodes: [{ component: 'U1', pin: '1' }] }];
       }
       case 'system.inspectWires':
-        return { total: 0, samples: [] };
+        return options.overlappingPins
+          ? {
+              total: 1,
+              samples: [{ primitiveId: 'w1', line: [600, -100, 700, -100], net: 'NET1' }],
+            }
+          : { total: 0, samples: [] };
       case 'schematic.getPrimitiveSnapshot':
         return { primitiveId: params?.primitiveId, position: { x: 600, y: -100 } };
       case 'schematic.modifyPrimitive':
@@ -195,6 +213,73 @@ describe('easyeda_schematic_layout_autofix_apply', () => {
         ],
       },
     });
+    expect(bridgeCall).toHaveBeenCalledWith(
+      'schematic.restorePrimitiveSnapshot',
+      expect.anything(),
+    );
+  });
+
+  it('preserves ambiguous candidate identities through the read-only fingerprint schema', async () => {
+    const bridgeCall = buildBridgeMock({ overlappingPins: 'before' });
+    const tool = registry.get('easyeda_schematic_connectivity_fingerprint')!;
+    const result = await tool.handler(makeContext(bridgeCall), {
+      projectId: 'project-read-ambiguous',
+    });
+    const endpoint = result.normalized.wireEndpoints[0].endpoints[0];
+    expect(endpoint.kind).toBe('unresolved');
+    expect(endpoint.candidatePinIds).toHaveLength(2);
+    expect(endpoint.candidatePinIds).toEqual([...endpoint.candidatePinIds].sort());
+    const parsed = tool.outputSchema!.safeParse(result);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.normalized.wireEndpoints[0].endpoints[0]).toEqual(endpoint);
+    expect(bridgeCall).not.toHaveBeenCalledWith('schematic.modifyPrimitive', expect.anything());
+  });
+
+  it('refuses an ambiguous baseline before opening a native write transaction', async () => {
+    const bridgeCall = buildBridgeMock({ overlappingPins: 'before' });
+    const result = await registry
+      .get('easyeda_schematic_layout_autofix_apply')
+      ?.handler(makeContext(bridgeCall), {
+        projectId: 'project-apply-ambiguous-baseline',
+        confirmWrite: true,
+      });
+    expect(result).toMatchObject({ applied: false, errorCode: 'AUTOFIX_APPLY_FAILED' });
+    expect(result.error).toMatch(/ambiguous/i);
+    expect(result.transactionState).toBeUndefined();
+    expect(bridgeCall).not.toHaveBeenCalledWith('schematic.modifyPrimitive', expect.anything());
+    expect(bridgeCall).not.toHaveBeenCalledWith(
+      'schematic.getPrimitiveSnapshot',
+      expect.anything(),
+    );
+  });
+
+  it('rolls back when a write introduces another candidate at a previously unique endpoint', async () => {
+    const bridgeCall = buildBridgeMock({ overlappingPins: 'after' });
+    const tool = registry.get('easyeda_schematic_layout_autofix_apply')!;
+    const result = await tool.handler(makeContext(bridgeCall), {
+      projectId: 'project-apply-ambiguous-after',
+      confirmWrite: true,
+      dryRun: false,
+    });
+    expect(result).toMatchObject({
+      applied: false,
+      errorCode: 'AUTOFIX_ROLLED_BACK',
+      connectivityDiff: {
+        equal: false,
+        pinNetMembership: [],
+        wireEndpoints: [expect.anything()],
+      },
+    });
+    const endpoint = result.connectivityDiff.wireEndpoints[0].after.endpoints[0];
+    expect(endpoint).toMatchObject({
+      kind: 'unresolved',
+      candidatePinIds: expect.arrayContaining([expect.any(String), expect.any(String)]),
+    });
+    expect(endpoint.candidatePinIds).toHaveLength(2);
+    // Structured MCP output must retain ambiguity rather than strip the evidence.
+    const parsed = tool.outputSchema!.safeParse(result);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data?.connectivityDiff.wireEndpoints[0].after.endpoints[0]).toEqual(endpoint);
     expect(bridgeCall).toHaveBeenCalledWith(
       'schematic.restorePrimitiveSnapshot',
       expect.anything(),

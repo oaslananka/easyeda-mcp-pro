@@ -418,6 +418,20 @@ async function stableConnectivityRead(
   return read.value;
 }
 
+function assertUnambiguousConnectivity(beforeFingerprint: ConnectivityFingerprint): void {
+  // A stable hash cannot establish safe movement when an endpoint already
+  // has multiple plausible pins. Leave inspection available, but refuse writes.
+  if (
+    beforeFingerprint.normalized.wireEndpoints.some((wire) =>
+      wire.endpoints.some((endpoint) => (endpoint.candidatePinIds?.length ?? 0) > 1),
+    )
+  ) {
+    throw new Error(
+      'Ambiguous wire endpoint: inspect the connectivity fingerprint and resolve competing pin candidates before applying layout autofix.',
+    );
+  }
+}
+
 export async function applyLayoutAutofix(
   preview: LayoutAutofixPreview,
   options: ApplyLayoutAutofixOptions,
@@ -447,6 +461,7 @@ export async function applyLayoutAutofix(
       report: preview.report,
     };
   }
+  assertUnambiguousConnectivity(beforeFingerprint);
   const operationFactory = options.operationFactory ?? defaultOperationFactory;
   const operations = preview.moves.map((move, index) => operationFactory(move, index));
   const operationBatches = batches(operations, Math.max(1, options.batchSize ?? 20));

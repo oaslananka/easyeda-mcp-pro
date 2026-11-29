@@ -83,7 +83,14 @@ Live fingerprints retain native pin identities when available and include explic
 NoConnect pin state. A positive NoConnect with no native pin identity, or duplicate native
 pin identities, prevents fingerprint construction rather than guessing a target. The
 NoConnect fingerprint identity is derived from its pin; it is not an addressable marker ID.
-Read a fresh baseline after upgrading the server because canonical pin identities may change.
+A wire endpoint with multiple geometric pin candidates is reported as `unresolved` with
+sorted `candidatePinIds`, not as an arbitrary pin connection. The fingerprint distinguishes
+changes in those candidates from an endpoint with no matching pin. Autofix refuses to start
+a write with such ambiguity already present and rolls back if a batch introduces it. Inspect
+the candidate pins and resolve the ambiguity before requesting apply; a read-only fingerprint
+or preview remains available. This is geometric evidence, not proof of an electrical short.
+Read a fresh baseline after upgrading the server because canonical pin identities or ambiguous
+endpoint evidence may change.
 An equal fingerprint compares captured evidence only: an omitted native NoConnect field does
 not prove absence, and neither equal netlists nor these fingerprints alone establish a complete
 cross-page electrical graph or editor-wide writer ownership. Keep existing mutation guards.
