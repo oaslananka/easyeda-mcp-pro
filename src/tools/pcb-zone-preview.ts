@@ -109,22 +109,25 @@ export function summarizeZoneLiveReadiness(raw: unknown): ZoneLiveReadiness {
     value.runtimeVerified &&
     typeof value.runtimeVersion === 'string' &&
     /^3\.2\.209(?:\.|$)/.test(value.runtimeVersion);
+  // Net and layer membership are meaningful only for the verified focused PCB.
+  const netVerified = value.activePcb && value.netVerified;
+  const layerVerified = value.activePcb && value.layerVerified;
   const boardContainmentVerified =
     runtimeVerified && value.activePcb && value.boardGeometry?.containmentVerified === true;
   const additional = [
     ...(!runtimeVerified ? ['runtime-version-unverified'] : []),
     ...(!value.activePcb ? ['active-pcb-unverified'] : []),
     ...(!value.nativeCapabilities ? ['native-zone-capabilities-unavailable'] : []),
-    ...(!value.netVerified ? ['net-not-in-active-pcb'] : []),
-    ...(!value.layerVerified ? ['copper-layer-unverified'] : []),
+    ...(!netVerified ? ['net-not-in-active-pcb'] : []),
+    ...(!layerVerified ? ['copper-layer-unverified'] : []),
     ...(!boardContainmentVerified ? ['candidate-board-containment-unverified'] : []),
   ];
   return {
     checked: true,
     runtimeVersion: value.runtimeVersion,
     focusedPcbVerified: value.activePcb,
-    netVerified: value.netVerified,
-    layerVerified: value.layerVerified,
+    netVerified,
+    layerVerified,
     boardContainmentVerified,
     readyToApply: false,
     blockers: [...new Set([...value.blockers, ...additional])],
