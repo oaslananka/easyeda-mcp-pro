@@ -123,6 +123,7 @@ const connectivityFingerprintOutputSchema = z.object({
             endpoint: z.enum(['start', 'end']),
             kind: z.enum(['pin', 'unresolved']),
             token: z.string(),
+            candidatePinIds: z.array(z.string()).min(2).optional(),
           }),
         ),
       }),
@@ -455,6 +456,7 @@ const fingerprintWireEndpointSchema = z.object({
   endpoint: z.enum(['start', 'end']),
   kind: z.enum(['pin', 'unresolved']),
   token: z.string(),
+  candidatePinIds: z.array(z.string()).min(2).optional(),
 });
 
 const fingerprintWireSchema = z.object({
@@ -1052,10 +1054,9 @@ export function registerSchematicLayoutTools(
     name: 'easyeda_schematic_connectivity_fingerprint',
     title: 'Compute schematic connectivity fingerprint',
     description:
-      'Compute a deterministic connectivity fingerprint (pin/net membership, wire ' +
-      'endpoints, labels/ports, no-connects) from the live schematic. Pass the hash as ' +
-      'beforeFingerprint/afterFingerprint to easyeda_schematic_layout_qa to prove a ' +
-      'cosmetic move left connectivity unchanged.',
+      'Read a deterministic fingerprint of live schematic pin/net membership, wire endpoints, ' +
+      'labels/ports and NoConnect state. Multiple geometric pin matches remain unresolved with ' +
+      'candidatePinIds. Compare hashes in layout QA; equal hashes alone do not prove complete connectivity.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'low',
@@ -1270,8 +1271,9 @@ export function registerSchematicLayoutTools(
     title: 'Apply cosmetic schematic layout autofix moves',
     description:
       'Apply the layout-autofix cosmetic moves in a snapshot-backed transaction, re-verifying a ' +
-      'connectivity fingerprint after every write batch. Any unintended electrical change or write ' +
-      'failure rolls the transaction back and is reported, never thrown. dryRun:true previews only.',
+      'connectivity fingerprint after every write batch. Refuses ambiguous pin endpoints before ' +
+      'writing; changes in captured connectivity or write failures trigger rollback and reporting. ' +
+      'dryRun:true previews only.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'high',

@@ -13,6 +13,8 @@ export interface FingerprintWireEndpoint {
   endpoint: 'start' | 'end';
   kind: 'pin' | 'unresolved';
   token: string;
+  /** Multiple geometric candidates are evidence of ambiguity, not a resolved connection. */
+  candidatePinIds?: string[];
 }
 
 export interface FingerprintWire {
@@ -80,11 +82,16 @@ function endpointToken(
   endpoint: 'start' | 'end',
 ): FingerprintWireEndpoint {
   if (point) {
-    const matchingPin = model.pins
+    const candidatePinIds = model.pins
       .filter((pin) => pin.position && pointDistance(pin.position, point) <= tolerance)
-      .sort((a, b) => a.canonicalPinId.localeCompare(b.canonicalPinId))[0];
-    if (matchingPin) {
-      return { endpoint, kind: 'pin', token: matchingPin.canonicalPinId };
+      .map((pin) => pin.canonicalPinId)
+      .sort((a, b) => a.localeCompare(b));
+    const [uniqueCandidate] = candidatePinIds;
+    if (candidatePinIds.length === 1 && uniqueCandidate !== undefined) {
+      return { endpoint, kind: 'pin', token: uniqueCandidate };
+    }
+    if (candidatePinIds.length > 1) {
+      return { endpoint, kind: 'unresolved', token: `${wireId}:${endpoint}`, candidatePinIds };
     }
   }
   return { endpoint, kind: 'unresolved', token: `${wireId}:${endpoint}` };
