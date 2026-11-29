@@ -137,6 +137,91 @@ describe('gatherLiveSchematicSnapshot', () => {
     expect(fingerprint.normalized.pinNetMembership).toHaveLength(2);
   });
 
+  it('detects native NoConnected changes even when net and wire membership is unchanged', async () => {
+    let noConnected = false;
+    bridgeCall.mockImplementation(async (method: string) => {
+      if (method === 'schematic.listComponents') {
+        return { total: 1, items: [{ primitiveId: 'comp-R1', reference: 'R1' }] };
+      }
+      if (method === 'api.call') {
+        return {
+          result: [
+            { ...pin('1', '1', 420, 600), primitiveId: 'comp-R1-e7', noConnected },
+            {
+              state: {
+                PrimitiveId: 'comp-R1-e3',
+                PinNumber: '2',
+                X: 460,
+                Y: 600,
+                NoConnected: false,
+              },
+            },
+          ],
+        };
+      }
+      if (method === 'schematic.listNets') return [];
+      if (method === 'system.inspectWires') return { total: 0, samples: [] };
+      throw new Error(`Unexpected method ${method}`);
+    });
+    const read = async () =>
+      createConnectivityFingerprint(
+        buildSchematicModel(await gatherLiveSchematicSnapshot(makeCtx(bridgeCall), 'proj-1')),
+      );
+    const before = await read();
+    noConnected = true;
+    const after = await read();
+    expect(after.hash).not.toBe(before.hash);
+    expect(after.normalized.pinNetMembership).toEqual(before.normalized.pinNetMembership);
+    expect(after.normalized.noConnects).toEqual([
+      expect.objectContaining({
+        componentReference: 'R1',
+        pinNumber: '1',
+        pinId: after.normalized.pinNetMembership.find((p) => p.pinNumber === '1')?.pinId,
+      }),
+    ]);
+    expect((await read()).hash).toBe(after.hash);
+    noConnected = false;
+    expect((await read()).hash).toBe(before.hash);
+  });
+
+  it('refuses positive native no-connect evidence without an exact pin identity', async () => {
+    bridgeCall.mockImplementation(async (method: string) => {
+      if (method === 'schematic.listComponents')
+        return { total: 1, items: [{ primitiveId: 'comp-R1', reference: 'R1' }] };
+      if (method === 'api.call')
+        return { result: [{ ...pin('1', '1', 420, 600), noConnected: true }] };
+      if (method === 'schematic.listNets') return [];
+      if (method === 'system.inspectWires') return { total: 0, samples: [] };
+      throw new Error(`Unexpected method ${method}`);
+    });
+    await expect(gatherLiveSchematicSnapshot(makeCtx(bridgeCall), 'proj-1')).rejects.toThrow(
+      /no-connect.*pin identity/i,
+    );
+  });
+
+  it('does not assign no-connect evidence to an ambiguous duplicate native pin identity', async () => {
+    bridgeCall.mockImplementation(async (method: string) => {
+      if (method === 'schematic.listComponents')
+        return {
+          total: 2,
+          items: [
+            { primitiveId: 'comp-R1', reference: 'R1' },
+            { primitiveId: 'comp-R2', reference: 'R2' },
+          ],
+        };
+      if (method === 'api.call')
+        return {
+          result: [{ ...pin('1', '1', 420, 600), primitiveId: 'duplicate-pin', noConnected: true }],
+        };
+      if (method === 'schematic.listNets') return [];
+      if (method === 'system.inspectWires') return { total: 0, samples: [] };
+      throw new Error(`Unexpected method ${method}`);
+    });
+    await expect(gatherLiveSchematicSnapshot(makeCtx(bridgeCall), 'proj-1')).rejects.toThrow(
+      /duplicate native pin identity/i,
+    );
+  });
+
   it('pages through listComponents past a single page', async () => {
     const page1 = Array.from({ length: 3 }, (_, i) => ({
       primitiveId: `c${i}`,

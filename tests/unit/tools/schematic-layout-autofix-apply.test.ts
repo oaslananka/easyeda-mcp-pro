@@ -25,6 +25,7 @@ const BOUNDS_ITEM = {
 interface BridgeFixtureOptions {
   /** Every connectivity read taken after the first modifyPrimitive call reports the pin as disconnected. */
   breakConnectivityAfterWrite?: boolean;
+  changeNoConnectAfterWrite?: boolean;
 }
 
 function buildBridgeMock(options: BridgeFixtureOptions = {}) {
@@ -43,8 +44,21 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
       case 'schematic.primitiveBounds':
         return { items: [BOUNDS_ITEM] };
       case 'api.call':
-        return { result: [{ pinNumber: '1', pinName: 'A', x: 600, y: -100, rotation: 0 }] };
+        return {
+          result: [
+            {
+              primitiveId: 'component-u1-pin1',
+              pinNumber: '1',
+              pinName: 'A',
+              x: 600,
+              y: -100,
+              rotation: 0,
+              noConnected: Boolean(options.changeNoConnectAfterWrite && writeHappened),
+            },
+          ],
+        };
       case 'schematic.listNets': {
+        if (options.changeNoConnectAfterWrite) return [];
         const disconnected = options.breakConnectivityAfterWrite && writeHappened;
         return disconnected ? [] : [{ netName: 'NET1', nodes: [{ component: 'U1', pin: '1' }] }];
       }
@@ -156,6 +170,31 @@ describe('easyeda_schematic_layout_autofix_apply', () => {
     // Rollback means nothing was actually fixed, regardless of what the
     // pre-apply preview proposed.
     expect(result.report.fixed).toEqual([]);
+    expect(bridgeCall).toHaveBeenCalledWith(
+      'schematic.restorePrimitiveSnapshot',
+      expect.anything(),
+    );
+  });
+
+  it('rolls back when native NoConnected changes without a netlist change', async () => {
+    const bridgeCall = buildBridgeMock({ changeNoConnectAfterWrite: true });
+    const result = await registry
+      .get('easyeda_schematic_layout_autofix_apply')
+      ?.handler(makeContext(bridgeCall), {
+        projectId: 'project-apply-noconnect-rollback',
+        confirmWrite: true,
+      });
+    expect(result).toMatchObject({
+      applied: false,
+      errorCode: 'AUTOFIX_ROLLED_BACK',
+      connectivityDiff: {
+        equal: false,
+        pinNetMembership: [],
+        noConnects: [
+          expect.objectContaining({ after: expect.objectContaining({ pinNumber: '1' }) }),
+        ],
+      },
+    });
     expect(bridgeCall).toHaveBeenCalledWith(
       'schematic.restorePrimitiveSnapshot',
       expect.anything(),
