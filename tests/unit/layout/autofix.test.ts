@@ -353,6 +353,25 @@ describe('applyLayoutAutofix', () => {
     expect(snapshots.get('prim-1')?.property).toEqual({ x: 1, y: 0 });
   });
 
+  it('refuses the entire plan before writing when a later move has a stale origin', async () => {
+    const snapshots = new Map<string, TestSnapshot>([
+      ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],
+      ['prim-2', { primitiveId: 'prim-2', primitiveKind: 'component', property: { x: 1, y: 0 } }],
+    ]);
+    const initial = structuredClone(snapshots);
+    const { bridge, modifyCalls, restoreCalls } = fakeBridge(snapshots);
+    const options = baseOptions({ bridge });
+    const begin = vi.spyOn(options.transactionManager, 'begin');
+    const first = preview().moves[0];
+    const plan = preview({ moves: [first, { ...first, id: 'move-2', primitiveId: 'prim-2' }] });
+
+    await expect(applyLayoutAutofix(plan, options)).rejects.toThrow(/changed after preview/);
+    expect(begin).not.toHaveBeenCalled();
+    expect(modifyCalls()).toBe(0);
+    expect(restoreCalls()).toBe(0);
+    expect(snapshots).toEqual(initial);
+  });
+
   it('rolls back every applied operation when connectivity drifts after a batch', async () => {
     const snapshots = new Map([
       ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],

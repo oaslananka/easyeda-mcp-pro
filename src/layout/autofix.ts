@@ -490,12 +490,20 @@ function assertPositionAttributesSafe(snapshot: PrimitiveSnapshotResult): void {
   }
 }
 
-async function preflightMoveAttributes(
+function assertMoveOrigin(snapshot: PrimitiveSnapshotResult, move: LayoutAutofixMove): void {
+  if (snapshot.property?.x !== move.from.x || snapshot.property?.y !== move.from.y) {
+    throw new Error('Native component position changed after preview; inspect and preview again.');
+  }
+}
+
+async function preflightMoveSnapshots(
   options: ApplyLayoutAutofixOptions,
   moves: readonly LayoutAutofixMove[],
 ): Promise<void> {
   for (const move of moves) {
-    assertPositionAttributesSafe(await readStableComponentSnapshot(options, move.primitiveId));
+    const snapshot = await readStableComponentSnapshot(options, move.primitiveId);
+    assertPositionAttributesSafe(snapshot);
+    assertMoveOrigin(snapshot, move);
   }
 }
 
@@ -523,9 +531,7 @@ async function applyVerifiedMove(
   }
   const before = await readStableComponentSnapshot(options, targetId);
   assertPositionAttributesSafe(before);
-  if (before.property?.x !== move.from.x || before.property?.y !== move.from.y) {
-    throw new Error('Native component position changed after preview; inspect and preview again.');
-  }
+  assertMoveOrigin(before, move);
   const expected = stableHash({ ...before, property: { ...before.property, ...changes } });
   const result = await options.transactionManager.runModify(transactionId, targetId, {
     getSnapshot: () => readStableComponentSnapshot(options, targetId),
@@ -641,7 +647,7 @@ export async function applyLayoutAutofix(
     };
   }
   assertUnambiguousConnectivity(beforeFingerprint);
-  await preflightMoveAttributes(options, preview.moves);
+  await preflightMoveSnapshots(options, preview.moves);
   const operationFactory = options.operationFactory ?? defaultOperationFactory;
   const operations = preview.moves.map((move, index) => ({
     move,
