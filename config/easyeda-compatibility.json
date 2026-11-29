@@ -1,8 +1,123 @@
 {
   "schemaVersion": 1,
-  "lastReviewed": "2026-11-28",
+  "lastReviewed": "2026-11-29",
   "reviewPolicyDays": 90,
   "records": [
+    {
+      "id": "easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-29-d4a3f69-noconnect-rollback",
+      "status": "live-validated",
+      "validatedAt": "2026-11-29T03:09:13Z",
+      "reviewBy": "2027-02-26",
+      "environment": {
+        "operatingSystem": "Ubuntu 24.04.5 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-44-generic",
+        "nodeVersion": "24.22.3"
+      },
+      "easyedaPro": {
+        "version": "3.2.209.8a704eab",
+        "electronVersion": "not independently recorded",
+        "electronVersionProvenance": "Electron version not independently measured in this run.",
+        "chromiumVersion": "not independently recorded",
+        "chromiumVersionProvenance": "Chromium version not independently measured in this run."
+      },
+      "server": {
+        "validationPackageVersion": "1.24.5",
+        "releaseContainingFixes": "1.24.5",
+        "commit": "d4a3f690590fb2326619d6d022467273ddf1fa30",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "813959ee1e560cf0e42418e8ad5fb55693c3ee20",
+            "src/bridge": "f43cbbe82d20135c085bea6c1f748285e46dce1f",
+            "src/remote": "5ee2cbfc4226456fe47b25c5dad2b7918ba00177",
+            "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+            "src/tools": "1ac90fce1eee1d4c25e31f2dca0a8b5593d0f29d",
+            "src/transactions": "4a6246ec5d21aaa4db28d61b6723923728c2a7b5"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.24.5",
+        "loaderReportedVersion": "1.24.5",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "2a1dbe73076c707d",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d2b40x588exdfcd",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "ee14e910098c29a7d55e0b38a429aefb068a0a7309827ff03c85105abc9a69b8",
+        "packageSizeBytes": 253594
+      },
+      "fixture": {
+        "project": "Owner-controlled Full Offline disposable two-resistor schematic, immutable backup",
+        "schematic": "Exact focused P1, R1 pin 1 disconnected, four pins and two wires",
+        "disposable": true,
+        "readOnly": false
+      },
+      "capabilities": [
+        {
+          "id": "v1246-readonly",
+          "name": "Least-privilege native connectivity fingerprint",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Real stdio read-only scopes, repeat hash equal, exact project and page, four pins and two wires.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1212#issuecomment-7249616924",
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-29-ubuntu-24-04-easyeda-3.2.209-d4a3f69-noconnect-rollback.json"
+          ]
+        },
+        {
+          "id": "v1246-positive-nc",
+          "name": "Native positive NoConnect fingerprint",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "One confirmed caller-owned batch set R1 pin 1 true; only NoConnect collection changed, other normalized collections unchanged.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464",
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-29-ubuntu-24-04-easyeda-3.2.209-d4a3f69-noconnect-rollback.json"
+          ]
+        },
+        {
+          "id": "v1246-rollback-cold",
+          "name": "Native pin transaction rollback and cold reopen",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "One restored operation, zero failed; rollback_complete=true. Repeated baseline fingerprint and complete pin/wire records match after native Save and fresh editor process.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464",
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-29-ubuntu-24-04-easyeda-3.2.209-d4a3f69-noconnect-rollback.json"
+          ]
+        },
+        {
+          "id": "v1246-autofix-trigger",
+          "name": "Automatic cosmetic-autofix mismatch trigger",
+          "evidenceLevel": "fake-runtime",
+          "status": "limited",
+          "summary": "Mock regression tests exercise mismatch and rollback; actual live cosmetic-autofix mismatch not induced.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464"
+          ]
+        },
+        {
+          "id": "v1246-graph",
+          "name": "Complete cross-page graph and writer fence",
+          "evidenceLevel": "live",
+          "status": "blocked",
+          "summary": "Not established; unresolved port endpoints and #1102 remain.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464",
+            "https://github.com/oaslananka/easyeda-mcp-pro/issues/1102"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "Bounded one-pin native batch transaction rollback on EasyEDA Pro 3.2.209 only; automatic cosmetic-autofix mismatch trigger remains mock-tested, not live-tested.",
+        "Port wire endpoints remain unresolved. Equal fingerprints do not prove complete cross-page graph or editor-wide writer ownership (#1102).",
+        "The native validation build is pre-bump 1.24.5 source, not an installed 1.24.6 extension. Archive and baked dispatcher identity are supported by byte-identical rebuild and prior installed archive; optional dev-only loader probe unavailable in full profile. Electron and Chromium were not independently measured.",
+        "Native Save changed disposable file bytes; backup remained unchanged, both SQLite integrity checks OK. No personal or production Cloud project, unrestricted deletion, or fabrication claim."
+      ]
+    },
     {
       "id": "easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-28-7cda9f9-v1245-recovery-guidance",
       "status": "live-validated",
