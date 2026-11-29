@@ -128,6 +128,168 @@ describe('applyLayoutAutofix', () => {
     expect(snapshots.get('prim-1')?.property).toEqual({ x: 10, y: 10 });
   });
 
+  it.each([
+    { primitiveId: 'different' },
+    { primitiveKind: 'wire' },
+    { property: { x: NaN, y: 0 } },
+    { property: { x: 0, y: Infinity } },
+  ])('refuses invalid snapshot identity or coordinates: %j', async (override) => {
+    const snapshots = new Map<string, TestSnapshot>([
+      [
+        'prim-1',
+        {
+          primitiveId: 'prim-1',
+          primitiveKind: 'component',
+          property: { x: 0, y: 0 },
+          ...override,
+        },
+      ],
+    ]);
+    const { bridge, modifyCalls } = fakeBridge(snapshots);
+    const options = baseOptions({ bridge });
+    const begin = vi.spyOn(options.transactionManager, 'begin');
+    await expect(applyLayoutAutofix(preview(), options)).rejects.toThrow(/position or identity/);
+    expect(begin).not.toHaveBeenCalled();
+    expect(modifyCalls()).toBe(0);
+  });
+
+  it('refuses unstable native snapshots before opening a transaction', async () => {
+    let reads = 0;
+    const bridge: TransactionBridgeCaller = {
+      call: async <_TParams, TResult>(method: string): Promise<TResult> => {
+        expect(method).toBe('schematic.getPrimitiveSnapshot');
+        return {
+          primitiveId: 'prim-1',
+          primitiveKind: 'component',
+          property: { x: ++reads, y: 0 },
+        } as TResult;
+      },
+    };
+    const options = baseOptions({ bridge });
+    const begin = vi.spyOn(options.transactionManager, 'begin');
+    await expect(applyLayoutAutofix(preview(), options)).rejects.toThrow(/position or identity/);
+    expect(begin).not.toHaveBeenCalled();
+  });
+
+  it('refuses non-position operations before invoking native modify', async () => {
+    const snapshots = new Map<string, TestSnapshot>([
+      ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],
+    ]);
+    const { bridge, modifyCalls } = fakeBridge(snapshots);
+    const move = preview().moves[0];
+    await expect(
+      applyLayoutAutofix(
+        preview({ moves: [{ ...move, property: 'bounds' }] }),
+        baseOptions({ bridge }),
+      ),
+    ).rejects.toThrow(/only verified component position/);
+    expect(modifyCalls()).toBe(0);
+  });
+
+  it.each(['target', 'changes'] as const)(
+    'refuses custom operation with mismatched %s',
+    async (mismatch) => {
+      const snapshots = new Map<string, TestSnapshot>([
+        ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],
+      ]);
+      const { bridge, modifyCalls } = fakeBridge(snapshots);
+      await expect(
+        applyLayoutAutofix(
+          preview(),
+          baseOptions({
+            bridge,
+            operationFactory: () => ({
+              operationId: 'custom',
+              kind: 'modifyComponent',
+              order: 0,
+              targetPrimitiveIds: [mismatch === 'target' ? 'other' : 'prim-1'],
+              input: { changes: mismatch === 'changes' ? { x: 20, y: 10 } : { x: 10, y: 10 } },
+            }),
+          }),
+        ),
+      ).rejects.toThrow(/Unsupported native autofix move|does not match the reviewed position/);
+      expect(modifyCalls()).toBe(0);
+    },
+  );
+
+  it('rolls back when geometry validation observes component drift before commit', async () => {
+    const snapshots = new Map<string, TestSnapshot>([
+      ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],
+    ]);
+    const { bridge, restoreCalls } = fakeBridge(snapshots);
+    await expect(
+      applyLayoutAutofix(
+        preview(),
+        baseOptions({
+          bridge,
+          verifyLayout: async () => {
+            snapshots.get('prim-1')!.property.x = 11;
+          },
+        }),
+      ),
+    ).rejects.toMatchObject({
+      message: expect.stringMatching(/changed before autofix commit/),
+      result: { applied: false, rollbackVerified: true },
+    });
+    expect(restoreCalls()).toBe(1);
+    expect(snapshots.get('prim-1')?.property).toEqual({ x: 0, y: 0 });
+  });
+
+  it('rolls back when connectivity changes during final geometry validation', async () => {
+    const snapshots = new Map<string, TestSnapshot>([
+      ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],
+    ]);
+    const { bridge, restoreCalls } = fakeBridge(snapshots);
+    let finalCheck = false;
+    await expect(
+      applyLayoutAutofix(
+        preview(),
+        baseOptions({
+          bridge,
+          verifyLayout: async () => {
+            finalCheck = true;
+          },
+          readConnectivity: async () =>
+            fingerprint(
+              finalCheck && snapshots.get('prim-1')!.property.x !== 0 ? 'changed' : 'stable',
+            ),
+        }),
+      ),
+    ).rejects.toMatchObject({
+      message: expect.stringMatching(/connectivity before commit/),
+      result: { applied: false, rollbackVerified: true },
+    });
+    expect(restoreCalls()).toBe(1);
+  });
+
+  it('reports unverified recovery when connectivity cannot be read after failure', async () => {
+    const snapshots = new Map<string, TestSnapshot>([
+      ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],
+    ]);
+    const { bridge, restoreCalls } = fakeBridge(snapshots);
+    let unavailable = false;
+    await expect(
+      applyLayoutAutofix(
+        preview(),
+        baseOptions({
+          bridge,
+          verifyLayout: async () => {
+            unavailable = true;
+            throw new Error('geometry unavailable');
+          },
+          readConnectivity: async () => {
+            if (unavailable) throw new Error('read unavailable');
+            return fingerprint('stable');
+          },
+        }),
+      ),
+    ).rejects.toMatchObject({
+      result: { applied: false, rollbackVerified: false, actualStateReadAfterFailure: false },
+    });
+    expect(restoreCalls()).toBe(1);
+    expect(snapshots.get('prim-1')?.property).toEqual({ x: 0, y: 0 });
+  });
+
   it('refuses all moves before transaction start when any target contains whitespace-sensitive attributes', async () => {
     const snapshots = new Map<string, TestSnapshot>([
       ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],
