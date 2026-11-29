@@ -31,6 +31,9 @@ interface BridgeFixtureOptions {
   movement?: 'noop' | 'wrong-position';
   staleBounds?: boolean;
   failedRestore?: boolean;
+  driftBoundsAfterRestore?: boolean;
+  missingBoundsAfterRestore?: boolean;
+  driftBoundsBeforeWrite?: boolean;
 }
 
 function buildBridgeMock(options: BridgeFixtureOptions = {}) {
@@ -40,6 +43,8 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
   // counter -- otherwise the pre-write "before" checkpoint never stabilizes
   // on a single consistent value.
   let writeHappened = false;
+  let restoreHappened = false;
+  let boundsReads = 0;
   let position = { x: COMPONENT_ITEM.x, y: COMPONENT_ITEM.y };
   return vi.fn(async (method: string, params: any) => {
     switch (method) {
@@ -56,6 +61,10 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
             }
           : { total: 1, items: [{ ...COMPONENT_ITEM, ...position }] };
       case 'schematic.primitiveBounds':
+        boundsReads += 1;
+        if (options.missingBoundsAfterRestore && restoreHappened) {
+          return { items: [] };
+        }
         return {
           items: [
             options.staleBounds
@@ -63,7 +72,10 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
               : {
                   ...BOUNDS_ITEM,
                   bounds: {
-                    minX: position.x,
+                    minX:
+                      position.x +
+                      (options.driftBoundsAfterRestore && restoreHappened ? 5 : 0) +
+                      (options.driftBoundsBeforeWrite && boundsReads > 1 ? 5 : 0),
                     maxX: position.x + 40,
                     minY: position.y - 20,
                     maxY: position.y,
@@ -133,6 +145,7 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
         if (!options.failedRestore) {
           position = { ...params.snapshot.property };
           writeHappened = false;
+          restoreHappened = true;
         }
         return { ok: true };
       default:
@@ -299,6 +312,65 @@ describe('easyeda_schematic_layout_autofix_apply', () => {
       report: { fixed: [], remaining: [result.violations[0].id] },
     });
     expect(result.error).toMatch(/geometry improvement/);
+  });
+
+  it('reports unverified rollback when native position and connectivity restore but rendered bounds drift', async () => {
+    const bridgeCall = buildBridgeMock({
+      breakConnectivityAfterWrite: true,
+      driftBoundsAfterRestore: true,
+    });
+    const result = await registry
+      .get('easyeda_schematic_layout_autofix_apply')!
+      .handler(makeContext(bridgeCall), {
+        projectId: 'project-rollback-bounds-drift',
+        confirmWrite: true,
+      });
+    expect(result).toMatchObject({
+      applied: false,
+      errorCode: 'AUTOFIX_ROLLBACK_UNVERIFIED',
+      report: { fixed: [], remaining: [result.violations[0].id] },
+    });
+    expect(result.error).toMatch(/inspect the native document/);
+    expect(
+      bridgeCall.mock.calls.filter(([method]) => method === 'schematic.restorePrimitiveSnapshot'),
+    ).toHaveLength(1);
+  });
+
+  it('refuses a stale original geometry before any transaction write', async () => {
+    const bridgeCall = buildBridgeMock({ driftBoundsBeforeWrite: true });
+    const result = await registry
+      .get('easyeda_schematic_layout_autofix_apply')!
+      .handler(makeContext(bridgeCall), {
+        projectId: 'project-original-bounds-drift',
+        confirmWrite: true,
+      });
+    expect(result).toMatchObject({
+      applied: false,
+      errorCode: 'AUTOFIX_APPLY_FAILED',
+      report: { fixed: [], remaining: [result.violations[0].id] },
+    });
+    expect(result.transactionId).toBeUndefined();
+    expect(result.error).toMatch(/original geometry/);
+    expect(bridgeCall).not.toHaveBeenCalledWith('schematic.modifyPrimitive', expect.anything());
+  });
+
+  it('does not claim rollback when restored bounds cannot be read', async () => {
+    const bridgeCall = buildBridgeMock({
+      breakConnectivityAfterWrite: true,
+      missingBoundsAfterRestore: true,
+    });
+    const result = await registry
+      .get('easyeda_schematic_layout_autofix_apply')!
+      .handler(makeContext(bridgeCall), {
+        projectId: 'project-rollback-missing-bounds',
+        confirmWrite: true,
+      });
+    expect(result).toMatchObject({
+      applied: false,
+      errorCode: 'AUTOFIX_ROLLBACK_UNVERIFIED',
+      report: { fixed: [], remaining: [result.violations[0].id] },
+    });
+    expect(result.error).toMatch(/inspect the native document/);
   });
 
   it('reports unverified rollback when native restore leaves an incorrect position', async () => {

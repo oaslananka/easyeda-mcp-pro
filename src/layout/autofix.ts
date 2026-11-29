@@ -114,6 +114,8 @@ export interface ApplyLayoutAutofixOptions {
   batchSize?: number;
   /** Independently verify the live rendered layout before committing. */
   verifyLayout?: () => Promise<void>;
+  /** Independently verify restoration of the live rendered layout after compensation. */
+  verifyRollbackLayout?: () => Promise<void>;
   stableRead?: StableReadOptions<ConnectivityFingerprint>;
 }
 
@@ -585,7 +587,9 @@ async function verifyAutofixRollback(
       }
     }
     const restored = await stableConnectivityRead(options.readConnectivity, options.stableRead);
-    return compareConnectivityFingerprints(before, restored).equal;
+    if (!compareConnectivityFingerprints(before, restored).equal) return false;
+    await options.verifyRollbackLayout?.();
+    return true;
   } catch {
     return false;
   }

@@ -21,6 +21,7 @@ import {
 } from '../layout/autofix.js';
 import type { PlacementConstraintRegion } from '../layout/placement.js';
 import { getGlobalTransactionManager } from '../transactions/manager.js';
+import { stableHash } from '../transactions/stable.js';
 
 export interface GatherLiveLayoutAutofixPreviewOptions {
   allowlist?: Partial<LayoutAutofixAllowlist>;
@@ -34,6 +35,7 @@ export interface LiveLayoutAutofixPreviewResult {
   preview: LayoutAutofixPreview;
   primitiveCount: number;
   unavailablePrimitiveIds: string[];
+  geometryFingerprint: string;
 }
 
 const DEFAULT_ALLOWLIST: LayoutAutofixAllowlist = {
@@ -101,7 +103,17 @@ export async function gatherLiveLayoutAutofixPreview(
       reason,
     }));
   }
-  return { preview, primitiveCount: primitives.length, unavailablePrimitiveIds };
+  const geometryFingerprint = stableHash({
+    sheet,
+    primitives: [...primitives].sort((a, b) => a.id.localeCompare(b.id)),
+    unavailablePrimitiveIds: [...unavailablePrimitiveIds].sort(),
+  });
+  return {
+    preview,
+    primitiveCount: primitives.length,
+    unavailablePrimitiveIds,
+    geometryFingerprint,
+  };
 }
 
 export interface ApplyLiveLayoutAutofixOptions extends GatherLiveLayoutAutofixPreviewOptions {
@@ -176,11 +188,8 @@ export async function applyLiveLayoutAutofix(
   projectId: string,
   options: ApplyLiveLayoutAutofixOptions = {},
 ): Promise<ApplyLiveLayoutAutofixResult> {
-  const { preview, primitiveCount, unavailablePrimitiveIds } = await gatherLiveLayoutAutofixPreview(
-    ctx,
-    projectId,
-    options,
-  );
+  const { preview, primitiveCount, unavailablePrimitiveIds, geometryFingerprint } =
+    await gatherLiveLayoutAutofixPreview(ctx, projectId, options);
 
   if (options.dryRun) {
     return {
@@ -208,6 +217,15 @@ export async function applyLiveLayoutAutofix(
   }
   const transactionManager = getGlobalTransactionManager();
   try {
+    const verifyOriginalGeometry = async () => {
+      const read = await readStable(() => gatherLiveLayoutAutofixPreview(ctx, projectId, options), {
+        fingerprint: (value) => value.geometryFingerprint,
+      });
+      if (!read.stable || read.value.geometryFingerprint !== geometryFingerprint) {
+        throw new Error('Native layout readback does not match the original geometry.');
+      }
+    };
+    if (preview.moves.length > 0) await verifyOriginalGeometry();
     const result = await applyLayoutAutofix(preview, {
       confirmWrite: true,
       documentId: projectId,
@@ -234,6 +252,7 @@ export async function applyLiveLayoutAutofix(
           );
         }
       },
+      verifyRollbackLayout: verifyOriginalGeometry,
       ...(options.batchSize !== undefined ? { batchSize: options.batchSize } : {}),
     });
     return toApplyResult(base, result);
