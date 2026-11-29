@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "kind": "pre-bump-native-noconnect-rollback",
+  "recordedAtUtc": "2026-11-29T03:09:13Z",
+  "testedSourceCommit": "11f58e3c902e38e4f41e96ab51814b7441170ad8",
+  "protectedMainCommit": "d4a3f690590fb2326619d6d022467273ddf1fa30",
+  "identicalTree": "92d5bf0d3a781117ad3119eed9ec25594d9254a9",
+  "compatibilitySensitiveTrees": {
+    "easyeda-bridge-extension/src": "813959ee1e560cf0e42418e8ad5fb55693c3ee20",
+    "src/bridge": "f43cbbe82d20135c085bea6c1f748285e46dce1f",
+    "src/remote": "5ee2cbfc4226456fe47b25c5dad2b7918ba00177",
+    "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+    "src/tools": "1ac90fce1eee1d4c25e31f2dca0a8b5593d0f29d",
+    "src/transactions": "4a6246ec5d21aaa4db28d61b6723923728c2a7b5"
+  },
+  "environment": {
+    "operatingSystem": "Ubuntu 24.04.5 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-44-generic",
+    "nodeVersion": "24.22.3"
+  },
+  "editor": {
+    "version": "3.2.209.8a704eab",
+    "electronVersion": "not independently recorded",
+    "electronVersionProvenance": "Electron version not independently measured in this run.",
+    "chromiumVersion": "not independently recorded",
+    "chromiumVersionProvenance": "Chromium version not independently measured in this run."
+  },
+  "extension": {
+    "installedPackageVersion": "1.24.5",
+    "loaderReportedVersion": "1.24.5",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "2a1dbe73076c707d",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d2b40x588exdfcd",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "ee14e910098c29a7d55e0b38a429aefb068a0a7309827ff03c85105abc9a69b8",
+    "packageSizeBytes": 253594
+  },
+  "fixture": {
+    "project": "Owner-controlled Full Offline disposable two-resistor schematic, immutable backup",
+    "schematic": "Exact focused P1, R1 pin 1 disconnected, four pins and two wires",
+    "disposable": true,
+    "readOnly": false
+  },
+  "native": {
+    "beforeHash": "714b8f1db83c50a2bb1ce56e27166b837a45fcea5330f3286673c52665c2cd4b",
+    "positiveHash": "200c4705953154f975409835d5164d0cd992b9e1ce8bed2433b4e38b6e7e21b9",
+    "restoredHash": "714b8f1db83c50a2bb1ce56e27166b837a45fcea5330f3286673c52665c2cd4b",
+    "coldHash": "714b8f1db83c50a2bb1ce56e27166b837a45fcea5330f3286673c52665c2cd4b",
+    "rollbackComplete": true,
+    "restoredOperations": 1,
+    "failedOperations": 0,
+    "coldPinWireRecordsEqual": true,
+    "immutableBackupSha256": "aca1019e1bc7b424d1986f719a9e926e425b0e0964933c02f60fa9551b8ea713",
+    "savedFixtureSha256": "cf782b1af5dc8be49c5ea0dac5a7d9bbf1f97b075e36c1966e34c40dcf45bfb5",
+    "sqliteIntegrity": "ok",
+    "nativeReportSha256": "9d8774daefb23cfe61fdded80b8bb7ac6905719fbe7a719ea75de5ce6cc1a985",
+    "coldReportSha256": "f6213b4511076597de2790ab3f9a8099eeb000ec9ad5aedb1c4b5b9b9375076d",
+    "onlineModeRestored": true
+  },
+  "limitations": [
+    "Bounded one-pin native batch transaction rollback on EasyEDA Pro 3.2.209 only; automatic cosmetic-autofix mismatch trigger remains mock-tested, not live-tested.",
+    "Port wire endpoints remain unresolved. Equal fingerprints do not prove complete cross-page graph or editor-wide writer ownership (#1102).",
+    "The native validation build is pre-bump 1.24.5 source, not an installed 1.24.6 extension. Archive and baked dispatcher identity are supported by byte-identical rebuild and prior installed archive; optional dev-only loader probe unavailable in full profile. Electron and Chromium were not independently measured.",
+    "Native Save changed disposable file bytes; backup remained unchanged, both SQLite integrity checks OK. No personal or production Cloud project, unrestricted deletion, or fabrication claim."
+  ],
+  "evidence": [
+    "https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464",
+    "https://github.com/oaslananka/easyeda-mcp-pro/pull/1212#issuecomment-7249616924"
+  ]
+}

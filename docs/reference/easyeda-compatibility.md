@@ -4,7 +4,7 @@
 
 This matrix records exact runtime evidence. Broad support ranges elsewhere in the repository are policy targets; only rows below are live-validation claims.
 
-- **Last reviewed:** 2026-11-28
+- **Last reviewed:** 2026-11-29
 - **Review policy:** refresh each live record within 90 days or mark it stale/blocked.
 
 ## Commit-bound release gate
@@ -32,6 +32,7 @@ A record can remain historically valid while being stale for a new release candi
 
 | EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated | Extension package | Evidence status | Validated  | Review by  |
 | -------------------- | ------------------------------------------- | -------------------- | --------------------- | ----------------- | --------------- | ---------- | ---------- |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                | 1.24.5            | Live validated  | 2026-11-29 | 2027-02-26 |
 | 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                | 1.24.5            | Live validated  | 2026-11-28 | 2027-02-26 |
 | 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.4               | 1.24.4                | 1.24.4            | Live validated  | 2026-11-28 | 2027-02-26 |
 | 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.2               | 1.24.2                | 1.24.2            | Live validated  | 2026-11-27 | 2027-02-25 |
@@ -94,6 +95,53 @@ A record can remain historically valid while being stale for a new release candi
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+
+## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-29-d4a3f69-noconnect-rollback
+
+Record ID: `easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-29-d4a3f69-noconnect-rollback`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                             |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `3.2.209.8a704eab`                                                                      |
+| Electron                                 | `not independently recorded`                                                            |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured in this run.) |
+| Operating system                         | Ubuntu 24.04.5 LTS                                                                      |
+| Kernel                                   | `7.0.0-44-generic`                                                                      |
+| Architecture                             | `x86_64`                                                                                |
+| Node.js used by validation server        | `24.22.3`                                                                               |
+| Validation package version               | `1.24.5`                                                                                |
+| Fix version represented by evidence      | `1.24.5`                                                                                |
+| Compatibility-sensitive base commit      | `d4a3f690590fb2326619d6d022467273ddf1fa30`                                              |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                |
+| Installed extension package metadata     | `1.24.5`                                                                                |
+| Live-validated extension package SHA-256 | `ee14e910098c29a7d55e0b38a429aefb068a0a7309827ff03c85105abc9a69b8`                      |
+| Live-validated extension package size    | `253594 bytes`                                                                          |
+| Loader-reported version                  | `1.24.5`                                                                                |
+| Bridge contract                          | `1.0.0`                                                                                 |
+| Dispatcher                               | `baked`                                                                                 |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                      |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                       |
+
+The installed extension package and loader both reported version `1.24.5` during this validation.
+
+### Capability evidence
+
+| Capability                                      | Level          | Status    | Result                                                                                                                                                                     | Evidence                                                                                                                                                                                                                                                            |
+| ----------------------------------------------- | -------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Least-privilege native connectivity fingerprint | `live`         | `passed`  | Real stdio read-only scopes, repeat hash equal, exact project and page, four pins and two wires.                                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1212#issuecomment-7249616924), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-29-ubuntu-24-04-easyeda-3.2.209-d4a3f69-noconnect-rollback.json) |
+| Native positive NoConnect fingerprint           | `live`         | `passed`  | One confirmed caller-owned batch set R1 pin 1 true; only NoConnect collection changed, other normalized collections unchanged.                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-29-ubuntu-24-04-easyeda-3.2.209-d4a3f69-noconnect-rollback.json) |
+| Native pin transaction rollback and cold reopen | `live`         | `passed`  | One restored operation, zero failed; rollback_complete=true. Repeated baseline fingerprint and complete pin/wire records match after native Save and fresh editor process. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-29-ubuntu-24-04-easyeda-3.2.209-d4a3f69-noconnect-rollback.json) |
+| Automatic cosmetic-autofix mismatch trigger     | `fake-runtime` | `limited` | Mock regression tests exercise mismatch and rollback; actual live cosmetic-autofix mismatch not induced.                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464)                                                                                                                                                                         |
+| Complete cross-page graph and writer fence      | `live`         | `blocked` | Not established; unresolved port endpoints and #1102 remain.                                                                                                               | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1210#issuecomment-7249899464), [Issue #1102](https://github.com/oaslananka/easyeda-mcp-pro/issues/1102)                                                                                               |
+
+### Known limitations
+
+- Bounded one-pin native batch transaction rollback on EasyEDA Pro 3.2.209 only; automatic cosmetic-autofix mismatch trigger remains mock-tested, not live-tested.
+- Port wire endpoints remain unresolved. Equal fingerprints do not prove complete cross-page graph or editor-wide writer ownership (#1102).
+- The native validation build is pre-bump 1.24.5 source, not an installed 1.24.6 extension. Archive and baked dispatcher identity are supported by byte-identical rebuild and prior installed archive; optional dev-only loader probe unavailable in full profile. Electron and Chromium were not independently measured.
+- Native Save changed disposable file bytes; backup remained unchanged, both SQLite integrity checks OK. No personal or production Cloud project, unrestricted deletion, or fabrication claim.
 
 ## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-28-7cda9f9-v1245-recovery-guidance
 
