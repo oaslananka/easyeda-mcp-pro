@@ -1122,10 +1122,9 @@ export function registerSchematicLayoutTools(
     name: 'easyeda_schematic_plan_layout',
     title: 'Plan deterministic functional-block layout',
     description:
-      'Deterministically plan functional-block placement (reserved rectangles, support space, ' +
-      'grid-aligned coordinates, occupancy map, A3 fallback, score) from real sheet/primitive ' +
-      'geometry -- no writes. Caller supplies roles/blockId/parentId; other primitives read as ' +
-      'occupied regions, never overwritten.',
+      'Plan functional blocks from verified native A4 frame and rendered component bounds. ' +
+      'Returns reservations, coordinates, occupancy, score and optional hypothetical A3 fallback. ' +
+      'Unverified frames are refused. Caller supplies roles/blockId/parentId. No writes.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'low',
@@ -1174,9 +1173,9 @@ export function registerSchematicLayoutTools(
     name: 'easyeda_schematic_check_placement',
     title: 'Check or find a safe schematic placement',
     description:
-      'Validate a candidate placement (rendered bounds, clearances, conflicts, deterministic ' +
-      'alternatives) or -- when x/y are omitted -- search for a safe region of the given size, ' +
-      'against real title-block/page-border/existing-primitive constraints. Read-only, no writes.',
+      'Check candidate bounds, clearances and conflicts or search a safe region when x/y are omitted. ' +
+      'Uses the verified native A4 frame and captured component occupancy; unverified frames are refused. ' +
+      'Read-only, no writes.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'low',
@@ -1234,10 +1233,9 @@ export function registerSchematicLayoutTools(
     name: 'easyeda_schematic_layout_autofix',
     title: 'Preview cosmetic schematic layout autofix moves',
     description:
-      'Detect title-block overlap, page-boundary overflow, and component-overlap violations from ' +
-      'real rendered bounds, and propose cosmetic-only moves that resolve them. Read-only preview ' +
-      'only (requiresConfirmWrite=true, no writes) -- confirmWrite apply with connectivity-fingerprint ' +
-      'rollback is tracked separately (#273).',
+      'Preview cosmetic moves for title-block, boundary and component-overlap violations. ' +
+      'Uses the verified native A4 frame and projected component occupancy; refuses unknown frames. ' +
+      'Read-only, no writes. Apply requires separate confirmation and connectivity verification.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'low',

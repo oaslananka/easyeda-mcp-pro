@@ -1,3 +1,4 @@
+import { NATIVE_A4 } from '../../fixtures/native-a4-sheet.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EnvSchema } from '../../../src/config/env.js';
 import { registerSchematicLayoutTools } from '../../../src/tools/L2_schematic_layout.js';
@@ -5,9 +6,7 @@ import { ToolRegistry } from '../../../src/tools/registry.js';
 import { type ToolContext } from '../../../src/tools/types.js';
 
 // A single component ('component-u1' / ref 'U1') placed inside the title
-// block of a 1000x700 mil sheet -- buildEngineSheetGeometry's keepout there
-// is {x: 550, y: -182, width: 450, height: 182} (see
-// schematic-layout-autofix.test.ts for the derivation), so this component
+// block of the verified standard native A4 frame, so this component
 // always yields exactly one TITLE_BLOCK_OVERLAP violation and one proposed
 // position move.
 const COMPONENT_ITEM = {
@@ -15,11 +14,11 @@ const COMPONENT_ITEM = {
   reference: 'U1',
   component_kind: 'part',
   x: 600,
-  y: -100,
+  y: 100,
 };
 const BOUNDS_ITEM = {
   primitiveId: 'component-u1',
-  bounds: { minX: 600, maxX: 640, minY: -100, maxY: -80 },
+  bounds: { minX: 600, maxX: 640, minY: 80, maxY: 100 },
 };
 
 interface BridgeFixtureOptions {
@@ -39,7 +38,7 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
   return vi.fn(async (method: string, params: any) => {
     switch (method) {
       case 'schematic.getSheetInfo':
-        return { pageSize: { width: 1000, height: 700, unit: 'mil' } };
+        return NATIVE_A4;
       case 'schematic.listComponents':
         return { total: 1, items: [COMPONENT_ITEM] };
       case 'schematic.primitiveBounds':
@@ -52,7 +51,7 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
               pinNumber: '1',
               pinName: 'A',
               x: 600,
-              y: -100,
+              y: 100,
               rotation: 0,
               noConnected: Boolean(options.changeNoConnectAfterWrite && writeHappened),
             },
@@ -63,7 +62,7 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
                     pinNumber: '2',
                     pinName: 'B',
                     x: options.overlappingPins === 'before' || writeHappened ? 600 : 650,
-                    y: -100,
+                    y: 100,
                     rotation: 0,
                   },
                 ]
@@ -79,11 +78,11 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
         return options.overlappingPins
           ? {
               total: 1,
-              samples: [{ primitiveId: 'w1', line: [600, -100, 700, -100], net: 'NET1' }],
+              samples: [{ primitiveId: 'w1', line: [600, 100, 700, 100], net: 'NET1' }],
             }
           : { total: 0, samples: [] };
       case 'schematic.getPrimitiveSnapshot':
-        return { primitiveId: params?.primitiveId, position: { x: 600, y: -100 } };
+        return { primitiveId: params?.primitiveId, position: { x: 600, y: 100 } };
       case 'schematic.modifyPrimitive':
         writeHappened = true;
         return { ok: true };

@@ -321,7 +321,9 @@ export function previewLayoutAutofix(input: LayoutAutofixPreviewInput): LayoutAu
   const skipped: LayoutAutofixReport['skipped'] = [];
   const maxMoves = Math.max(0, input.maxMoves ?? 100);
   const movedIds = new Set<string>();
+  let remaining = violations;
   for (const issue of violations) {
+    if (!remaining.some((entry) => entry.id === issue.id)) continue;
     if (moves.length >= maxMoves) {
       skipped.push({
         violationId: issue.id,
@@ -335,24 +337,34 @@ export function previewLayoutAutofix(input: LayoutAutofixPreviewInput): LayoutAu
             .map((id) => byId.get(id))
             .find((item) => item?.primitiveType === 'section-box')
         : undefined;
+    const projected = { ...input, primitives: [...byId.values()] };
     let move: LayoutAutofixMove | undefined;
-    if (sectionBox && propertyAllowed(sectionBox, 'bounds', input.allowlist)) {
-      move = resizeSectionBox(input, sectionBox, issue);
+    if (
+      sectionBox &&
+      !movedIds.has(sectionBox.id) &&
+      propertyAllowed(sectionBox, 'bounds', input.allowlist)
+    ) {
+      move = resizeSectionBox(projected, sectionBox, issue);
     } else {
       const target = moveTarget(issue, byId, input.allowlist);
-      if (target && !movedIds.has(target.id)) move = moveForViolation(input, target, issue);
+      if (target && !movedIds.has(target.id)) move = moveForViolation(projected, target, issue);
     }
     if (move) {
-      moves.push(move);
-      movedIds.add(move.primitiveId);
-    } else {
-      skipped.push({
-        violationId: issue.id,
-        reason: 'No explicitly allowed cosmetic change can resolve this violation safely.',
-      });
+      const accepted = acceptProjectedMove(projected, remaining, move, issue.id);
+      if (accepted) {
+        byId.set(move.primitiveId, accepted.primitive);
+        remaining = accepted.remaining;
+        moves.push(move);
+        movedIds.add(move.primitiveId);
+        continue;
+      }
     }
+    skipped.push({
+      violationId: issue.id,
+      reason: 'No explicitly allowed cosmetic change can resolve this violation safely.',
+    });
   }
-  const proposed = new Set(moves.flatMap((move) => move.resolvesViolationIds));
+  const remainingIds = new Set(remaining.map((issue) => issue.id));
   return {
     mode: 'preview',
     requiresConfirmWrite: true,
@@ -360,8 +372,8 @@ export function previewLayoutAutofix(input: LayoutAutofixPreviewInput): LayoutAu
     moves,
     report: {
       fixed: [],
-      skipped,
-      remaining: violations.filter((issue) => !proposed.has(issue.id)).map((issue) => issue.id),
+      skipped: skipped.filter((entry) => remainingIds.has(entry.violationId)),
+      remaining: remaining.map((issue) => issue.id),
     },
     allowlist: {
       primitiveTypes: [...input.allowlist.primitiveTypes],
@@ -557,6 +569,49 @@ export async function applyLayoutAutofix(
   }
 }
 
+function projectPrimitiveMove(
+  primitive: LayoutAutofixPrimitive,
+  move: LayoutAutofixMove,
+): LayoutAutofixPrimitive {
+  if (move.property === 'bounds') {
+    const bounds = move.to as SchematicBounds;
+    return { ...primitive, origin: { x: bounds.x, y: bounds.y }, combinedBounds: { ...bounds } };
+  }
+  const origin = move.to as SchematicPoint;
+  return {
+    ...primitive,
+    origin: { ...origin },
+    combinedBounds: translateBounds(primitive.combinedBounds, {
+      x: origin.x - primitive.origin.x,
+      y: origin.y - primitive.origin.y,
+    }),
+  };
+}
+
+/** Revalidate the projected full sheet before reserving a move's destination. */
+function acceptProjectedMove(
+  input: LayoutAutofixPreviewInput,
+  remaining: readonly LayoutAutofixViolation[],
+  move: LayoutAutofixMove,
+  violationId: string,
+): { primitive: LayoutAutofixPrimitive; remaining: LayoutAutofixViolation[] } | undefined {
+  const target = input.primitives.find((primitive) => primitive.id === move.primitiveId);
+  if (!target) return undefined;
+  const primitive = projectPrimitiveMove(target, move);
+  const next = detectViolations({
+    ...input,
+    primitives: input.primitives.map((item) => (item.id === target.id ? primitive : item)),
+  });
+  const previousIds = new Set(remaining.map((issue) => issue.id));
+  const nextIds = new Set(next.map((issue) => issue.id));
+  if (nextIds.has(violationId) || next.some((issue) => !previousIds.has(issue.id)))
+    return undefined;
+  move.resolvesViolationIds = remaining
+    .filter((issue) => !nextIds.has(issue.id))
+    .map((issue) => issue.id);
+  return { primitive, remaining: next };
+}
+
 export function applyPreviewMovesToGeometry(
   primitives: readonly LayoutAutofixPrimitive[],
   preview: LayoutAutofixPreview,
@@ -564,24 +619,12 @@ export function applyPreviewMovesToGeometry(
   const moveById = new Map(preview.moves.map((move) => [move.primitiveId, move]));
   return primitives.map((primitive) => {
     const move = moveById.get(primitive.id);
-    if (!move)
-      return {
-        ...primitive,
-        origin: { ...primitive.origin },
-        combinedBounds: { ...primitive.combinedBounds },
-      };
-    if (move.property === 'bounds') {
-      const bounds = move.to as SchematicBounds;
-      return { ...primitive, origin: { x: bounds.x, y: bounds.y }, combinedBounds: { ...bounds } };
-    }
-    const origin = move.to as SchematicPoint;
-    return {
-      ...primitive,
-      origin: { ...origin },
-      combinedBounds: translateBounds(primitive.combinedBounds, {
-        x: origin.x - primitive.origin.x,
-        y: origin.y - primitive.origin.y,
-      }),
-    };
+    return move
+      ? projectPrimitiveMove(primitive, move)
+      : {
+          ...primitive,
+          origin: { ...primitive.origin },
+          combinedBounds: { ...primitive.combinedBounds },
+        };
   });
 }

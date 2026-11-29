@@ -77,6 +77,25 @@ workflow") against a hypothetical USB-powered MCU board.
     affected regions, and the next safe action — do not claim the layout is
     production-ready.
 
+### Live placement and autofix geometry limits
+
+The live layout planner, placement check and autofix tools accept the standard
+right-bottom A4 frame observed on EasyEDA Pro 3.2.209 (#1219): the native
+`titleBlockData` identifies a 1170 × 825 frame with positive Y upward. The
+origin and conservative title-block keepout are derived from native visual
+readback, not exact frame coordinates returned by an API. Other frame metadata
+(including unknown origins, custom frames and unverified A3 frames) is refused
+rather than guessed. A3 fallback planning is hypothetical, not proof of a
+native A3 frame or permission to resize one.
+
+Autofix plans each accepted move against the current projected component
+bounds, reserves its destination, and rejects moves that create new detected
+violations or fail to resolve the intended violation. Remaining violations
+reflect the projected plan, not native post-write geometry. This checks only
+captured primitives and constraints; unavailable bounds, wires and independently
+unavailable text geometry remain evidence limitations. Inspect the preview and
+read back the actual layout before saving.
+
 ### Connectivity evidence limits
 
 Live fingerprints retain native pin identities when available and include explicitly reported

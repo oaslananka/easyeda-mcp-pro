@@ -193,6 +193,45 @@ describe('previewLayoutAutofix violation detection', () => {
 });
 
 describe('previewLayoutAutofix move generation', () => {
+  it('reserves earlier destinations for a multi-move plan and validates its final geometry', () => {
+    const input = previewInput({
+      primitives: [
+        primitive({
+          id: 'A',
+          primitiveType: 'component',
+          origin: { x: 440, y: -100 },
+          combinedBounds: { x: 420, y: -110, width: 40, height: 20 },
+        }),
+        primitive({
+          id: 'B',
+          primitiveType: 'component',
+          origin: { x: 800, y: -100 },
+          combinedBounds: { x: 780, y: -110, width: 40, height: 20 },
+        }),
+      ],
+    });
+    const result = previewLayoutAutofix(input);
+    expect(result.moves).toHaveLength(2);
+    expect(result.moves[0]?.to).not.toEqual(result.moves[1]?.to);
+    const final = applyPreviewMovesToGeometry(input.primitives, result);
+    expect(previewLayoutAutofix({ ...input, primitives: final }).violations).toEqual([]);
+    expect(result.report.remaining).toEqual([]);
+  });
+
+  it('reports all remaining original violations honestly after the projected moves', () => {
+    const input = previewInput({
+      primitives: [
+        primitive({ id: 'A', primitiveType: 'component' }),
+        primitive({ id: 'B', primitiveType: 'component' }),
+        primitive({ id: 'C', primitiveType: 'component' }),
+      ],
+    });
+    const result = previewLayoutAutofix(input);
+    const final = applyPreviewMovesToGeometry(input.primitives, result);
+    const remaining = previewLayoutAutofix({ ...input, primitives: final }).violations;
+    expect(result.report.remaining).toEqual(remaining.map((issue) => issue.id));
+  });
+
   it('generates a position move for an overlap when the allowlist permits it', () => {
     const result = previewLayoutAutofix(
       previewInput({
@@ -300,6 +339,7 @@ describe('previewLayoutAutofix move generation', () => {
           primitive({
             id: 'child',
             primitiveType: 'component',
+            locked: true,
             sectionId: 'sec-1',
             origin: { x: 780, y: 30 },
             combinedBounds: { x: 780, y: 30, width: 60, height: 30 },

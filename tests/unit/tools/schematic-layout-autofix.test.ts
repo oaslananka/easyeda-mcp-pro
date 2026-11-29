@@ -1,3 +1,4 @@
+import { NATIVE_A4 } from '../../fixtures/native-a4-sheet.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { EnvSchema } from '../../../src/config/env.js';
 import { registerSchematicLayoutTools } from '../../../src/tools/L2_schematic_layout.js';
@@ -27,10 +28,47 @@ describe('easyeda_schematic_layout_autofix', () => {
     expect(tool?.annotations?.readOnlyHint).toBe(true);
   });
 
+  it('does not relocate the two visibly in-page resistors from the native A4 regression', async () => {
+    bridgeCall.mockImplementation(async (method: string) => {
+      if (method === 'schematic.getSheetInfo') return NATIVE_A4;
+      if (method === 'schematic.listComponents')
+        return {
+          total: 2,
+          items: [
+            { primitiveId: 'r1', reference: 'R1', x: 440, y: 600 },
+            { primitiveId: 'r2', reference: 'R2', x: 800, y: 600 },
+          ],
+        };
+      // Representative synthetic rendered rectangles around the observed
+      // native origins; not a claim of exact recorded native bounding boxes.
+      if (method === 'schematic.primitiveBounds')
+        return {
+          items: [
+            { primitiveId: 'r1', bounds: { minX: 420, maxX: 460, minY: 590, maxY: 610 } },
+            { primitiveId: 'r2', bounds: { minX: 780, maxX: 820, minY: 590, maxY: 610 } },
+          ],
+        };
+      throw new Error('Unexpected method ' + method);
+    });
+    const result = await registry
+      .get('easyeda_schematic_layout_autofix')
+      ?.handler(context, { projectId: 'project-native' });
+    expect(result).toMatchObject({ mode: 'preview', primitiveCount: 2, violations: [], moves: [] });
+  });
+
+  it('does not plan moves for an unverified frame', async () => {
+    bridgeCall.mockResolvedValueOnce({ currentPage: { name: 'P1' } });
+    await expect(
+      registry
+        .get('easyeda_schematic_layout_autofix')
+        ?.handler(context, { projectId: 'unknown-frame' }),
+    ).rejects.toThrow(/sheet geometry/i);
+    expect(bridgeCall.mock.calls.map(([method]) => method)).toEqual(['schematic.getSheetInfo']);
+  });
+
   it('reports no violations or moves for a clean, title-block-clear component', async () => {
     bridgeCall.mockImplementation(async (method: string) => {
-      if (method === 'schematic.getSheetInfo')
-        return { pageSize: { width: 1000, height: 700, unit: 'mil' } };
+      if (method === 'schematic.getSheetInfo') return NATIVE_A4;
       if (method === 'schematic.listComponents')
         return {
           total: 1,
@@ -40,19 +78,16 @@ describe('easyeda_schematic_layout_autofix', () => {
               reference: 'R1',
               component_kind: 'part',
               x: 100,
-              y: -300,
+              y: 300,
             },
           ],
         };
       if (method === 'schematic.primitiveBounds')
-        // buildEngineSheetGeometry puts the sheet's y-range at [-700, 0] for a
-        // 700-tall page (top edge at y=0), so a component fully "on the page"
-        // needs negative y here, not positive.
         return {
           items: [
             {
               primitiveId: 'component-r1',
-              bounds: { minX: 100, maxX: 140, minY: -310, maxY: -290 },
+              bounds: { minX: 100, maxX: 140, minY: 290, maxY: 310 },
             },
           ],
         };
@@ -79,12 +114,9 @@ describe('easyeda_schematic_layout_autofix', () => {
   });
 
   it('detects TITLE_BLOCK_OVERLAP and proposes a cosmetic move that resolves it', async () => {
-    // For a 1000x700 mil sheet, buildEngineSheetGeometry's title block keepout
-    // is {x: 550, y: -182, width: 450, height: 182} -- a component fully
-    // inside that box overlaps the title block.
+    // Positive native Y, inside the conservative lower-right A4 title-block envelope.
     bridgeCall.mockImplementation(async (method: string) => {
-      if (method === 'schematic.getSheetInfo')
-        return { pageSize: { width: 1000, height: 700, unit: 'mil' } };
+      if (method === 'schematic.getSheetInfo') return NATIVE_A4;
       if (method === 'schematic.listComponents')
         return {
           total: 1,
@@ -94,7 +126,7 @@ describe('easyeda_schematic_layout_autofix', () => {
               reference: 'U1',
               component_kind: 'part',
               x: 600,
-              y: -100,
+              y: 100,
             },
           ],
         };
@@ -103,7 +135,7 @@ describe('easyeda_schematic_layout_autofix', () => {
           items: [
             {
               primitiveId: 'component-u1',
-              bounds: { minX: 600, maxX: 640, minY: -100, maxY: -80 },
+              bounds: { minX: 600, maxX: 640, minY: 80, maxY: 100 },
             },
           ],
         };
@@ -123,8 +155,7 @@ describe('easyeda_schematic_layout_autofix', () => {
 
   it('reports components with unavailable bounds separately, not as autofix primitives', async () => {
     bridgeCall.mockImplementation(async (method: string) => {
-      if (method === 'schematic.getSheetInfo')
-        return { pageSize: { width: 1000, height: 700, unit: 'mil' } };
+      if (method === 'schematic.getSheetInfo') return NATIVE_A4;
       if (method === 'schematic.listComponents')
         return {
           total: 1,
@@ -157,8 +188,7 @@ describe('easyeda_schematic_layout_autofix', () => {
     // 'text' primitives excludes it -- schema-legal (inputSchema requires
     // .min(1) per array) but effectively empty for this primitive set.
     bridgeCall.mockImplementation(async (method: string) => {
-      if (method === 'schematic.getSheetInfo')
-        return { pageSize: { width: 1000, height: 700, unit: 'mil' } };
+      if (method === 'schematic.getSheetInfo') return NATIVE_A4;
       if (method === 'schematic.listComponents')
         return {
           total: 1,
@@ -168,7 +198,7 @@ describe('easyeda_schematic_layout_autofix', () => {
               reference: 'U1',
               component_kind: 'part',
               x: 600,
-              y: -100,
+              y: 100,
             },
           ],
         };
@@ -177,7 +207,7 @@ describe('easyeda_schematic_layout_autofix', () => {
           items: [
             {
               primitiveId: 'component-u1',
-              bounds: { minX: 600, maxX: 640, minY: -100, maxY: -80 },
+              bounds: { minX: 600, maxX: 640, minY: 80, maxY: 100 },
             },
           ],
         };
