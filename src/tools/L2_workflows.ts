@@ -277,6 +277,14 @@ async function applySingleOperation(
     }
     const params = resolveOperationParams(op.params, refToPrimitiveId);
     const result = await ctx.bridge.call<Record<string, unknown>, unknown>(op.method, params);
+    const response = result as { success?: boolean; connected?: boolean } | undefined;
+    if (
+      result === false ||
+      response?.success === false ||
+      (op.kind === 'connectPinToNet' && response?.connected === false)
+    ) {
+      throw new Error(`Native operation ${op.method} reported failure`);
+    }
     const primitiveId =
       expectedKind && expectedKind !== 'component'
         ? requireUniqueWorkflowPrimitiveId(
@@ -434,8 +442,22 @@ async function applyWorkflowPlan(ctx: ToolContext, plan: WorkflowPlan): Promise<
   let rolledBack = false;
   if (failed && appliedNewPrimitiveIds.length > 0) {
     try {
-      await ctx.bridge.call('schematic.deletePrimitive', { primitiveIds: appliedNewPrimitiveIds });
-      rolledBack = true;
+      const receipt = await ctx.bridge.call<
+        { primitiveIds: string[] },
+        { success?: boolean; deleted?: unknown; notFound?: unknown }
+      >('schematic.deletePrimitive', { primitiveIds: appliedNewPrimitiveIds });
+      // A resolved bridge call is not proof that every requested ID was deleted.
+      // The native response explicitly reports missing or partially deleted targets.
+      const requested = new Set(appliedNewPrimitiveIds);
+      const deleted = receipt?.deleted;
+      rolledBack =
+        receipt?.success === true &&
+        Array.isArray(receipt.notFound) &&
+        receipt.notFound.length === 0 &&
+        Array.isArray(deleted) &&
+        deleted.length === requested.size &&
+        new Set(deleted).size === requested.size &&
+        deleted.every((id) => typeof id === 'string' && requested.has(id));
     } catch {
       rolledBack = false;
     }

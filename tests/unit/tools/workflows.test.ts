@@ -539,7 +539,7 @@ describe('Workflow Tools', () => {
         }
         if (method === 'schematic.deletePrimitive') {
           rolledBackIds = params.primitiveIds;
-          return { success: true };
+          return { success: true, deleted: params.primitiveIds, notFound: [] };
         }
         return { result: [] };
       });
@@ -813,7 +813,8 @@ describe('Workflow Tools', () => {
           componentIds.push('component-1');
           throw new Error('native placement rejected');
         }
-        if (method === 'schematic.deletePrimitive') return { success: true };
+        if (method === 'schematic.deletePrimitive')
+          return { success: true, deleted: params.primitiveIds, notFound: [] };
         return {};
       });
 
@@ -855,7 +856,8 @@ describe('Workflow Tools', () => {
         }
         if (method === 'schematic.listComponents') return { total: 0, items: [] };
         if (method === 'schematic.connectPinToNet') throw new Error('connection failed');
-        if (method === 'schematic.deletePrimitive') return { success: true };
+        if (method === 'schematic.deletePrimitive')
+          return { success: true, deleted: params.primitiveIds, notFound: [] };
         return {};
       });
 
@@ -880,7 +882,7 @@ describe('Workflow Tools', () => {
 
     it('rolls back newly-placed primitives when a later operation fails', async () => {
       let placeCount = 0;
-      bridgeCall.mockImplementation(async (method: string) => {
+      bridgeCall.mockImplementation(async (method: string, params: any) => {
         if (method === 'schematic.placeComponent') {
           placeCount += 1;
           return { primitiveId: `placed-${placeCount}` };
@@ -889,7 +891,7 @@ describe('Workflow Tools', () => {
           throw new Error('bridge rejected connection');
         }
         if (method === 'schematic.deletePrimitive') {
-          return { success: true };
+          return { success: true, deleted: params.primitiveIds, notFound: [] };
         }
         return {};
       });
@@ -905,6 +907,55 @@ describe('Workflow Tools', () => {
       expect(bridgeCall).toHaveBeenCalledWith('schematic.deletePrimitive', {
         primitiveIds: ['placed-1', 'placed-2'],
       });
+    });
+
+    it.each([{ connected: false }, { success: false }])(
+      'stops the workflow on an explicit negative native connection response: %j',
+      async (response) => {
+        let count = 0;
+        bridgeCall.mockImplementation(async (method: string, params: any) => {
+          if (method === 'schematic.placeComponent') return { primitiveId: `placed-${++count}` };
+          if (method === 'schematic.connectPinToNet') return response;
+          if (method === 'schematic.deletePrimitive') {
+            return { success: true, deleted: params.primitiveIds, notFound: [] };
+          }
+          return {};
+        });
+        const result = (await registry.get('easyeda_workflow_power_rail')!.handler(context, {
+          ...basePowerRailInput(),
+          mode: 'apply',
+          confirmWrite: true,
+        })) as any;
+        expect(result).toMatchObject({ success: false, applied: false });
+        expect(result.apply_results.at(-1)).toMatchObject({
+          method: 'schematic.connectPinToNet',
+          success: false,
+        });
+        expect(
+          bridgeCall.mock.calls.filter(([method]) => method === 'schematic.connectPinToNet'),
+        ).toHaveLength(1);
+      },
+    );
+
+    it.each([
+      { success: false, deleted: ['placed-1'], notFound: ['placed-2'] },
+      { success: true, deleted: ['placed-1'], notFound: [] },
+      { success: true },
+    ])('does not claim complete rollback for an incomplete delete receipt: %j', async (receipt) => {
+      let count = 0;
+      bridgeCall.mockImplementation(async (method: string) => {
+        if (method === 'schematic.placeComponent') return { primitiveId: `placed-${++count}` };
+        if (method === 'schematic.connectPinToNet') throw new Error('connection failed');
+        if (method === 'schematic.deletePrimitive') return receipt;
+        return {};
+      });
+      const result = (await registry.get('easyeda_workflow_power_rail')!.handler(context, {
+        ...basePowerRailInput(),
+        mode: 'apply',
+        confirmWrite: true,
+      })) as any;
+      expect(result).toMatchObject({ success: false, applied: false, rolled_back: false });
+      expect(result.summary).toContain('review the project manually');
     });
 
     it('surfaces (but does not crash on) a failed rollback attempt', async () => {
@@ -1232,7 +1283,8 @@ describe('Workflow Tools', () => {
           placed1Pos = { x: (params.property as any).x, y: (params.property as any).y };
           return { success: true };
         }
-        if (method === 'schematic.deletePrimitive') return { success: true };
+        if (method === 'schematic.deletePrimitive')
+          return { success: true, deleted: params.primitiveIds, notFound: [] };
         return {};
       });
 
