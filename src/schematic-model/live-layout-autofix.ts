@@ -136,6 +136,8 @@ export interface ApplyLiveLayoutAutofixResult {
   transactionId?: string;
   transactionState?: string;
   errorCode?: string;
+  /** Original native refusal code, separate from recovery status in errorCode. */
+  nativeFailureCode?: 'CONNECTED_COMPONENT_MOVE_UNSAFE' | 'NATIVE_MODIFY_RESULT_UNVERIFIED';
   error?: string;
 }
 
@@ -169,6 +171,9 @@ function toApplyResult(
     report: engineResult.report,
     ...(engineResult.transaction ? { transactionId: engineResult.transaction.id } : {}),
     ...(engineResult.transaction ? { transactionState: engineResult.transaction.state } : {}),
+    ...(engineResult.nativeFailureCode
+      ? { nativeFailureCode: engineResult.nativeFailureCode }
+      : {}),
     ...(errorInfo ?? {}),
   };
 }

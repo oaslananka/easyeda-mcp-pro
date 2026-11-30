@@ -21,7 +21,7 @@ import {
   type TransactionBridgeCaller,
   type PrimitiveSnapshotResult,
 } from '../transactions/easyeda.js';
-import type { TransactionManager } from '../transactions/manager.js';
+import { TransactionError, type TransactionManager } from '../transactions/manager.js';
 import type { TransactionRecord } from '../transactions/model.js';
 import { stableHash } from '../transactions/stable.js';
 import { checkPlacement, type PlacementConstraintRegion } from './placement.js';
@@ -129,6 +129,8 @@ export interface LayoutAutofixApplyResult {
   batchesVerified: number;
   actualStateReadAfterFailure: boolean;
   rollbackVerified?: boolean;
+  /** Native refusal cause, distinct from the rollback outcome. */
+  nativeFailureCode?: 'CONNECTED_COMPONENT_MOVE_UNSAFE' | 'NATIVE_MODIFY_RESULT_UNVERIFIED';
   report: LayoutAutofixReport;
 }
 
@@ -575,6 +577,17 @@ async function applyVerifiedMove(
   }
 }
 
+function recognizedNativeFailureCode(
+  error: unknown,
+): LayoutAutofixApplyResult['nativeFailureCode'] {
+  if (!(error instanceof TransactionError)) return undefined;
+  const code = error.details?.causeCode;
+  if (code === 'CONNECTED_COMPONENT_MOVE_UNSAFE' || code === 'NATIVE_MODIFY_RESULT_UNVERIFIED') {
+    return code;
+  }
+  return undefined;
+}
+
 async function verifyAutofixRollback(
   options: ApplyLayoutAutofixOptions,
   transactionId: string,
@@ -729,6 +742,7 @@ export async function applyLayoutAutofix(
       batchesVerified: verified,
       actualStateReadAfterFailure: afterFingerprint !== undefined,
       rollbackVerified,
+      nativeFailureCode: recognizedNativeFailureCode(error),
       report: {
         fixed: [],
         skipped: preview.report.skipped,

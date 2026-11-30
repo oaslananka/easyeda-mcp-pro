@@ -31,6 +31,7 @@ interface BridgeFixtureOptions {
   movement?: 'noop' | 'wrong-position';
   staleBounds?: boolean;
   failedRestore?: boolean;
+  nativeRefusalCode?: 'CONNECTED_COMPONENT_MOVE_UNSAFE' | 'NATIVE_MODIFY_RESULT_UNVERIFIED';
   driftBoundsAfterRestore?: boolean;
   missingBoundsAfterRestore?: boolean;
   driftBoundsBeforeWrite?: boolean;
@@ -133,6 +134,11 @@ function buildBridgeMock(options: BridgeFixtureOptions = {}) {
           },
         };
       case 'schematic.modifyPrimitive':
+        if (options.nativeRefusalCode) {
+          const error = new Error('Connected move blocked or native modify result unknown.');
+          Object.assign(error, { code: options.nativeRefusalCode });
+          throw error;
+        }
         writeHappened = true;
         if (options.movement !== 'noop') {
           const { x, y } = params.property;
@@ -254,6 +260,32 @@ describe('easyeda_schematic_layout_autofix_apply', () => {
       expect.anything(),
     );
   });
+
+  it.each(['CONNECTED_COMPONENT_MOVE_UNSAFE', 'NATIVE_MODIFY_RESULT_UNVERIFIED'] as const)(
+    'preserves the exact native refusal %s alongside independently verified rollback',
+    async (nativeRefusalCode) => {
+      const bridgeCall = buildBridgeMock({ nativeRefusalCode });
+      const result = await registry
+        .get('easyeda_schematic_layout_autofix_apply')!
+        .handler(makeContext(bridgeCall), {
+          projectId: 'project-native-refusal',
+          confirmWrite: true,
+        });
+
+      expect(result).toMatchObject({
+        applied: false,
+        errorCode: 'AUTOFIX_ROLLED_BACK',
+        nativeFailureCode: nativeRefusalCode,
+        transactionState: 'rolled-back',
+        report: { fixed: [], remaining: [result.violations[0].id] },
+      });
+      expect(bridgeCall).toHaveBeenCalledWith('schematic.modifyPrimitive', expect.anything());
+      expect(bridgeCall).not.toHaveBeenCalledWith(
+        'schematic.restorePrimitiveSnapshot',
+        expect.anything(),
+      );
+    },
+  );
 
   it('applies the move and commits when connectivity stays stable across the write batch', async () => {
     const bridgeCall = buildBridgeMock();

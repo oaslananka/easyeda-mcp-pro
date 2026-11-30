@@ -524,6 +524,9 @@ const layoutAutofixApplyOutputSchema = z.object({
     ])
     .optional(),
   errorCode: z.string().optional(),
+  nativeFailureCode: z
+    .enum(['CONNECTED_COMPONENT_MOVE_UNSAFE', 'NATIVE_MODIFY_RESULT_UNVERIFIED'])
+    .optional(),
   error: z.string().optional(),
 });
 
@@ -1324,6 +1327,7 @@ export function registerSchematicLayoutTools(
         ...(result.transactionId ? { transactionId: result.transactionId } : {}),
         ...(result.transactionState ? { transactionState: result.transactionState } : {}),
         ...(result.errorCode ? { errorCode: result.errorCode } : {}),
+        ...(result.nativeFailureCode ? { nativeFailureCode: result.nativeFailureCode } : {}),
         ...(result.error ? { error: result.error } : {}),
       };
     },
