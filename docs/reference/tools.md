@@ -4035,6 +4035,7 @@ Returns a JSON object matching the schema:
   transactionId: string (optional);
   transactionState: 'active' | 'validating' | 'validated' | 'committed' | 'rolling-back' | 'rolled-back' | 'failed' | 'expired' (optional);
   errorCode: string (optional);
+  nativeFailureCode: 'CONNECTED_COMPONENT_MOVE_UNSAFE' | 'NATIVE_MODIFY_RESULT_UNVERIFIED' (optional);
   error: string (optional);
   targetDocument: object (optional);
 }
