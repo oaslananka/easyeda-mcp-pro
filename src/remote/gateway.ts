@@ -828,12 +828,18 @@ export class RemoteGateway {
       );
     }
 
-    const existing = this.approvals.findPending({
+    const allowsProjectSession = Boolean(
+      input.sessionApprovalEligible &&
+      this.projectGrantKey(input.identity, input.session, input.riskLevel),
+    );
+    const existing = this.approvals.findRetryable({
       userId: input.identity.userId,
       clientId: input.identity.clientId,
       activeProject: input.session.activeProject,
       sessionId: input.session.sessionId,
       toolName: input.toolName,
+      riskLevel: input.riskLevel,
+      allowsProjectSession,
       inputHash: input.inputHash,
       now: input.now,
     });
@@ -846,8 +852,7 @@ export class RemoteGateway {
           ? ` on ${input.session.activeProject.projectName}`
           : ''
       }${
-        input.sessionApprovalEligible &&
-        this.projectGrantKey(input.identity, input.session, input.riskLevel)
+        allowsProjectSession
           ? `. Approve routine ${input.riskLevel} actions from this MCP client on this project for 30 minutes; destructive actions always need a separate approval.`
           : ''
       }`;
@@ -855,10 +860,7 @@ export class RemoteGateway {
         approvalId,
         userId: input.identity.userId,
         clientId: input.identity.clientId,
-        allowsProjectSession: Boolean(
-          input.sessionApprovalEligible &&
-          this.projectGrantKey(input.identity, input.session, input.riskLevel),
-        ),
+        allowsProjectSession,
         sessionId: input.session.sessionId,
         toolName: input.toolName,
         riskLevel: input.riskLevel,
@@ -902,7 +904,11 @@ export class RemoteGateway {
       });
     }
 
-    return gatewayError(403, 'APPROVAL_REQUIRED', input.retryMessage, {
+    const retryMessage =
+      existing?.decision === 'approved'
+        ? 'Approval already received in EasyEDA. Retry the same tool call with remoteApprovalId; no new approval is needed.'
+        : input.retryMessage;
+    return gatewayError(403, 'APPROVAL_REQUIRED', retryMessage, {
       approvalId,
       approvalExpiresAt: expiresAt.toISOString(),
     });
