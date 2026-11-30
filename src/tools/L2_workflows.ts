@@ -414,6 +414,56 @@ async function rollbackCreatedPrimitives(
   );
 }
 
+async function verifyWorkflowPlacement(
+  ctx: ToolContext,
+  plan: WorkflowPlan,
+  refToPrimitiveId: ReadonlyMap<string, string>,
+): Promise<{ issues: WorkflowIssue[]; inspectionFailed: boolean }> {
+  try {
+    const candidatePositions = new Map<string, { x: number; y: number }>();
+    for (const placement of plan.placements) {
+      const primitiveId = refToPrimitiveId.get(placement.ref);
+      if (primitiveId) candidatePositions.set(primitiveId, { x: placement.x, y: placement.y });
+    }
+    const reconcile = await reconcilePlacementCollisions(
+      ctx,
+      plan.projectId,
+      [...candidatePositions.keys()],
+      candidatePositions,
+    );
+    const issues = reconcile.unresolvedCollisions.map<WorkflowIssue>((collision) => ({
+      code: 'WORKFLOW_PIN_COLLISION',
+      severity: 'error',
+      message:
+        `Pin-coordinate collision at (${collision.x}, ${collision.y}) between ` +
+        `${[...new Set(collision.pins.map((p) => p.primitiveId))].join(', ')} — could not be ` +
+        'resolved automatically after repositioning attempts.',
+      remediationHint:
+        'Choose a different anchor/spacing for this block, or manually reposition one of the ' +
+        'colliding components after reviewing schematic_nets for accidental shorts.',
+      details: { x: collision.x, y: collision.y, pins: collision.pins },
+    }));
+    return { issues, inspectionFailed: false };
+  } catch (error) {
+    // Native inspection did not complete. Do not initiate more writes (including
+    // cleanup) against a document whose current state has not been verified.
+    return {
+      issues: [
+        {
+          code: 'WORKFLOW_COLLISION_SCAN_UNVERIFIED',
+          severity: 'error',
+          message:
+            'Placement verification failed: ' +
+            (error instanceof Error ? error.message : String(error)),
+          remediationHint:
+            'Inspect the focused schematic and the reported placement results before retrying or removing primitives. No rollback was verified.',
+        },
+      ],
+      inspectionFailed: true,
+    };
+  }
+}
+
 async function applyWorkflowPlan(ctx: ToolContext, plan: WorkflowPlan): Promise<ApplyOutcome> {
   const refToPrimitiveId = new Map<string, string>();
   const appliedNewPrimitiveIds: string[] = [];
@@ -428,35 +478,14 @@ async function applyWorkflowPlan(ctx: ToolContext, plan: WorkflowPlan): Promise<
   appliedNewPrimitiveIds.push(...placementPass.appliedNewPrimitiveIds);
   let failed = placementPass.failed;
 
-  // Reconcile pin-coordinate collisions while nothing is wired yet — see collision.ts.
-  // Newly-placed primitives with no attached wires can be safely repositioned here.
+  // Verify placed components before connecting any wires.
   if (!failed && refToPrimitiveId.size > 0) {
-    const candidatePositions = new Map<string, { x: number; y: number }>();
-    for (const placement of plan.placements) {
-      const primitiveId = refToPrimitiveId.get(placement.ref);
-      if (primitiveId) candidatePositions.set(primitiveId, { x: placement.x, y: placement.y });
+    const verification = await verifyWorkflowPlacement(ctx, plan, refToPrimitiveId);
+    collisionIssues = verification.issues;
+    if (verification.inspectionFailed) {
+      return { applyResults, failed: true, rolledBack: false, collisionIssues };
     }
-    const reconcile = await reconcilePlacementCollisions(
-      ctx,
-      plan.projectId,
-      [...candidatePositions.keys()],
-      candidatePositions,
-    );
-    if (reconcile.unresolvedCollisions.length > 0) {
-      failed = true;
-      collisionIssues = reconcile.unresolvedCollisions.map((collision) => ({
-        code: 'WORKFLOW_PIN_COLLISION',
-        severity: 'error',
-        message:
-          `Pin-coordinate collision at (${collision.x}, ${collision.y}) between ` +
-          `${[...new Set(collision.pins.map((p) => p.primitiveId))].join(', ')} — could not be ` +
-          'resolved automatically after repositioning attempts.',
-        remediationHint:
-          'Choose a different anchor/spacing for this block, or manually reposition one of the ' +
-          'colliding components after reviewing schematic_nets for accidental shorts.',
-        details: { x: collision.x, y: collision.y, pins: collision.pins },
-      }));
-    }
+    failed = collisionIssues.length > 0;
   }
 
   if (!failed) {
@@ -910,7 +939,11 @@ async function runWorkflow(
     blocked: false,
     rolled_back: outcome.rolledBack,
     apply_results: outcome.applyResults,
-    summary: applyOutcomeSummary(outcome.failed, outcome.rolledBack, outcome.applyResults.length),
+    summary: outcome.collisionIssues.some(
+      (issue) => issue.code === 'WORKFLOW_COLLISION_SCAN_UNVERIFIED',
+    )
+      ? 'Apply stopped after placement because verification failed. No automatic rollback was attempted; review the reported primitives before retrying.'
+      : applyOutcomeSummary(outcome.failed, outcome.rolledBack, outcome.applyResults.length),
     error: outcome.applyResults.find((entry) => !entry.success)?.error ?? collisionError,
   };
 }

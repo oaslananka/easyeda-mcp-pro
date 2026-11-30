@@ -1205,6 +1205,50 @@ describe('Workflow Tools', () => {
   );
 
   describe('collision reconcile', () => {
+    it('reports partial placement when post-placement collision inspection fails without further writes', async () => {
+      let placed = false;
+      bridgeCall.mockImplementation(async (method: string) => {
+        if (method === 'schematic.listComponents') {
+          if (placed) throw new Error('native inspection unavailable');
+          return { total: 0, items: [] };
+        }
+        if (method === 'schematic.placeComponent') {
+          placed = true;
+          return { primitiveId: 'placed-1' };
+        }
+        return {};
+      });
+      const result = await registry.get('easyeda_workflow_place_block')!.handler(context, {
+        projectId: 'proj-1',
+        mode: 'apply',
+        confirmWrite: true,
+        anchor: { x: 0, y: 0 },
+        components: [{ ref: 'C1', role: 'decoupling-capacitor', deviceItem, pinConnections: [] }],
+        existingComponents: [],
+        netPorts: [],
+      });
+      expect(result).toMatchObject({
+        success: false,
+        applied: false,
+        rolled_back: false,
+        apply_results: [expect.objectContaining({ primitiveId: 'placed-1', success: true })],
+        issues: expect.arrayContaining([
+          expect.objectContaining({
+            code: 'WORKFLOW_COLLISION_SCAN_UNVERIFIED',
+            severity: 'error',
+          }),
+        ]),
+        error: expect.stringContaining('native inspection unavailable'),
+        summary: expect.stringContaining('No automatic rollback was attempted'),
+      });
+      expect(bridgeCall.mock.calls.map(([method]) => method)).not.toContain(
+        'schematic.deletePrimitive',
+      );
+      expect(bridgeCall.mock.calls.map(([method]) => method)).not.toContain(
+        'schematic.connectPinToNet',
+      );
+    });
+
     it('nudges a newly-placed component clear of a pin-coordinate collision and still applies', async () => {
       let placed1Pos = { x: 0, y: 0 };
       let modifyCalls = 0;
