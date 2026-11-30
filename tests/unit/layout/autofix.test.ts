@@ -212,6 +212,42 @@ describe('applyLayoutAutofix', () => {
     },
   );
 
+  it.each([
+    { label: 'an additional target', targetPrimitiveIds: ['prim-1', 'prim-2'] },
+    { label: 'a mismatched input primitive ID', primitiveId: 'prim-2' },
+    { label: 'a missing cosmetic-only declaration', cosmeticOnly: false },
+  ])(
+    'refuses an operation log containing $label before a transaction or native write',
+    async (override) => {
+      const snapshots = new Map<string, TestSnapshot>([
+        ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],
+      ]);
+      const { bridge, modifyCalls, restoreCalls } = fakeBridge(snapshots);
+      const options = baseOptions({
+        bridge,
+        operationFactory: () => ({
+          operationId: 'altered',
+          kind: 'modifyComponent',
+          order: 0,
+          targetPrimitiveIds: override.targetPrimitiveIds ?? ['prim-1'],
+          input: {
+            primitiveId: override.primitiveId ?? 'prim-1',
+            cosmeticOnly: override.cosmeticOnly ?? true,
+            changes: { x: 10, y: 10 },
+          },
+        }),
+      });
+      const begin = vi.spyOn(options.transactionManager, 'begin');
+      await expect(applyLayoutAutofix(preview(), options)).rejects.toThrow(
+        /native autofix operation|Unsupported native autofix move/i,
+      );
+      expect(begin).not.toHaveBeenCalled();
+      expect(modifyCalls()).toBe(0);
+      expect(restoreCalls()).toBe(0);
+      expect(snapshots.get('prim-1')?.property).toEqual({ x: 0, y: 0 });
+    },
+  );
+
   it('rolls back when geometry validation observes component drift before commit', async () => {
     const snapshots = new Map<string, TestSnapshot>([
       ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],

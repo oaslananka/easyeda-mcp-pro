@@ -509,20 +509,21 @@ async function preflightMoveSnapshots(
   }
 }
 
-async function applyVerifiedMove(
-  options: ApplyLayoutAutofixOptions,
-  transactionId: string,
+function assertReviewedPositionOperation(
   move: LayoutAutofixMove,
   operation: SchematicOperation,
-): Promise<void> {
+): void {
   const targetId = move.primitiveId;
   if (
-    operation.targetPrimitiveIds?.[0] !== targetId ||
+    operation.targetPrimitiveIds?.length !== 1 ||
+    operation.targetPrimitiveIds[0] !== targetId ||
+    operation.input.primitiveId !== targetId ||
+    operation.input.cosmeticOnly !== true ||
     move.primitiveType !== 'component' ||
     move.property !== 'position' ||
     ![move.from.x, move.from.y, move.to.x, move.to.y].every(Number.isFinite)
   ) {
-    throw new Error('Unsupported native autofix move.');
+    throw new Error('Unsupported native autofix move or operation target.');
   }
   const changes = { x: move.to.x, y: move.to.y };
   if (
@@ -531,6 +532,17 @@ async function applyVerifiedMove(
   ) {
     throw new Error('Native autofix operation does not match the reviewed position move.');
   }
+}
+
+async function applyVerifiedMove(
+  options: ApplyLayoutAutofixOptions,
+  transactionId: string,
+  move: LayoutAutofixMove,
+  operation: SchematicOperation,
+): Promise<void> {
+  assertReviewedPositionOperation(move, operation);
+  const targetId = move.primitiveId;
+  const changes = { x: move.to.x, y: move.to.y };
   const before = await readStableComponentSnapshot(options, targetId);
   assertPositionAttributesSafe(before);
   assertMoveOrigin(before, move);
@@ -653,10 +665,12 @@ export async function applyLayoutAutofix(
   assertUnambiguousConnectivity(beforeFingerprint);
   await preflightMoveSnapshots(options, preview.moves);
   const operationFactory = options.operationFactory ?? defaultOperationFactory;
-  const operations = preview.moves.map((move, index) => ({
-    move,
-    operation: operationFactory(move, index),
-  }));
+  const operations = preview.moves.map((move, index) => {
+    const operation = operationFactory(move, index);
+    // Reject a mismatched operation log before acquiring a native transaction.
+    assertReviewedPositionOperation(move, operation);
+    return { move, operation };
+  });
   const operationBatches = batches(operations, Math.max(1, options.batchSize ?? 20));
   const started = options.transactionManager.begin({
     documentId: options.documentId,
