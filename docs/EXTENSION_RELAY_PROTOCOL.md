@@ -151,6 +151,12 @@ deadline and the normal heartbeat watchdog close stalled sockets.
 A missing/denied native transport is an actionable setup error that does
 not repeatedly reconnect or silently downgrade to cleartext.
 
+Proactive session renewal gives an in-flight native tool response time to
+finish within the existing session lifetime. The extension rechecks at bounded
+intervals and closes no later than the scheduled expiry; this does not extend
+a credential, restore document selection, or retry a possibly applied write.
+An interrupted mutation still requires independent read-back before retry.
+
 Pairing codes are single-use. A dropped connection cannot reuse the same
 code to regain owner access; the extension reports a clear re-pair action
 rather than continually retrying an unpaired session. Cloud is still

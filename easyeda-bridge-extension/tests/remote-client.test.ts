@@ -302,6 +302,89 @@ describe('RemoteRelayClient resilience', () => {
     expect(FakeWebSocket.instances).toHaveLength(2);
   });
 
+  it.each([true, false])(
+    'bounds renewal around an in-flight native response (settles=%s)',
+    async (settles) => {
+      vi.setSystemTime(new Date('2026-11-19T09:00:00Z'));
+      let finish!: (value: unknown) => void;
+      const execute = vi.fn(
+        () =>
+          new Promise<unknown>((resolve) => {
+            finish = resolve;
+          }),
+      );
+      const { client } = makeClient(undefined, execute);
+      client.connect({ mode: 'hosted', pairingCode: 'EDA-ABCDEF12' });
+      const socket = FakeWebSocket.instances[0];
+      socket.open();
+      socket.receive(
+        relayMessage('session_registered', {
+          paired: true,
+          sessionId: 'sess_busy',
+          expiresAt: new Date(Date.now() + 120_000).toISOString(),
+          resumeCredential: 'ers_' + 'a'.repeat(64),
+        }),
+      );
+      for (const delay of [15_000, 15_000, 15_000, 14_000]) {
+        await vi.advanceTimersByTimeAsync(delay);
+        socket.receive(relayMessage('heartbeat', { source: 'server' }));
+      }
+      socket.receive(
+        relayMessage('tool_request', {
+          toolName: 'schematic.listComponents',
+          activeProjectHint: { projectName: 'Fixture', documentType: 'schematic' },
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(0);
+      expect(execute).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(socket.readyState).toBe(OPEN);
+      if (settles) {
+        finish({ items: [] });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(socket.sent.map((payload) => JSON.parse(payload))).toContainEqual(
+          expect.objectContaining({ type: 'tool_response', ok: true, result: { items: [] } }),
+        );
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect(socket.readyState).toBe(CLOSED);
+      } else {
+        for (const delay of [15_000, 15_000, 15_000, 14_999]) {
+          socket.receive(relayMessage('heartbeat', { source: 'server' }));
+          await vi.advanceTimersByTimeAsync(delay);
+        }
+        expect(socket.readyState).toBe(OPEN);
+        await vi.advanceTimersByTimeAsync(1);
+        expect(socket.readyState).toBe(CLOSED);
+        const sent = socket.sent.length;
+        finish({ items: [] });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(socket.sent).toHaveLength(sent);
+      }
+      expect(execute).toHaveBeenCalledTimes(1);
+      client.disconnect();
+    },
+  );
+
+  it('does not schedule renewal past a short remaining session lifetime', async () => {
+    const { client } = makeClient();
+    client.connect({ mode: 'hosted', pairingCode: 'EDA-ABCDEF12' });
+    const socket = FakeWebSocket.instances[0];
+    socket.open();
+    socket.receive(
+      relayMessage('session_registered', {
+        paired: true,
+        sessionId: 'sess_short',
+        expiresAt: new Date(Date.now() + 500).toISOString(),
+        resumeCredential: 'ers_' + 'a'.repeat(64),
+      }),
+    );
+    await vi.advanceTimersByTimeAsync(499);
+    expect(socket.readyState).toBe(OPEN);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(socket.readyState).toBe(CLOSED);
+    client.disconnect();
+  });
+
   it('fails closed at session expiry without a trusted resume credential', async () => {
     vi.setSystemTime(new Date('2026-11-19T09:00:00Z'));
     const { client, showToast, log } = makeClient();
