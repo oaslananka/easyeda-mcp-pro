@@ -166,6 +166,9 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .guided-panel{padding:clamp(20px,2.5vw,30px);margin-bottom:20px}
 .guided-panel .section-heading{margin-bottom:6px}
 .guided-panel .section-description{max-width:720px;margin:0 0 18px}
+.guided-primary{margin:0 0 20px}.guided-primary .btn{min-height:44px}
+@media(max-width:640px){.guided-primary .btn{width:100%}}
+#extensions-title:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .guided-progress{padding:0;margin:0 0 22px;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .guided-progress li{display:flex;gap:9px;align-items:center;min-width:0;font-size:12px;color:var(--muted);padding:10px;border:1px solid rgb(var(--edge-rgb)/0.06);border-radius:10px;background:var(--surface-muted)}
 .guided-progress .guided-number{flex-shrink:0;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgb(var(--edge-rgb)/0.06);font-weight:800;font-size:11px}
@@ -266,7 +269,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .guided-choice[open]>summary{margin-bottom:12px;border-bottom:1px solid var(--edge)}
 .pairing-setup>summary{margin-top:6px}
 .guided-panel .guided-status{background:var(--surface-muted)}
-#cloud-root[data-ready="true"] .guided-progress{display:none}
+#cloud-root[data-ready="true"] .guided-progress,#cloud-root[data-ready="true"] #copy-first-question{display:none}
 #cloud-root[data-ready="true"] .guided-grid{grid-template-columns:minmax(0,1fr)}
 #cloud-root[data-ready="true"] .guided-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:12px 16px}
 #cloud-root[data-ready="true"] .guided-status-line{border-bottom:0}
@@ -453,6 +456,31 @@ export const CLOUD_JS = String.raw`
         kicker: 'FIRST CONNECTION', title: 'Start using EasyEDA MCP Pro', phase: 'GUIDED SETUP',
       };
     };
+    let primaryPending = false;
+    const primaryAction = () => {
+      if (deviceStatusUnavailable) return { label: 'Retry device connection', kind: 'retry-device' };
+      if (!deviceLoaded) return { label: 'Checking connection…', kind: 'wait' };
+      if (!hasOnlineDevice) return hasPreviousPairings
+        ? { label: 'Reconnect EasyEDA', kind: 'devices' }
+        : { label: 'Connect EasyEDA', kind: 'pair' };
+      if (!hasSelectedDesign) return { label: 'Choose your design', kind: 'devices' };
+      if (clientStatusUnavailable) return { label: 'Retry permission check', kind: 'retry-access' };
+      if (!clientsLoaded) return { label: 'Checking permissions…', kind: 'wait' };
+      return selectedClientHasReadAccess()
+        ? { label: 'Copy first question', kind: 'copy' }
+        : { label: 'Connect your AI assistant', kind: 'assistant' };
+    };
+    const focusStep = (targetId, disclosureId) => {
+      if (disclosureId) {
+        const disclosure = get(disclosureId);
+        if (disclosure) disclosure.open = true;
+      }
+      const target = get(targetId);
+      if (target) {
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start',behavior:'instant'});
+      }
+    };
     const disclosureStates = new Map();
     const syncDisclosure = (id, shouldOpen) => {
       // Reconcile only state transitions, not every poll: keep the owner's
@@ -470,6 +498,12 @@ export const CLOUD_JS = String.raw`
       if (deviceLoaded && clientsLoaded) syncDisclosure('guided-choice', !ready);
       if (deviceLoaded) syncDisclosure('pairing-setup', !hasOnlineDevice && !hasPreviousPairings && !deviceStatusUnavailable);
       root.dataset.ready = String(ready);
+      const primary = get('guided-primary-action');
+      const action = primaryAction();
+      if (primary) {
+        primary.textContent = action.label;
+        primary.disabled = primaryPending || action.kind === 'wait';
+      }
       setText('guided-kicker', presentation.kicker);
       setText('guided-title', presentation.title);
       setText('guided-phase', presentation.phase);
@@ -557,6 +591,29 @@ export const CLOUD_JS = String.raw`
     get('copy-first-question')?.addEventListener('click', () => {
       if (hasSelectedDesign && selectedClientHasReadAccess())
         void copyGuided(firstQuestionForSelectedDocument(), 'Question copied. Ask it in the selected, authorized MCP client.');
+    });
+    get('guided-primary-action')?.addEventListener('click', async () => {
+      if (primaryPending) return;
+      const action = primaryAction();
+      if (action.kind.startsWith('retry-')) { primaryPending = true; updateGuided(); }
+      try {
+        switch (action.kind) {
+          case 'pair': focusStep('pairing-setup-summary', 'pairing-setup'); break;
+          case 'devices': focusStep('extensions-title'); break;
+          case 'assistant': focusStep('guided-choice-summary', 'guided-choice'); break;
+          case 'retry-device':
+            try { await refreshExtensions(); } catch(error) { fail(error); }
+            break;
+          case 'retry-access':
+            try { await loadClients(); } catch(error) { fail(error); }
+            break;
+          case 'copy':
+            await copyGuided(firstQuestionForSelectedDocument(), 'Question copied. Ask it in the selected, authorized MCP client.');
+            break;
+        }
+      } finally {
+        if (primaryPending) { primaryPending = false; updateGuided(); }
+      }
     });
     selectClient(selectedClient);
     updateGuided();

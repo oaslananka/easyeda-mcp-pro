@@ -93,6 +93,7 @@ const account = (): string =>
 <section class="panel guided-panel" aria-labelledby="guided-title" id="start">
 <div class="section-heading"><div><p class="section-kicker" id="guided-kicker">FIRST CONNECTION</p><h2 id="guided-title">Start using EasyEDA MCP Pro</h2></div><span class="step-indicator" id="guided-phase">GUIDED SETUP</span></div>
 <p class="section-description">Connect your editor and your AI assistant. The workspace shows what needs attention.</p>
+<div class="guided-primary"><button class="btn" id="guided-primary-action" type="button" disabled>Checking connection…</button></div>
 <ol class="guided-progress" aria-label="Connection progress">
 <li id="progress-client" data-state="done"><span class="guided-number">1</span><span>Choose AI app</span></li>
 <li id="progress-device" data-state="current"><span class="guided-number">2</span><span>Connect EasyEDA</span></li>
@@ -101,7 +102,7 @@ const account = (): string =>
 </ol>
 <div class="guided-grid">
 <details id="guided-choice" class="guided-choice" open>
-<summary>AI assistant setup</summary>
+<summary id="guided-choice-summary">AI assistant setup</summary>
 <h3>Which AI assistant do you use?</h3>
 <div class="client-chooser" role="group" aria-label="Choose your AI assistant">
 <button type="button" id="client-chatgpt" class="client-choice" aria-pressed="true">ChatGPT</button>
@@ -130,14 +131,14 @@ const account = (): string =>
 </section>
 <div class="workspace-grid" id="workspace-grid">
 <section class="panel device-panel" aria-labelledby="extensions-title">
-<div class="section-heading"><div><p class="section-kicker">CONNECTED WORKSPACE</p><h2 id="extensions-title">EasyEDA devices <span class="count" id="device-count" aria-live="polite">—</span></h2></div>
+<div class="section-heading"><div><p class="section-kicker">CONNECTED WORKSPACE</p><h2 id="extensions-title" tabindex="-1">EasyEDA devices <span class="count" id="device-count" aria-live="polite">—</span></h2></div>
 <button class="btn subtle small" id="refresh-extensions" type="button">↻ Refresh</button></div>
 <p class="section-description">Only devices that you pair appear here. Choose the open design you want to use.</p>
 <div id="extensions" class="device-list" aria-live="polite"><div class="empty">Checking your devices…</div></div>
 </section>
 <section class="panel pairing-panel" aria-labelledby="pair-title">
 <div class="section-heading"><div><p class="section-kicker">ADD A DEVICE</p><h2 id="pair-title">Connect EasyEDA</h2></div><span class="step-indicator">SETUP</span></div>
-<details id="pairing-setup" class="pairing-setup"><summary>Install the bridge or connect another device</summary>
+<details id="pairing-setup" class="pairing-setup"><summary id="pairing-setup-summary">Install the bridge or connect another device</summary>
 <div class="setup-steps"><p><span>1</span><span class="step-copy">Download <a href="https://github.com/oaslananka/easyeda-mcp-pro/releases/download/easyeda-mcp-pro-v${escaped(SERVER_VERSION)}/easyeda-bridge-extension.eext">MCP Pro Bridge ${escaped(SERVER_VERSION)} (.eext)</a> and import it in EasyEDA's Extension Manager. Enable <strong>Allow interactive with external</strong>, then save your work and reload the EasyEDA tab.</span></p>
 <p><span>2</span><span class="step-copy">Open a PCB or schematic and choose <strong>MCP Bridge → Connect EasyEDA MCP Pro Cloud</strong>.</span></p>
 <p><span>3</span><span class="step-copy">Enter the code shown below. No WSS address is required.</span></p></div>

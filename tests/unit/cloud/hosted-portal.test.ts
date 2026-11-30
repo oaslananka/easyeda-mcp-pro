@@ -165,6 +165,14 @@ describe('Hosted Cloud browser recovery', () => {
         className: '',
         dataset: {} as Record<string, string>,
         children: [] as any[],
+        focused: false,
+        scrolled: false,
+        focus() {
+          this.focused = true;
+        },
+        scrollIntoView() {
+          this.scrolled = true;
+        },
         classList: { add() {}, remove() {} },
         attributes: {} as Record<string, string>,
         setAttribute(this: { attributes: Record<string, string> }, name: string, value: string) {
@@ -630,8 +638,16 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('progress-ask').dataset.state).toBe('waiting');
     expect(result.elements.get('guided-kicker').textContent).not.toBe('DESIGN SELECTED');
 
+    const primary = result.elements.get('guided-primary-action');
+    expect(primary.textContent).toBe('Retry permission check');
+    // Failed retry must remain actionable and must not advertise readiness.
+    await primary.dispatch('click');
+    expect(primary.textContent).toBe('Retry permission check');
+    expect(primary.disabled).toBe(false);
+    expect(result.elements.get('copy-first-question').disabled).toBe(true);
     authorizationUnavailable = false;
-    await result.elements.get('refresh-clients').dispatch('click');
+    await primary.dispatch('click');
+    expect(primary.textContent).toBe('Copy first question');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
     expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
   });
@@ -695,8 +711,16 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('progress-ask').dataset.state).toBe('waiting');
     expect(result.elements.get('guided-kicker').textContent).not.toBe('DESIGN SELECTED');
 
+    const primary = result.elements.get('guided-primary-action');
+    expect(primary.textContent).toBe('Retry device connection');
+    // Failed retry must remain actionable and must not advertise readiness.
+    await primary.dispatch('click');
+    expect(primary.textContent).toBe('Retry device connection');
+    expect(primary.disabled).toBe(false);
+    expect(result.elements.get('copy-first-question').disabled).toBe(true);
     deviceUnavailable = false;
-    await result.elements.get('refresh-extensions').dispatch('click');
+    await primary.dispatch('click');
+    expect(primary.textContent).toBe('Copy first question');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
     expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
   });
@@ -725,6 +749,14 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-kicker').textContent).toBe('FIRST CONNECTION');
     expect(result.elements.get('guided-choice').open).toBe(true);
     expect(result.elements.get('pairing-setup').open).toBe(true);
+    const primary = result.elements.get('guided-primary-action');
+    expect(primary.textContent).toBe('Connect EasyEDA');
+    expect(primary.disabled).toBe(false);
+    result.elements.get('pairing-setup').open = false;
+    await primary.dispatch('click');
+    expect(result.elements.get('pairing-setup').open).toBe(true);
+    expect(result.elements.get('pairing-setup-summary').focused).toBe(true);
+
     expect(result.elements.get('guided-connect-link').textContent).toBe('Connect EasyEDA ↓');
     expect(result.elements.get('guided-access-status').textContent).toBe(
       'No MCP client authorized yet',
@@ -760,12 +792,20 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-title').textContent).toBe('Choose your open design');
     expect(result.elements.get('guided-kicker').textContent).toBe('SELECT A DESIGN');
     expect(result.elements.get('guided-connect-link').textContent).toBe('Choose the open design ↓');
+    expect(primary.textContent).toBe('Choose your design');
+    await primary.dispatch('click');
+    expect(result.elements.get('extensions-title').focused).toBe(true);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
 
     selection = { sessionId: 'qa-session', projectId: 'qa', documentId: 'P1' };
     await result.elements.get('refresh-extensions').dispatch('click');
     expect(result.elements.get('guided-title').textContent).toBe('Connect your AI assistant');
     expect(result.elements.get('guided-kicker').textContent).toBe('AUTHORIZE ACCESS');
+    expect(primary.textContent).toBe('Connect your AI assistant');
+    result.elements.get('guided-choice').open = false;
+    await primary.dispatch('click');
+    expect(result.elements.get('guided-choice').open).toBe(true);
+    expect(result.elements.get('guided-choice-summary').focused).toBe(true);
     expect(result.elements.get('guided-connect-link').textContent).toBe('View selected design ↓');
     expect(result.elements.get('guided-device-status').textContent).toBe(
       'Connected · design selected',
@@ -786,6 +826,9 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-connect-link').textContent).toBe('View selected design ↓');
     expect(result.elements.get('guided-choice').open).toBe(false);
     expect(result.elements.get('pairing-setup').open).toBe(false);
+    expect(primary.textContent).toBe('Copy first question');
+    await primary.dispatch('click');
+    expect(result.clipboardWrites.at(-1)).toContain('schematic');
     // Refreshing an unchanged ready workspace must preserve an intentional disclosure.
     result.elements.get('guided-choice').open = true;
     await result.elements.get('refresh-clients').dispatch('click');
@@ -809,6 +852,9 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-title').textContent).toBe('Reconnect EasyEDA');
     expect(result.elements.get('guided-kicker').textContent).toBe('RECONNECT');
     expect(result.elements.get('guided-connect-link').textContent).toBe('Reconnect EasyEDA ↓');
+    expect(primary.textContent).toBe('Reconnect EasyEDA');
+    await primary.dispatch('click');
+    expect(result.elements.get('extensions-title').scrolled).toBe(true);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
   });
 
