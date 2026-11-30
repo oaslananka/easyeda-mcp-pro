@@ -166,7 +166,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .guided-panel{padding:clamp(20px,2.5vw,30px);margin-bottom:20px}
 .guided-panel .section-heading{margin-bottom:6px}
 .guided-panel .section-description{max-width:720px;margin:0 0 18px}
-.guided-primary{margin:0 0 20px}.guided-primary .btn{min-height:44px}
+.guided-primary{margin:0 0 20px}.guided-primary .btn{min-height:44px;max-width:100%;overflow-wrap:anywhere;text-align:center}
 @media(max-width:640px){.guided-primary .btn{width:100%}}
 #extensions-title:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .guided-progress{padding:0;margin:0 0 22px;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -421,6 +421,19 @@ export const CLOUD_JS = String.raw`
     let hasPreviousPairings = false;
     let hasSelectedDesign = false;
     let selectedDocumentType = null;
+    let singleDesign = null;
+    let selectionPending = false;
+    const designMatches = (selection, device) =>
+      selection?.sessionId === device.sessionId &&
+      selection.projectId === device.activeProject?.projectId &&
+      selection.documentId === device.activeProject?.documentId;
+    const singleNamedDesign = (online) => {
+      if (online.length !== 1) return null;
+      const device = online[0];
+      const project = device.activeProject;
+      return project?.projectId && project.documentId && project.projectName?.trim() &&
+        ['pcb','schematic'].includes(project.documentType) ? device : null;
+    };
     let readClientCount = 0;
     let readClientNames = [];
     // OAuth grants are authoritative; client display names are only a UI cue,
@@ -463,7 +476,14 @@ export const CLOUD_JS = String.raw`
       if (!hasOnlineDevice) return hasPreviousPairings
         ? { label: 'Reconnect EasyEDA', kind: 'devices' }
         : { label: 'Connect EasyEDA', kind: 'pair' };
-      if (!hasSelectedDesign) return { label: 'Choose your design', kind: 'devices' };
+      if (!hasSelectedDesign) {
+        if (singleDesign) {
+          const project = singleDesign.activeProject;
+          const focus = project.documentType === 'pcb' ? 'PCB' : 'schematic';
+          return { label: 'Use open ' + focus + ' · ' + project.projectName, kind: 'select', device: singleDesign };
+        }
+        return { label: 'Choose your design', kind: 'devices' };
+      }
       if (clientStatusUnavailable) return { label: 'Retry permission check', kind: 'retry-access' };
       if (!clientsLoaded) return { label: 'Checking permissions…', kind: 'wait' };
       return selectedClientHasReadAccess()
@@ -502,7 +522,7 @@ export const CLOUD_JS = String.raw`
       const action = primaryAction();
       if (primary) {
         primary.textContent = action.label;
-        primary.disabled = primaryPending || action.kind === 'wait';
+        primary.disabled = primaryPending || selectionPending || action.kind === 'wait';
       }
       setText('guided-kicker', presentation.kicker);
       setText('guided-title', presentation.title);
@@ -540,7 +560,9 @@ export const CLOUD_JS = String.raw`
         !hasOnlineDevice && hasPreviousPairings ?
           'A saved pairing is offline. Reopen EasyEDA and let MCP Bridge reconnect; pair again only if access expired or was removed.' :
         !hasOnlineDevice ? 'Next: install the bridge once, then pair EasyEDA below.' :
-        !hasSelectedDesign ? 'Next: choose the open schematic or PCB on your device card. No new pairing needed.' :
+        !hasSelectedDesign ? (singleDesign
+          ? 'Select the named open design above. No new pairing needed.'
+          : 'Next: choose the open schematic or PCB on your device card. No new pairing needed.') :
         !readClientCount ? 'Next: add the MCP server in your AI app and approve Read access. Write and Export can be added later.' :
         !chosenClientHasReadAccess ? chosenClientName + ' is not listed as Read-authorized. Check Authorized MCP clients, or choose Other MCP app for a custom-named connector.' :
         selectedClient === 'other' ?
@@ -593,13 +615,14 @@ export const CLOUD_JS = String.raw`
         void copyGuided(firstQuestionForSelectedDocument(), 'Question copied. Ask it in the selected, authorized MCP client.');
     });
     get('guided-primary-action')?.addEventListener('click', async () => {
-      if (primaryPending) return;
+      if (primaryPending || selectionPending) return;
       const action = primaryAction();
       if (action.kind.startsWith('retry-')) { primaryPending = true; updateGuided(); }
       try {
         switch (action.kind) {
           case 'pair': focusStep('pairing-setup-summary', 'pairing-setup'); break;
           case 'devices': focusStep('extensions-title'); break;
+          case 'select': await selectDesign(action.device); break;
           case 'assistant': focusStep('guided-choice-summary', 'guided-choice'); break;
           case 'retry-device':
             try { await refreshExtensions(); } catch(error) { fail(error); }
@@ -622,6 +645,30 @@ export const CLOUD_JS = String.raw`
     let visibleSessionIds = new Set();
     let hasLoadedSessionList = false;
     let previousConnectionsOpen = false;
+    const selectDesign = async (device) => {
+      if (selectionPending) return;
+      selectionPending = true;
+      updateGuided();
+      try {
+        await request('/cloud/api/selection', {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({sessionId:device.sessionId,projectId:device.activeProject.projectId,documentId:device.activeProject.documentId}),
+        });
+        await refreshExtensions();
+        setText('notice', hasSelectedDesign && designMatches(selected, device)
+          ? 'Document selected. MCP calls will target this extension and its currently focused document.'
+          : 'Selection changed or could not be verified. Check the current design before using MCP.');
+      } catch(error) {
+        if (error?.status === 404) {
+          try { await refreshExtensions(); } catch { /* preserve the selection error */ }
+        }
+        fail(error);
+      } finally {
+        selectionPending = false;
+        updateGuided();
+      }
+    };
     const addSession = (s) => {
       const card = el('div','session');
       const info = el('div');
@@ -645,22 +692,10 @@ export const CLOUD_JS = String.raw`
         choose.type = 'button';
         choose.disabled = isSelected;
         choose.addEventListener('click', async () => {
+          if (choose.disabled || selectionPending) return;
           choose.disabled = true;
-          try {
-            await request('/cloud/api/selection', {
-              method: 'PUT',
-              headers: {'Content-Type': 'application/json'},
-              body: JSON.stringify({sessionId:s.sessionId,projectId:s.activeProject.projectId,documentId:s.activeProject.documentId}),
-            });
-            await refreshExtensions();
-            setText('notice', 'Document selected. MCP calls will target this extension and its currently focused document.');
-          } catch(error) {
-            if (error?.status === 404) {
-              try { await refreshExtensions(); } catch { /* preserve the selection error */ }
-            }
-            fail(error);
-            choose.disabled = false;
-          }
+          await selectDesign(s);
+          choose.disabled = hasSelectedDesign && designMatches(selected, s);
         });
         card.appendChild(choose);
       }
@@ -719,6 +754,7 @@ export const CLOUD_JS = String.raw`
         hasPreviousPairings = false;
         hasSelectedDesign = false;
         selectedDocumentType = null;
+        singleDesign = null;
         selected = null;
         visibleSessionIds = new Set();
         hasLoadedSessionList = false;
@@ -736,6 +772,7 @@ export const CLOUD_JS = String.raw`
       const sessions = Array.isArray(data.sessions) ? data.sessions : [];
       const online = sessions.filter((session) => session.connected);
       const offline = sessions.filter((session) => !session.connected);
+      singleDesign = singleNamedDesign(online);
       const selectedOnlineSession = online.find((session) =>
         selected?.sessionId === session.sessionId &&
         selected.projectId === session.activeProject?.projectId &&
@@ -908,6 +945,7 @@ export const CLOUD_JS = String.raw`
             deviceLoaded = false;
             hasSelectedDesign = false;
             selectedDocumentType = null;
+            singleDesign = null;
             updateGuided();
           }
           void loadClients().catch(() => {

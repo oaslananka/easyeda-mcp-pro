@@ -149,7 +149,14 @@ describe('Hosted owner tool-call usage', () => {
 
 describe('Hosted Cloud browser recovery', () => {
   async function runWorkspace(
-    fetcher: (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>,
+    fetcher: (
+      url: string,
+      options?: { method?: string; body?: string },
+    ) => Promise<{
+      ok: boolean;
+      status: number;
+      json(): Promise<unknown>;
+    }>,
   ) {
     const redirects: string[] = [];
     const clipboardWrites: string[] = [];
@@ -856,6 +863,65 @@ describe('Hosted Cloud browser recovery', () => {
     await primary.dispatch('click');
     expect(result.elements.get('extensions-title').scrolled).toBe(true);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
+  });
+
+  it('selects a single named focused design from the primary action only after an explicit click', async () => {
+    const device = {
+      sessionId: 'sess_one',
+      connected: true,
+      extensionVersion: '1.24.6',
+      mode: 'hosted',
+      activeProject: {
+        projectId: 'project-one',
+        documentId: 'page-one',
+        projectName: 'ESP32 sensor',
+        documentType: 'schematic',
+      },
+    };
+    let sessions = [device, { ...device, sessionId: 'sess_two' }];
+    let selection: unknown = null;
+    const requests: unknown[] = [];
+    let finish!: () => void;
+    const barrier = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const result = await runWorkspace(async (url, options) => {
+      const ok = (data: unknown) => ({ ok: true, status: 200, json: async () => data });
+      if (url === '/cloud/api/me') return ok({ user: { name: 'Fixture owner' } });
+      if (url === '/cloud/api/extensions') return ok({ sessions, selection });
+      if (url === '/cloud/api/clients') return ok({ clients: [] });
+      if (url === '/cloud/api/usage')
+        return ok({ total: 0, succeeded: 0, failed: 0, lastCallAt: null });
+      if (url === '/cloud/api/selection' && options?.method === 'PUT') {
+        const intent = JSON.parse(options.body ?? '{}');
+        requests.push(intent);
+        await barrier;
+        selection = intent;
+        return ok({ selection });
+      }
+      throw new Error('Unexpected request ' + url);
+    });
+    const primary = result.elements.get('guided-primary-action');
+    expect(primary.textContent).toBe('Choose your design');
+    await primary.dispatch('click');
+    expect(requests).toEqual([]);
+    sessions = [device];
+    await result.elements.get('refresh-extensions').dispatch('click');
+    expect(primary.textContent).toBe('Use open schematic · ESP32 sensor');
+    expect(requests).toEqual([]);
+    const pending = primary.dispatch('click');
+    await primary.dispatch('click');
+    expect(requests).toEqual([
+      { sessionId: 'sess_one', projectId: 'project-one', documentId: 'page-one' },
+    ]);
+    expect(primary.disabled).toBe(true);
+    finish();
+    await pending;
+    expect(primary.textContent).toBe('Connect your AI assistant');
+    expect(primary.disabled).toBe(false);
+    expect(result.elements.get('guided-device-status').textContent).toBe(
+      'Connected · design selected',
+    );
   });
 
   it('does not tell a selected AI client it is ready when only another client has Read access', async () => {
