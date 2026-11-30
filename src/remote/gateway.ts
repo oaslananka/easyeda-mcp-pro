@@ -654,6 +654,23 @@ export class RemoteGateway {
     }
   }
 
+  private replacementSelectionFailure(
+    identity: RemoteIdentity,
+    previousSessionId: string,
+  ): RemoteGatewayFailure | undefined {
+    // The owner may have an online replacement even while the old disconnected
+    // session is retained. Never carry authorization to it automatically.
+    const replacementAvailable = this.listPairedExtensions(identity).some(
+      (session) => session.connected && session.sessionId !== previousSessionId,
+    );
+    if (!replacementAvailable) return undefined;
+    return gatewayError(
+      409,
+      'PROJECT_INACTIVE',
+      'Your previous EasyEDA session is unavailable. Select the open schematic or PCB on your connected device in Cloud; no new pairing code is needed.',
+    );
+  }
+
   private resolveOwnerSelection(
     identity: RemoteIdentity,
     requestedSessionId?: string,
@@ -691,21 +708,14 @@ export class RemoteGateway {
     }
     const current = this.router.getSession(selected.sessionId);
     if (!current || current.userId !== identity.userId) {
-      // A resumed extension has a different session ID: do not silently carry
-      // the previous project's authorization over to the new connection.
-      // Give the owner the actual recovery action only if one of their own
-      // connected devices is visible. Other owners' devices never qualify.
-      const replacementAvailable = this.listPairedExtensions(identity).some(
-        (session) => session.connected && session.sessionId !== selected.sessionId,
+      return (
+        this.replacementSelectionFailure(identity, selected.sessionId) ??
+        gatewayError(404, 'SESSION_UNPAIRED', 'Selected EasyEDA session is unavailable.')
       );
-      if (replacementAvailable) {
-        return gatewayError(
-          409,
-          'PROJECT_INACTIVE',
-          'Your previous EasyEDA session is unavailable. Select the open schematic or PCB on your connected device in Cloud; no new pairing code is needed.',
-        );
-      }
-      return gatewayError(404, 'SESSION_UNPAIRED', 'Selected EasyEDA session is unavailable.');
+    }
+    if (!current.connected || current.expiresAt.getTime() <= this.now().getTime()) {
+      const recovery = this.replacementSelectionFailure(identity, selected.sessionId);
+      if (recovery) return recovery;
     }
     if (projectIdentity(current.activeProject) !== selected.projectKey) {
       return gatewayError(
