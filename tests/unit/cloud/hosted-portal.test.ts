@@ -5,6 +5,7 @@ import { createServer as createNetServer } from 'node:net';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { EnvSchema } from '../../../src/config/env.js';
+import { SERVER_VERSION } from '../../../src/config/version.js';
 import type { HostedAuth } from '../../../src/cloud/hosted-auth.js';
 import { RemoteGateway } from '../../../src/remote/gateway.js';
 import { RemoteAuditLog } from '../../../src/remote/observability.js';
@@ -722,6 +723,8 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-device-status').textContent).toBe('Not connected');
     expect(result.elements.get('guided-title').textContent).toBe('Start using EasyEDA MCP Pro');
     expect(result.elements.get('guided-kicker').textContent).toBe('FIRST CONNECTION');
+    expect(result.elements.get('guided-choice').open).toBe(true);
+    expect(result.elements.get('pairing-setup').open).toBe(true);
     expect(result.elements.get('guided-connect-link').textContent).toBe('Connect EasyEDA ↓');
     expect(result.elements.get('guided-access-status').textContent).toBe(
       'No MCP client authorized yet',
@@ -781,12 +784,20 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-title').textContent).toBe('Your EasyEDA workspace');
     expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
     expect(result.elements.get('guided-connect-link').textContent).toBe('View selected design ↓');
+    expect(result.elements.get('guided-choice').open).toBe(false);
+    expect(result.elements.get('pairing-setup').open).toBe(false);
+    // Refreshing an unchanged ready workspace must preserve an intentional disclosure.
+    result.elements.get('guided-choice').open = true;
+    await result.elements.get('refresh-clients').dispatch('click');
+    expect(result.elements.get('guided-choice').open).toBe(true);
     expect(result.elements.get('progress-access').dataset.state).toBe('done');
     expect(result.elements.get('progress-ask').dataset.state).toBe('current');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
+    result.elements.get('guided-choice').open = false;
     clients = [];
     await result.elements.get('refresh-clients').dispatch('click');
     expect(result.elements.get('guided-title').textContent).toBe('Connect your AI assistant');
+    expect(result.elements.get('guided-choice').open).toBe(true);
     expect(result.elements.get('guided-kicker').textContent).toBe('AUTHORIZE ACCESS');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
 
@@ -1518,6 +1529,52 @@ describe('Hosted Cloud browser recovery', () => {
   });
 });
 
+describe('Hosted Cloud provider sign-in', () => {
+  it('serializes provider launches and restores both buttons after a failed start', async () => {
+    const redirects: string[] = [];
+    const notices = { textContent: '', classList: { add() {}, remove() {} } };
+    const handlers = new Map<string, () => Promise<void>>();
+    const buttons = ['github', 'google'].map((provider) => ({
+      dataset: { provider },
+      disabled: false,
+      addEventListener(_event: string, listener: () => Promise<void>) {
+        handlers.set(provider, listener);
+      },
+    }));
+    let failFirst!: (value: unknown) => void;
+    const first = new Promise((resolve) => {
+      failFirst = resolve;
+    });
+    const calls: string[] = [];
+    runInNewContext(CLOUD_JS, {
+      document: {
+        getElementById: (id: string) =>
+          id === 'cloud-root' ? { dataset: { page: 'sign-in' } } : notices,
+        querySelectorAll: () => buttons,
+      },
+      window: {
+        location: { search: '', assign: (url: string) => redirects.push(url) },
+        addEventListener() {},
+      },
+      fetch: async (_url: string, options: { body: string }) => {
+        calls.push(JSON.parse(options.body).provider);
+        if (calls.length === 1) return first;
+        return { ok: true, json: async () => ({ url: 'https://provider.example/sign-in' }) };
+      },
+    });
+    const launch = handlers.get('github')!();
+    await handlers.get('google')!();
+    expect(calls).toEqual(['github']);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    failFirst({ ok: false, status: 503, json: async () => ({ message: 'Try again' }) });
+    await launch;
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
+    await handlers.get('google')!();
+    expect(calls).toEqual(['github', 'google']);
+    expect(redirects).toEqual(['https://provider.example/sign-in']);
+  });
+});
+
 describe('Hosted Cloud browser portal', () => {
   it('renders discoverable GitHub and Google sign-in with strict executable asset CSP', async () => {
     await withPortal(async (base) => {
@@ -1526,7 +1583,7 @@ describe('Hosted Cloud browser portal', () => {
       expect(landing.status).toBe(200);
       expect(landing.headers.get('content-type')).toContain('text/html');
       expect(landing.headers.get('cache-control')).toContain('no-store');
-      expect(landingHtml).toContain('Connect EasyEDA Pro to your MCP client.');
+      expect(landingHtml).toContain('Connect your EasyEDA workspace.');
       expect(landingHtml).toContain('Continue with GitHub');
       expect(landingHtml).toContain('Continue with Google');
       const signedLanding = await fetch(base + '/', {
@@ -1534,7 +1591,7 @@ describe('Hosted Cloud browser portal', () => {
       });
       expect(signedLanding.status).toBe(200);
       const signedHtml = await signedLanding.text();
-      expect(signedHtml).toContain('Your devices');
+      expect(signedHtml).toContain('Your workspace');
       expect(signedHtml).toContain('id="refresh-clients"');
       for (const client of ['chatgpt', 'claude', 'cursor', 'codex', 'other']) {
         expect(signedHtml).toContain('id="client-' + client + '"');
@@ -1548,9 +1605,11 @@ describe('Hosted Cloud browser portal', () => {
       expect(signedHtml.match(/class="step-copy"/g)).toHaveLength(3);
       expect(CLOUD_CSS).toContain('grid-template-columns:26px minmax(0,1fr)');
       expect(CLOUD_CSS).toContain('.setup-steps .step-copy{min-width:0');
+      // A running pilot may lag GitHub latest. Download the extension for this server.
       expect(signedHtml).toContain(
-        'https://github.com/oaslananka/easyeda-mcp-pro/releases/latest/download/easyeda-bridge-extension.eext',
+        `https://github.com/oaslananka/easyeda-mcp-pro/releases/download/easyeda-mcp-pro-v${SERVER_VERSION}/easyeda-bridge-extension.eext`,
       );
+      expect(signedHtml).not.toContain('/releases/latest/download/easyeda-bridge-extension.eext');
 
       const login = await fetch(`${base}/sign-in`);
       const html = await login.text();

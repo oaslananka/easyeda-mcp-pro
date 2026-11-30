@@ -115,7 +115,7 @@ describe('Hosted Cloud executable startup (no external social providers)', () =>
         expect((await stat(join(dataDir, 'hosted-cloud.sqlite'))).size).toBeGreaterThan(0);
         const landing = await request(origin + '/');
         expect(landing.status).toBe(200);
-        expect(await landing.text()).toContain('Connect EasyEDA Pro to your MCP client.');
+        expect(await landing.text()).toContain('Connect your EasyEDA workspace.');
 
         const signIn = await request(`${origin}/sign-in`);
         expect(signIn.status).toBe(200);

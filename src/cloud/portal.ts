@@ -4,6 +4,7 @@ import type { HostedAuth } from './hosted-auth.js';
 import type { HostedUsageStore } from './usage.js';
 import { CLOUD_CSS, CLOUD_JS } from './portal-assets.js';
 import type { RemoteGateway } from '../remote/gateway.js';
+import { SERVER_VERSION } from '../config/version.js';
 
 // Each browser gets the current assets even when its previous Cloud version
 // is cached. Derive the URL from content, not the package version.
@@ -41,7 +42,7 @@ function asyncRoute(handler: (req: Request, res: Response) => Promise<void>): Re
 
 function page(title: string, body: string, state: 'sign-in' | 'consent' | 'account'): string {
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <title>${escaped(title)} · EasyEDA MCP Pro Cloud</title><link rel="stylesheet" href="/assets/easyeda-cloud.css?v=${cssVersion}"></head>
 <body><div class="wrap">
 <header class="nav"><a class="brand" href="/" aria-label="EasyEDA MCP Pro Cloud"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke="currentColor" stroke-width="1.8" fill="rgba(14, 165, 233, 0.15)"/><path d="M7 8h6M7 12h4M7 16h7M17 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="8" r="1.5" fill="currentColor"/><circle cx="17" cy="16" r="1.5" fill="currentColor"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/><circle cx="11" cy="12" r="1.5" fill="currentColor"/></svg></span><span class="brand-name">EasyEDA <span>MCP Pro</span></span></a><div class="nav-right"><span class="tag"><span class="tag-dot" aria-hidden="true"></span>Cloud preview</span><a class="nav-link" href="https://github.com/oaslananka/easyeda-mcp-pro">GitHub <span class="nav-arrow" aria-hidden="true">↗</span></a></div></header>
@@ -56,22 +57,22 @@ const signIn = (): string =>
     `<div class="landing-grid">
 <section class="landing-intro" aria-labelledby="landing-title">
 <p class="eyebrow">EASYEDA MCP PRO / CLOUD</p>
-<h1 id="landing-title" class="hero">Connect EasyEDA Pro to your MCP client.</h1>
-<p class="subtitle">Pair your EasyEDA Pro extension, pick the design you're working on, and choose which MCP clients can access it.</p>
+<h1 id="landing-title" class="hero">Connect your EasyEDA workspace.</h1>
+<p class="subtitle">Link your editor to the AI assistant you use. Choose which design it may access and what it may do.</p>
 <div class="journey" aria-label="How it works">
 <div class="journey-step"><span class="step-num">01</span><span><strong>Sign in</strong><small>Use your GitHub or Google account</small></span></div>
 <div class="journey-step"><span class="step-num">02</span><span><strong>Pair EasyEDA</strong><small>Enter a one-time code in MCP Bridge</small></span></div>
 <div class="journey-step"><span class="step-num">03</span><span><strong>Choose access</strong><small>Select a design and approve your MCP client</small></span></div>
 </div></section>
 <section class="auth-card" aria-labelledby="signin-title">
-<div class="auth-card-top"><div class="auth-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></div><span class="step-indicator">STEP 01 / 03</span></div>
-<h2 id="signin-title">Get started</h2>
-<p class="auth-description">Sign in to open your Cloud workspace.</p>
+<div class="auth-card-top"><div class="auth-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></div><span class="step-indicator">CLOUD ACCOUNT</span></div>
+<h2 id="signin-title">Sign in</h2>
+<p class="auth-description">Choose the account you use for EasyEDA Cloud.</p>
 <div class="auth-buttons">
-<button class="btn provider-button" type="button" data-provider="github"><span class="provider-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.8-.25.8-.56v-2.08c-3.24.7-3.92-1.38-3.92-1.38-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.41-1.26.75-1.55-2.59-.29-5.32-1.3-5.32-5.8 0-1.29.46-2.35 1.2-3.18-.12-.3-.52-1.51.12-3.14 0 0 .98-.31 3.18 1.21a11.1 11.1 0 0 1 5.8 0C16.1 4.1 17.08 4.4 17.08 4.4c.64 1.63.24 2.84.12 3.14.75.83 1.19 1.89 1.19 3.18 0 4.51-2.73 5.51-5.33 5.8.42.36.8 1.06.8 2.13v3.7c0 .31.22.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></span><span>Continue with GitHub</span><span class="button-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M5 3h8v8"/></svg></span></button>
+<button class="btn provider-button secondary" type="button" data-provider="github"><span class="provider-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.11.8-.25.8-.56v-2.08c-3.24.7-3.92-1.38-3.92-1.38-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.41-1.26.75-1.55-2.59-.29-5.32-1.3-5.32-5.8 0-1.29.46-2.35 1.2-3.18-.12-.3-.52-1.51.12-3.14 0 0 .98-.31 3.18 1.21a11.1 11.1 0 0 1 5.8 0C16.1 4.1 17.08 4.4 17.08 4.4c.64 1.63.24 2.84.12 3.14.75.83 1.19 1.89 1.19 3.18 0 4.51-2.73 5.51-5.33 5.8.42.36.8 1.06.8 2.13v3.7c0 .31.22.68.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg></span><span>Continue with GitHub</span><span class="button-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M5 3h8v8"/></svg></span></button>
 <button class="btn provider-button secondary" type="button" data-provider="google"><span class="provider-mark google-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.8-2.4 3.65v3h3.86c2.26-2.09 3.685-5.17 3.685-9.09z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/><path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/></svg></span><span>Continue with Google</span><span class="button-arrow" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M5 3h8v8"/></svg></span></button>
 </div>
-<div class="auth-card-foot"><span class="privacy-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 6.5 12 13 4.5"/></svg></span><span>No new password. Your files stay on your computer. You approve each MCP client's permissions separately.</span></div>
+<div class="auth-card-foot"><span class="privacy-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 6.5 12 13 4.5"/></svg></span><span>No new password. Your editor stays on your device. Authorized design data is shared with your connected assistant.</span></div>
 </section></div>
 <div class="trust-strip" aria-label="Cloud safeguards">
 <div><span class="trust-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span><strong>Local first</strong><small>Design files remain on your device</small></span></div>
@@ -83,15 +84,15 @@ const signIn = (): string =>
 
 const account = (): string =>
   page(
-    'Your devices',
+    'Your workspace',
     `<div class="workspace-head"><div>
 <p class="eyebrow">CLOUD WORKSPACE</p>
-<h1 class="workspace-title">Your devices</h1>
+<h1 class="workspace-title">Your workspace</h1>
 <p class="workspace-desc">Connect EasyEDA to the AI assistant you already use. Your designs stay on your device.</p>
 </div><div class="account-identity"><span class="identity-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span><small>Signed in as</small><strong id="account-name">Your account</strong></span></div></div>
 <section class="panel guided-panel" aria-labelledby="guided-title" id="start">
 <div class="section-heading"><div><p class="section-kicker" id="guided-kicker">FIRST CONNECTION</p><h2 id="guided-title">Start using EasyEDA MCP Pro</h2></div><span class="step-indicator" id="guided-phase">GUIDED SETUP</span></div>
-<p class="section-description">Follow one setup path. You do not need a WSS address, API token, or MCP configuration file unless your AI app requires one.</p>
+<p class="section-description">Connect your editor and your AI assistant. The workspace shows what needs attention.</p>
 <ol class="guided-progress" aria-label="Connection progress">
 <li id="progress-client" data-state="done"><span class="guided-number">1</span><span>Choose AI app</span></li>
 <li id="progress-device" data-state="current"><span class="guided-number">2</span><span>Connect EasyEDA</span></li>
@@ -99,7 +100,8 @@ const account = (): string =>
 <li id="progress-ask" data-state="waiting"><span class="guided-number">4</span><span>Ask a question</span></li>
 </ol>
 <div class="guided-grid">
-<div class="guided-choice">
+<details id="guided-choice" class="guided-choice" open>
+<summary>AI assistant setup</summary>
 <h3>Which AI assistant do you use?</h3>
 <div class="client-chooser" role="group" aria-label="Choose your AI assistant">
 <button type="button" id="client-chatgpt" class="client-choice" aria-pressed="true">ChatGPT</button>
@@ -117,7 +119,7 @@ const account = (): string =>
 <a id="open-client" class="btn secondary small" href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">Open ChatGPT Plugins ↗</a>
 </div>
 </div>
-</div>
+</details>
 <div class="guided-status">
 <div class="guided-status-line"><span>EasyEDA & selected design</span><strong id="guided-device-status">Checking connection…</strong><a href="#pair-title" id="guided-connect-link">Set up EasyEDA ↓</a></div>
 <div class="guided-status-line"><span>MCP client permission</span><strong id="guided-access-status">Checking authorization…</strong><a href="#clients-title">Manage permissions ↓</a></div>
@@ -135,13 +137,15 @@ const account = (): string =>
 </section>
 <section class="panel pairing-panel" aria-labelledby="pair-title">
 <div class="section-heading"><div><p class="section-kicker">ADD A DEVICE</p><h2 id="pair-title">Connect EasyEDA</h2></div><span class="step-indicator">SETUP</span></div>
-<div class="setup-steps"><p><span>1</span><span class="step-copy">Download <a href="https://github.com/oaslananka/easyeda-mcp-pro/releases/latest/download/easyeda-bridge-extension.eext">MCP Pro Bridge (.eext)</a> and import it in EasyEDA's Extension Manager. Enable <strong>Allow interactive with external</strong>, then save your work and reload the EasyEDA tab.</span></p>
+<details id="pairing-setup" class="pairing-setup"><summary>Install the bridge or connect another device</summary>
+<div class="setup-steps"><p><span>1</span><span class="step-copy">Download <a href="https://github.com/oaslananka/easyeda-mcp-pro/releases/download/easyeda-mcp-pro-v${escaped(SERVER_VERSION)}/easyeda-bridge-extension.eext">MCP Pro Bridge ${escaped(SERVER_VERSION)} (.eext)</a> and import it in EasyEDA's Extension Manager. Enable <strong>Allow interactive with external</strong>, then save your work and reload the EasyEDA tab.</span></p>
 <p><span>2</span><span class="step-copy">Open a PCB or schematic and choose <strong>MCP Bridge → Connect EasyEDA MCP Pro Cloud</strong>.</span></p>
 <p><span>3</span><span class="step-copy">Enter the code shown below. No WSS address is required.</span></p></div>
 <button class="btn pair-button" id="generate-pairing" type="button">Generate pairing code <span aria-hidden="true">↗</span></button>
 <div class="pairing-actions"><p id="pairing-code" class="code" aria-live="polite" aria-label="One-time pairing code">—</p>
 <button class="btn subtle small" id="copy-pairing" type="button" aria-describedby="pairing-hint" disabled hidden>Copy code</button></div>
 <p class="muted" id="pairing-hint">The code expires after 10 minutes. Pairing does not grant an MCP client access.</p>
+</details>
 </section></div>
 <section class="panel usage-panel" aria-labelledby="usage-title">
 <div class="section-heading"><div><p class="section-kicker">YOUR ACTIVITY</p><h2 id="usage-title">MCP tool calls</h2></div>
