@@ -501,6 +501,57 @@ describe('TransactionManager', () => {
     expect(manager.get(transaction.id).state).toBe('active');
   });
 
+  it('refuses commit while a new write is reading its initial snapshot after validation', async () => {
+    const manager = new TransactionManager();
+    const tx = manager.begin({ documentId: 'commit-snapshot-race' });
+    await manager.validate(tx.id, []);
+    let value = { primitiveId: 'wire-1', x: 10 };
+    let release!: () => void;
+    const barrier = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const apply = vi.fn(async () => {
+      value = { ...value, x: 20 };
+    });
+    const pending = manager.runModify(tx.id, 'wire-1', {
+      getSnapshot: async () => {
+        await barrier;
+        return structuredClone(value);
+      },
+      apply,
+      restore: async (snapshot) => {
+        value = snapshot as typeof value;
+      },
+    });
+    // Capture the result before releasing the read; always settle the operation,
+    // even when testing the old implementation that incorrectly commits.
+    let earlyCommit: unknown;
+    let competingBegin: unknown;
+    try {
+      earlyCommit = manager.commit(tx.id);
+    } catch (error) {
+      earlyCommit = error;
+    }
+    try {
+      competingBegin = manager.begin({ documentId: tx.documentId });
+    } catch (error) {
+      competingBegin = error;
+    }
+    release();
+    const outcome = await pending.catch((error: unknown) => error);
+    expect(earlyCommit).toMatchObject({
+      code: 'TRANSACTION_INVALID_STATE',
+      details: { reason: 'in-flight-operation' },
+    });
+    expect(competingBegin).toMatchObject({ code: 'TRANSACTION_ACTIVE' });
+    expect(outcome).toMatchObject({ operation: { state: 'applied' } });
+    expect(apply).toHaveBeenCalledTimes(1);
+    expect(value.x).toBe(20);
+    expect(manager.get(tx.id).state).toBe('active');
+    await manager.validate(tx.id, []);
+    expect(manager.commit(tx.id).state).toBe('committed');
+  });
+
   it('commits a validated transaction and prevents rollback afterward', async () => {
     const manager = new TransactionManager();
     const transaction = manager.begin({ documentId: 'doc-1' });

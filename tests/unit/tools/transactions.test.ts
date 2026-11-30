@@ -198,6 +198,20 @@ describe('Project transaction tools', () => {
     expect(success).toMatchObject({ success: true, transaction: { state: 'validated' } });
   });
 
+  it('returns a structured recovery reason when commit is attempted before validation', async () => {
+    const manager = getGlobalTransactionManager();
+    const tx = manager.begin({ documentId: 'needs-validation' });
+    const commit = registry.get('easyeda_project_commit_transaction')!;
+    const result = await commit.handler(context, { transactionId: tx.id, confirmWrite: true });
+    expect(result).toMatchObject({
+      success: false,
+      error_code: 'TRANSACTION_INVALID_STATE',
+      transaction: { id: tx.id, state: 'active' },
+      details: { transactionId: tx.id, reason: 'not-validated', state: 'active' },
+    });
+    expect(bridgeCall).not.toHaveBeenCalled();
+  });
+
   it('commits and releases the document lock', async () => {
     const begin = registry.get('easyeda_project_begin_transaction');
     const validate = registry.get('easyeda_project_validate_transaction');
