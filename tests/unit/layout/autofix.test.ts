@@ -436,6 +436,81 @@ describe('applyLayoutAutofix', () => {
     expect(snapshots.get('prim-1')?.property).toEqual({ x: 0, y: 0 });
   });
 
+  it.each([
+    {
+      label: 'no native movement',
+      movedBeforeError: false,
+      restoreWorks: true,
+      restores: 0,
+      recovered: true,
+    },
+    {
+      label: 'native movement before ambiguous error',
+      movedBeforeError: true,
+      restoreWorks: true,
+      restores: 1,
+      recovered: true,
+    },
+    {
+      label: 'unrestorable movement before ambiguous error',
+      movedBeforeError: true,
+      restoreWorks: false,
+      restores: 1,
+      recovered: false,
+    },
+  ])(
+    'fails closed and reconciles $label without retrying the ambiguous native write',
+    async ({ movedBeforeError, restoreWorks, restores, recovered }) => {
+      const original: TestSnapshot = {
+        primitiveId: 'prim-1',
+        primitiveKind: 'component',
+        property: { x: 0, y: 0 },
+      };
+      const snapshots = new Map<string, TestSnapshot>([['prim-1', structuredClone(original)]]);
+      let modifyCalls = 0;
+      let restoreCalls = 0;
+      const bridge: TransactionBridgeCaller = {
+        call: async <TParams, TResult>(method: string, params?: TParams): Promise<TResult> => {
+          const input = params as Record<string, unknown>;
+          if (method === 'schematic.getPrimitiveSnapshot') {
+            return structuredClone(snapshots.get(input.primitiveId as string)) as TResult;
+          }
+          if (method === 'schematic.modifyPrimitive') {
+            modifyCalls += 1;
+            if (movedBeforeError) {
+              snapshots.get('prim-1')!.property = { x: 10, y: 10 };
+            }
+            throw new Error('NATIVE_MODIFY_RESULT_UNVERIFIED: native outcome uncertain');
+          }
+          if (method === 'schematic.restorePrimitiveSnapshot') {
+            restoreCalls += 1;
+            if (restoreWorks) {
+              const snapshot = input.snapshot as TestSnapshot;
+              snapshots.set(snapshot.primitiveId, structuredClone(snapshot));
+            }
+            return { success: true } as TResult;
+          }
+          throw new Error(`unexpected bridge call ${method}`);
+        },
+      };
+      const options = baseOptions({ bridge });
+      await expect(applyLayoutAutofix(preview(), options)).rejects.toMatchObject({
+        name: 'LayoutAutofixConnectivityError',
+        message: expect.stringMatching(/NATIVE_MODIFY_RESULT_UNVERIFIED/),
+        result: {
+          applied: false,
+          rollbackVerified: recovered,
+          transaction: { state: recovered ? 'rolled-back' : 'failed' },
+        },
+      });
+      expect(modifyCalls).toBe(1);
+      expect(restoreCalls).toBe(restores);
+      expect(snapshots.get('prim-1')?.property).toEqual(
+        recovered ? original.property : { x: 10, y: 10 },
+      );
+    },
+  );
+
   it('compensates and rolls back when a bridge write fails mid-batch', async () => {
     const snapshots = new Map([
       ['prim-1', { primitiveId: 'prim-1', primitiveKind: 'component', property: { x: 0, y: 0 } }],
