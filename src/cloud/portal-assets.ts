@@ -635,7 +635,7 @@ export const CLOUD_JS = String.raw`
       if (isExpired) info.appendChild(el('p','',
         'Open EasyEDA to reconnect. A remembered device can reconnect automatically while its trust remains valid. Select the document again after reconnecting; otherwise pair with a new code.'));
       card.appendChild(info);
-      if (s.connected && (s.activeProject?.projectId || s.activeProject?.projectName)) {
+      if (s.connected && s.activeProject?.projectId && s.activeProject?.documentId) {
         const isSelected = selected?.sessionId === s.sessionId &&
           selected.projectId === s.activeProject.projectId &&
           selected.documentId === s.activeProject.documentId;
@@ -650,11 +650,17 @@ export const CLOUD_JS = String.raw`
             await request('/cloud/api/selection', {
               method: 'PUT',
               headers: {'Content-Type': 'application/json'},
-              body: JSON.stringify({sessionId:s.sessionId}),
+              body: JSON.stringify({sessionId:s.sessionId,projectId:s.activeProject.projectId,documentId:s.activeProject.documentId}),
             });
             await refreshExtensions();
             setText('notice', 'Document selected. MCP calls will target this extension and its currently focused document.');
-          } catch(error) { fail(error); choose.disabled = false; }
+          } catch(error) {
+            if (error?.status === 404) {
+              try { await refreshExtensions(); } catch { /* preserve the selection error */ }
+            }
+            fail(error);
+            choose.disabled = false;
+          }
         });
         card.appendChild(choose);
       }

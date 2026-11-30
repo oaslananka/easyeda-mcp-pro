@@ -444,7 +444,14 @@ describe('Hosted Cloud pairing-code user experience', () => {
     await button().click();
     expect(fetch).toHaveBeenCalledWith(
       '/cloud/api/selection',
-      expect.objectContaining({ method: 'PUT' }),
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({
+          sessionId: 'sess_test',
+          projectId: activeProjectId,
+          documentId: activeDocumentId,
+        }),
+      }),
     );
     expect(button().textContent).toBe('Selected PCB');
     expect(button().disabled).toBe(true);

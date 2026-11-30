@@ -420,12 +420,25 @@ export function mountHostedPortal(
         res.status(400).json({ code: 'INVALID_SESSION', message: 'Choose a linked extension.' });
         return;
       }
+      const { projectId, documentId } = req.body ?? {};
+      if (
+        typeof projectId !== 'string' ||
+        !projectId ||
+        typeof documentId !== 'string' ||
+        !documentId
+      ) {
+        res.status(400).json({
+          code: 'DOCUMENT_REQUIRED',
+          message: 'Refresh this Cloud page and select the intended schematic or PCB.',
+        });
+        return;
+      }
       const identity = { userId, scopes: ['easyeda.read'] as const };
-      if (!gateway.selectPairedProject(identity, sessionId)) {
+      if (!gateway.selectPairedProject(identity, sessionId, { projectId, documentId })) {
         res.status(404).json({
           code: 'PROJECT_NOT_AVAILABLE',
           message:
-            'Focus a schematic or PCB in EasyEDA, update MCP Bridge to a Cloud-capable build, then refresh and select that project.',
+            'The selected design is no longer available. Focus the intended schematic or PCB in EasyEDA, refresh Cloud, and select it again.',
         });
         return;
       }

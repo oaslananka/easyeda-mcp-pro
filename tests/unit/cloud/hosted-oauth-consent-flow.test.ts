@@ -694,7 +694,11 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
           origin,
           'content-type': 'application/json',
         },
-        body: JSON.stringify({ sessionId }),
+        body: JSON.stringify({
+          sessionId,
+          projectId: 'fixture-project',
+          documentId: 'fixture-document',
+        }),
       });
       expect(outsiderSelect.status).toBe(404);
       await expect(outsiderSelect.json()).resolves.toMatchObject({

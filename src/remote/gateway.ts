@@ -480,6 +480,17 @@ function hasNativeDocumentIdentity(
   return !required || Boolean(project?.projectId && project.documentId);
 }
 
+// Bind browser intent to the exact document displayed when the owner clicked.
+function matchesExpectedDocument(
+  project: ExtensionSession['activeProject'],
+  expected?: { projectId: string; documentId: string },
+): boolean {
+  return (
+    !expected ||
+    (project?.projectId === expected.projectId && project.documentId === expected.documentId)
+  );
+}
+
 function requestedNativeProjectId(input: unknown): unknown {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;
   return (input as { projectId?: unknown }).projectId;
@@ -1077,7 +1088,11 @@ export class RemoteGateway {
   }
 
   /** An explicit selection pins both extension session and its active project identity. */
-  selectPairedProject(identity: RemoteIdentity, sessionId: string): boolean {
+  selectPairedProject(
+    identity: RemoteIdentity,
+    sessionId: string,
+    expected?: { projectId: string; documentId: string },
+  ): boolean {
     const session = this.router.getSession(sessionId);
     const projectKey = projectIdentity(session?.activeProject);
     if (
@@ -1092,6 +1107,7 @@ export class RemoteGateway {
     ) {
       return false;
     }
+    if (!matchesExpectedDocument(session.activeProject, expected)) return false;
     const previousSelection = this.selectedProjects.get(identity.userId);
     // Explicitly selecting even the same project starts a fresh native consent epoch.
     if (previousSelection) this.revokeProjectSessionGrants(previousSelection.sessionId);

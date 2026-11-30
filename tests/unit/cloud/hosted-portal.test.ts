@@ -1848,7 +1848,11 @@ describe('Hosted Cloud browser portal', () => {
         fetch(`${base}/cloud/api/selection`, {
           method: 'PUT',
           headers: { cookie, origin: site, 'content-type': 'application/json' },
-          body: JSON.stringify({ sessionId: unpaired.sessionId }),
+          body: JSON.stringify({
+            sessionId: unpaired.sessionId,
+            projectId: 'board-a',
+            documentId: 'pcb-a',
+          }),
         });
       expect((await putSelection('session=owner-a', 'https://attacker.example')).status).toBe(403);
       expect((await putSelection('session=owner-b')).status).toBe(404);
@@ -1982,11 +1986,27 @@ describe('Hosted Cloud browser portal', () => {
       ).resolves.toMatchObject({ ok: false, status: 409, code: 'PROJECT_INACTIVE' });
       expect(sent).toHaveLength(0);
 
-      const response = await fetch(`${base}/cloud/api/selection`, {
-        method: 'PUT',
-        headers: { cookie: 'session=owner-a', origin: base, 'content-type': 'application/json' },
-        body: JSON.stringify({ sessionId: extension.sessionId }),
+      const select = (documentId: string) =>
+        fetch(`${base}/cloud/api/selection`, {
+          method: 'PUT',
+          headers: { cookie: 'session=owner-a', origin: base, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: extension.sessionId,
+            projectId: 'pcb-one',
+            documentId,
+          }),
+        });
+      // The user saw the first board, but the editor switched before the click reached Cloud.
+      gateway.router.updateActiveProject(extension.sessionId, {
+        projectId: 'pcb-one',
+        documentId: 'pcb-doc-two',
+        documentType: 'pcb',
       });
+      const stale = await select('pcb-doc-one');
+      expect(stale.status).toBe(404);
+      expect(gateway.getSelectedProject(identity)).toBeUndefined();
+      expect(sent).toHaveLength(0);
+      const response = await select('pcb-doc-two');
       expect(response.status).toBe(200);
       await expect(
         gateway.routeToolRequest({
@@ -2031,10 +2051,21 @@ describe('Hosted Cloud browser portal', () => {
         body: JSON.stringify({ sessionId: 'not-a-session' }),
       });
       expect(invalidSelection.status).toBe(400);
-      const unpairedSelection = await fetch(`${base}/cloud/api/selection`, {
+      const missingDocument = await fetch(`${base}/cloud/api/selection`, {
         method: 'PUT',
         headers: { cookie: 'session=owner-a', origin: base, 'content-type': 'application/json' },
         body: JSON.stringify({ sessionId: 'sess_unknown' }),
+      });
+      expect(missingDocument.status).toBe(400);
+      await expect(missingDocument.json()).resolves.toMatchObject({ code: 'DOCUMENT_REQUIRED' });
+      const unpairedSelection = await fetch(`${base}/cloud/api/selection`, {
+        method: 'PUT',
+        headers: { cookie: 'session=owner-a', origin: base, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: 'sess_unknown',
+          projectId: 'project',
+          documentId: 'sheet',
+        }),
       });
       expect(unpairedSelection.status).toBe(404);
 
