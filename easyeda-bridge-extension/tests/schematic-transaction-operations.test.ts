@@ -2475,6 +2475,33 @@ describe('schematic transaction operations', () => {
     expect(modify).not.toHaveBeenCalled();
   });
 
+  it.each([undefined, null])(
+    'refuses an ambiguous native component modify result (%s) without retrying',
+    async (nativeResult) => {
+      const current = {
+        getState_PrimitiveId: () => 'cmp-undefined',
+        getState_ComponentType: () => 'component',
+        getState_X: () => 300,
+        getState_Y: () => 400,
+        getState_OtherProperty: () => ({ Value: '1k' }),
+      };
+      const modify = vi.fn().mockResolvedValue(nativeResult);
+      const { operations, callFirst } = createSubject({
+        SCH_PrimitiveComponent: { get: vi.fn().mockResolvedValue(current), modify },
+        SCH_PrimitiveWire: { getAll: vi.fn().mockResolvedValue([]) },
+      });
+      callFirst.mockResolvedValue([{ getState_X: () => 280, getState_Y: () => 400 }]);
+
+      await expect(
+        operations.modifyPrimitive('cmp-undefined', { x: 50, y: 780 }),
+      ).rejects.toMatchObject({
+        code: 'NATIVE_MODIFY_RESULT_UNVERIFIED',
+      });
+      expect(modify).toHaveBeenCalledTimes(1);
+      expect(modify).toHaveBeenCalledWith('cmp-undefined', { x: 50, y: 780 });
+    },
+  );
+
   it('preserves exact native attributes during a position-only move and its rollback', async () => {
     let x = 300;
     let y = 400;

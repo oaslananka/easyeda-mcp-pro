@@ -1587,6 +1587,18 @@ export function createSchematicTransactionOperations(
     return { oldX, oldY, merged };
   }
 
+  function requireNativeComponentModifyResult(result: unknown): void {
+    if (result == null) {
+      // The beta API permits an undefined result. A write may already have
+      // occurred, so report ambiguity without silently succeeding or retrying.
+      throw newBridgeError(
+        'NATIVE_MODIFY_RESULT_UNVERIFIED',
+        'Native component modification returned no result; the document state is uncertain.',
+        'Inspect the component in EasyEDA and read its saved state before any retry.',
+      );
+    }
+  }
+
   async function tryModifyComponent(
     primitiveId: string,
     property: Record<string, unknown>,
@@ -1642,6 +1654,7 @@ export function createSchematicTransactionOperations(
       primitiveId,
       isPositionOnlyModification(property) ? property : merged,
     );
+    requireNativeComponentModifyResult(result);
     return handled({ result, followedWireIds: [], wireFollowFailures: [] });
   }
 
