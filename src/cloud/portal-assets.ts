@@ -339,6 +339,9 @@ export const CLOUD_JS = String.raw`
     providers.forEach((button) => {
       button.addEventListener('click', async () => {
         if (signingIn) return;
+        // Disabling the focused provider button drops keyboard focus to the page.
+        // Restore it after an error only if the owner has not focused another control.
+        const restoreFocusOnError = document.activeElement === button;
         setSignInPending(true);
         setText('notice', 'Opening ' + button.dataset.provider + ' sign-in…');
         try {
@@ -350,6 +353,9 @@ export const CLOUD_JS = String.raw`
         } catch (error) {
           fail(error);
           setSignInPending(false);
+          if (restoreFocusOnError && document.activeElement === document.body) {
+            button.focus({ preventScroll: true });
+          }
         }
       });
     });

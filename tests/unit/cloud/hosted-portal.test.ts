@@ -1801,6 +1801,58 @@ describe('Hosted Cloud provider sign-in', () => {
     expect(calls).toEqual(['github', 'google']);
     expect(redirects).toEqual(['https://provider.example/sign-in']);
   });
+
+  it('restores keyboard focus after a failed sign-in without stealing later focus', async () => {
+    const notices = { textContent: '', classList: { add() {}, remove() {} } };
+    const body = {};
+    const anotherControl = {};
+    let activeElement: unknown;
+    let focusCalls = 0;
+    let keepAnotherFocus = false;
+    const handlers = new Map<string, () => Promise<void>>();
+    const buttons = ['github', 'google'].map((provider) => ({
+      dataset: { provider },
+      disabled: false,
+      focus() {
+        activeElement = buttons.find((candidate) => candidate.dataset.provider === provider);
+        focusCalls++;
+      },
+      addEventListener(_event: string, listener: () => Promise<void>) {
+        handlers.set(provider, listener);
+      },
+    }));
+    activeElement = buttons[0];
+    runInNewContext(CLOUD_JS, {
+      document: {
+        body,
+        get activeElement() {
+          return activeElement;
+        },
+        getElementById: (id: string) =>
+          id === 'cloud-root' ? { dataset: { page: 'sign-in' } } : notices,
+        querySelectorAll: () => buttons,
+      },
+      window: { location: { search: '', assign() {} }, addEventListener() {} },
+      fetch: async () => {
+        // Browsers remove focus when the focused button becomes disabled.
+        activeElement = keepAnotherFocus ? anotherControl : body;
+        return { ok: false, status: 503, json: async () => ({ message: 'Try again' }) };
+      },
+    });
+
+    await handlers.get('github')!();
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
+    expect(activeElement).toBe(buttons[0]);
+    expect(focusCalls).toBe(1);
+    expect(notices.textContent).toBe('Try again');
+
+    // An owner who intentionally moves focus while waiting must retain it.
+    keepAnotherFocus = true;
+    activeElement = buttons[0];
+    await handlers.get('github')!();
+    expect(activeElement).toBe(anotherControl);
+    expect(focusCalls).toBe(1);
+  });
 });
 
 describe('Hosted Cloud browser portal', () => {
