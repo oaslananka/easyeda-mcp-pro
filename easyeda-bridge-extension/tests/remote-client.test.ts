@@ -365,6 +365,73 @@ describe('RemoteRelayClient resilience', () => {
     },
   );
 
+  it('keeps a paired socket until every overlapping native request has settled', async () => {
+    vi.setSystemTime(new Date('2026-11-19T09:00:00Z'));
+    let finishFirst!: (value: unknown) => void;
+    let failSecond!: (error: Error) => void;
+    const execute = vi
+      .fn<ExecuteToolRequest>()
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            finishFirst = resolve;
+          }),
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((_, reject) => {
+            failSecond = reject;
+          }),
+      );
+    const { client, log } = makeClient(undefined, execute);
+    client.connect({ mode: 'hosted', pairingCode: 'EDA-ABCDEF12' });
+    const socket = FakeWebSocket.instances[0];
+    socket.open();
+    socket.receive(
+      relayMessage('session_registered', {
+        paired: true,
+        sessionId: 'sess_concurrent',
+        expiresAt: new Date(Date.now() + 120_000).toISOString(),
+        resumeCredential: 'ers_' + 'b'.repeat(64),
+      }),
+    );
+    for (const delay of [15_000, 15_000, 15_000, 14_000]) {
+      await vi.advanceTimersByTimeAsync(delay);
+      socket.receive(relayMessage('heartbeat', { source: 'server' }));
+    }
+    for (const messageId of ['first', 'second']) {
+      socket.receive(
+        relayMessage('tool_request', {
+          messageId,
+          toolName: 'schematic.listComponents',
+          activeProjectHint: { projectName: 'Fixture', documentType: 'schematic' },
+        }),
+      );
+    }
+    await vi.advanceTimersByTimeAsync(0);
+    expect(execute).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(socket.readyState).toBe(OPEN);
+    finishFirst({ items: [] });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(socket.sent.map((payload) => JSON.parse(payload))).toContainEqual(
+      expect.objectContaining({ type: 'tool_response', requestMessageId: 'first', ok: true }),
+    );
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(socket.readyState).toBe(OPEN);
+    expect(FakeWebSocket.instances).toHaveLength(1);
+    failSecond(new Error('native read failed'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(socket.sent.map((payload) => JSON.parse(payload))).toContainEqual(
+      expect.objectContaining({ type: 'tool_response', requestMessageId: 'second', ok: false }),
+    );
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(socket.readyState).toBe(CLOSED);
+    expect(log).toHaveBeenCalledWith('Cloud relay session nearing expiry; renewing device session');
+    expect(execute).toHaveBeenCalledTimes(2);
+    client.disconnect();
+  });
+
   it('does not schedule renewal past a short remaining session lifetime', async () => {
     const { client } = makeClient();
     client.connect({ mode: 'hosted', pairingCode: 'EDA-ABCDEF12' });
