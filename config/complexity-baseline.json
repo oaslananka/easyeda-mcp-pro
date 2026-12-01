@@ -48,7 +48,7 @@
     "src/remote/gateway.ts": [21, 16],
     "src/schematic-model/geometry-net-names.ts": [19],
     "src/schematic-model/imported-symbols.ts": [34, 20],
-    "src/schematic-model/live-snapshot.ts": [22],
+    "src/schematic-model/live-snapshot.ts": [21],
     "src/schematic-model/model-builder.ts": [26, 21],
     "src/schematic-model/normalize.ts": [17],
     "src/schematic-model/primitive-bounds.ts": [19],

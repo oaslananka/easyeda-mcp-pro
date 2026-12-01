@@ -273,7 +273,7 @@ describe('gatherLiveSchematicSnapshot', () => {
     expect(snapshot.wires).toHaveLength(51);
   });
 
-  it('skips components with no primitiveId and does not fetch their pins', async () => {
+  it('refuses components with no primitiveId instead of omitting evidence', async () => {
     bridgeCall.mockImplementation(async (method: string) => {
       if (method === 'schematic.listComponents') {
         return { total: 1, items: [{ reference: 'GHOST', x: 0, y: 0 }] };
@@ -284,8 +284,23 @@ describe('gatherLiveSchematicSnapshot', () => {
       return undefined;
     });
 
-    const snapshot = await gatherLiveSchematicSnapshot(makeCtx(bridgeCall), 'proj-1');
-    expect(snapshot.components).toHaveLength(0);
+    await expect(gatherLiveSchematicSnapshot(makeCtx(bridgeCall), 'proj-1')).rejects.toThrow(
+      /missing.*component identity/i,
+    );
+  });
+
+  it('refuses a wire with no native identity instead of omitting evidence', async () => {
+    bridgeCall.mockImplementation(async (method: string) => {
+      if (method === 'schematic.listComponents') return { total: 0, items: [] };
+      if (method === 'schematic.listNets') return [];
+      if (method === 'system.inspectWires') {
+        return { total: 1, samples: [{ line: [0, 0, 5, 5], net: 'SIG' }] };
+      }
+      throw new Error(`Unexpected method ${method}`);
+    });
+    await expect(gatherLiveSchematicSnapshot(makeCtx(bridgeCall), 'proj-1')).rejects.toThrow(
+      /missing.*wire identity/i,
+    );
   });
 
   it('drops a trailing unpaired coordinate from an odd-length wire line', async () => {

@@ -112,8 +112,15 @@ or preview remains available. Both `easyeda_schematic_connectivity_fingerprint` 
 `easyeda:read`); existing schematic write clients retain access.
 `easyeda_schematic_layout_autofix_apply` still requires write scope and confirmation.
 This is geometric evidence, not proof of an electrical short.
-Read a fresh baseline after upgrading the server because canonical pin identities or ambiguous
-endpoint evidence may change.
+Connectivity identities are independent of native inventory ordering. Existing component and
+pin identities survive an unrelated inventory insertion, and exact wire net names take
+precedence over normalized aliases. Missing native component/wire IDs, duplicate native
+identities, and ambiguous fallback pin or net identities fail closed rather than silently
+dropping or renumbering evidence. A pin without a native ID must have a unique logical
+identity within its component/unit. Read a fresh baseline after upgrading the server:
+the canonical identity algorithm changed, so hashes from previous releases are not
+comparable to new hashes. The separate `modelHash` still describes the full ordered model;
+use the connectivity `hash` for electrical evidence.
 An equal fingerprint compares captured evidence only: an omitted native NoConnect field does
 not prove absence, and neither equal netlists nor these fingerprints alone establish a complete
 cross-page electrical graph or editor-wide writer ownership. Keep existing mutation guards.
