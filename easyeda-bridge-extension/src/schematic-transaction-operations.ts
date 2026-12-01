@@ -452,6 +452,31 @@ export function createSchematicTransactionOperations(
     return null;
   }
 
+  /**
+   * EasyEDA 4.1.105 materializes absent vendor strings as empty strings on a
+   * position-only component modify. Both encode no vendor metadata. Canonicalize
+   * only the four documented optional getters on the witnessed runtime, and
+   * only after a successful getter read. Never infer a value from a missing or
+   * throwing getter, trim text, or normalize nonempty/custom properties.
+   */
+  function readComponentVendorMetadata(
+    current: unknown,
+    key: 'Manufacturer' | 'ManufacturerId' | 'Supplier' | 'SupplierId',
+    normalizeBlank: boolean,
+  ): unknown {
+    const value = safeGetState(current, key);
+    if (value !== undefined || !normalizeBlank || !isRecord(current)) return value;
+    const getter = current[`getState_${key}`];
+    if (typeof getter !== 'function') return value;
+    try {
+      const observed = getter.call(current);
+      return observed === undefined ? '' : observed;
+    } catch (error) {
+      logRecoverableError(`Failed to verify optional component metadata ${key}`, error);
+      return value;
+    }
+  }
+
   function componentSnapshotProperty(
     current: unknown,
     componentType: string,
@@ -484,6 +509,9 @@ export function createSchematicTransactionOperations(
         direction: componentType === 'netport' ? safeGetState(current, 'Direction') : undefined,
       });
     }
+    const normalizeBlank =
+      (componentType === 'part' || componentType === 'component') &&
+      dependencies.getEasyedaVersion?.() === '4.1.105';
     return compactDefinedRecord({
       x: safeGetState(current, 'X'),
       y: safeGetState(current, 'Y'),
@@ -494,10 +522,10 @@ export function createSchematicTransactionOperations(
       designator: safeGetState(current, 'Designator'),
       name: safeGetState(current, 'Name'),
       uniqueId: safeGetState(current, 'UniqueId'),
-      manufacturer: safeGetState(current, 'Manufacturer'),
-      manufacturerId: safeGetState(current, 'ManufacturerId'),
-      supplier: safeGetState(current, 'Supplier'),
-      supplierId: safeGetState(current, 'SupplierId'),
+      manufacturer: readComponentVendorMetadata(current, 'Manufacturer', normalizeBlank),
+      manufacturerId: readComponentVendorMetadata(current, 'ManufacturerId', normalizeBlank),
+      supplier: readComponentVendorMetadata(current, 'Supplier', normalizeBlank),
+      supplierId: readComponentVendorMetadata(current, 'SupplierId', normalizeBlank),
       otherProperty:
         (safeGetState(current, 'OtherProperty') as Record<string, unknown> | undefined) || {},
     });
