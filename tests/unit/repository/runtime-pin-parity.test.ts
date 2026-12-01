@@ -20,10 +20,10 @@ async function writeJson(path: string, value: unknown) {
 async function createCanonicalFixture() {
   const root = await mkdtemp(join(tmpdir(), 'runtime-pin-parity-'));
   temporaryRoots.push(root);
-  const nodeVersion = '24.22.3';
+  const nodeVersion = '24.23.0';
   const pnpmVersion = '11.29.0';
   const nodeImage =
-    'node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5';
+    'node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c';
 
   await writeJson(join(root, 'config/runtime-policy.json'), {
     schemaVersion: 2,
@@ -122,7 +122,7 @@ describe('runtime pin parity', () => {
 
     expect(result.status, result.stderr).toBe(0);
     expect(result.stdout).toContain(
-      'Runtime pin parity check passed: Node.js 24.22.3; pnpm 11.29.0.',
+      'Runtime pin parity check passed: Node.js 24.23.0; pnpm 11.29.0.',
     );
   });
 
@@ -175,14 +175,14 @@ describe('runtime pin parity', () => {
     ['tagless digest', 'node@sha256:'],
     ['latest tag', 'node:latest@sha256:'],
     ['wrong patch', 'node:24.18.1-alpine@sha256:'],
-    ['non-Alpine tag', 'node:24.22.3@sha256:'],
+    ['non-Alpine tag', 'node:24.23.0@sha256:'],
   ])('rejects a %s even when Dockerfile and policy agree', async (_label, replacement) => {
     const root = await createCanonicalFixture();
     const policyPath = join(root, 'config/runtime-policy.json');
     const dockerPath = join(root, 'Dockerfile');
     for (const path of [policyPath, dockerPath]) {
       const text = await readFile(path, 'utf8');
-      await writeFile(path, text.replaceAll('node:24.22.3-alpine@sha256:', replacement), 'utf8');
+      await writeFile(path, text.replaceAll('node:24.23.0-alpine@sha256:', replacement), 'utf8');
     }
     const result = runChecker(root);
     expect(result.status).toBe(1);
@@ -193,7 +193,7 @@ describe('runtime pin parity', () => {
     const root = await createCanonicalFixture();
     const policyPath = join(root, 'config/runtime-policy.json');
     const policy = JSON.parse(await readFile(policyPath, 'utf8'));
-    policy.docker.nodeAlpineImage = 'node:24.22.3-alpine';
+    policy.docker.nodeAlpineImage = 'node:24.23.0-alpine';
     await writeJson(policyPath, policy);
     const result = runChecker(root);
     expect(result.status).toBe(1);
@@ -221,7 +221,7 @@ describe('runtime pin parity', () => {
     const dockerfile = await readFile(dockerPath, 'utf8');
     await writeFile(
       dockerPath,
-      dockerfile.replace('node:24.22.3-alpine', 'node:24.18.1-alpine'),
+      dockerfile.replace('node:24.23.0-alpine', 'node:24.18.1-alpine'),
       'utf8',
     );
     await writeFile(join(root, 'README.md'), 'runtime documentation without exact pins\n', 'utf8');
