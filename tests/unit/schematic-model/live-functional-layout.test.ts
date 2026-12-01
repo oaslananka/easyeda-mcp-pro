@@ -38,6 +38,42 @@ describe('live sheet geometry evidence', () => {
     expect(result.titleBlockBounds!.x).toBeLessThanOrEqual(450);
   });
 
+  it('accepts the numerically encoded A4 frame observed in EasyEDA Pro V4.1.105', () => {
+    const raw = {
+      currentPage: {
+        ...NATIVE_A4.currentPage,
+        titleBlockData: {
+          ...NATIVE_A4.currentPage.titleBlockData,
+          Width: { value: 1170 },
+          Height: { value: 825 },
+          'Blade Width': { value: 10 },
+        },
+      },
+    };
+    expect(buildEngineSheetGeometry(raw).bounds).toEqual({ x: 0, y: 0, width: 1170, height: 825 });
+  });
+
+  it.each([
+    ['Width', 1171],
+    ['Height', 824],
+    ['Blade Width', 11],
+    ['Width', '1170.0'],
+    ['Width', Number.NaN],
+    ['Border', 1],
+    ['Title Block Position', 3],
+  ])('still rejects unverified native A4 field %s=%s', (field, value) => {
+    const raw = {
+      currentPage: {
+        ...NATIVE_A4.currentPage,
+        titleBlockData: {
+          ...NATIVE_A4.currentPage.titleBlockData,
+          [field]: { value },
+        },
+      },
+    };
+    expect(() => buildEngineSheetGeometry(raw)).toThrow(/sheet geometry/i);
+  });
+
   it.each([
     undefined,
     {},

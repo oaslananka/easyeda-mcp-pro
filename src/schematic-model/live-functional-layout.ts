@@ -54,10 +54,21 @@ export function buildEngineSheetGeometry(rawSheetInfo: unknown): SchematicSheetG
     'Title Block Position': '3',
     'Title Block': '1',
   };
-  if (
-    page.showTitleBlock !== true ||
-    !Object.entries(expected).every(([key, value]) => record(data[key]).value === value)
-  ) {
+  // EasyEDA Pro 4.1.105 can expose these three measured A4 dimensions as
+  // numbers instead of the strings returned by 3.2.209. Accept only the exact
+  // numeric equivalents; keep all other native frame metadata strict.
+  const numericDimensions = new Set(['Width', 'Height', 'Blade Width']);
+  const matchesVerifiedField = ([key, expectedValue]: [string, string]): boolean => {
+    const actual = record(data[key]).value;
+    return (
+      actual === expectedValue ||
+      (numericDimensions.has(key) &&
+        typeof actual === 'number' &&
+        Number.isFinite(actual) &&
+        actual === Number(expectedValue))
+    );
+  };
+  if (page.showTitleBlock !== true || !Object.entries(expected).every(matchesVerifiedField)) {
     throw new Error(
       'Native sheet geometry is unverified. Placement and autofix require a verified sheet frame; no moves were planned.',
     );
