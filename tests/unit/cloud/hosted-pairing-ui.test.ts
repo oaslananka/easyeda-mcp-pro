@@ -52,6 +52,112 @@ const requestId = '8be5d73b-c182-40f1-8ad5-9e8cc6f1b5c5';
 const statusUrl = '/cloud/api/extensions?pairingRequestId=' + requestId;
 
 describe('Hosted Cloud pairing-code user experience', () => {
+  it('moves keyboard focus to copy after generating a code, but restores it on failure without stealing', async () => {
+    const elements = new Map<string, TestElement>();
+    const get = (id: string): TestElement => {
+      let element = elements.get(id);
+      if (!element) {
+        element = new TestElement();
+        elements.set(id, element);
+      }
+      return element;
+    };
+    get('cloud-root').dataset.page = 'account';
+
+    const body = {};
+    const externalControl = {};
+    let focused: unknown;
+    let disabled = false;
+    const generate = get('generate-pairing');
+    const copy = get('copy-pairing');
+    const generateFocus = vi.fn(() => {
+      focused = generate;
+    });
+    const copyFocus = vi.fn(() => {
+      focused = copy;
+    });
+    Object.assign(generate, { focus: generateFocus });
+    Object.assign(copy, { focus: copyFocus });
+    Object.defineProperty(generate, 'disabled', {
+      get: () => disabled,
+      set: (value: boolean) => {
+        disabled = value;
+        // Native browsers drop focus when a focused button becomes disabled.
+        if (value && focused === generate) focused = body;
+      },
+    });
+
+    let nextResponse: 'error' | 'success' | 'moved-focus' = 'error';
+    const fetch = vi.fn(async (url: string) => {
+      if (url === '/cloud/api/pairing-code') {
+        if (nextResponse === 'moved-focus') focused = externalControl;
+        if (nextResponse === 'error') {
+          return { ok: false, status: 503, json: async () => ({ message: 'Try again' }) };
+        }
+        return {
+          ok: true,
+          json: async () => ({ code: 'EDA-A1B2C3D4', requestId, expiresInSeconds: 600 }),
+        };
+      }
+      const result =
+        url === '/cloud/api/me'
+          ? { user: { name: 'Fixture owner' } }
+          : url === '/cloud/api/extensions'
+            ? { sessions: [], selection: null }
+            : url === '/cloud/api/clients'
+              ? { clients: [] }
+              : null;
+      if (!result) throw new Error('Unexpected request: ' + url);
+      return { ok: true, json: async () => result };
+    });
+
+    runInNewContext(CLOUD_JS, {
+      document: {
+        body,
+        get activeElement() {
+          return focused;
+        },
+        getElementById: (id: string) => get(id),
+        createElement: () => new TestElement(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+      window: {
+        location: { search: '', assign: vi.fn() },
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      },
+      fetch,
+      Date,
+      setInterval: () => 1,
+      clearInterval: vi.fn(),
+    });
+
+    await vi.waitFor(() => expect(generate.listeners.has('click')).toBe(true));
+
+    focused = generate;
+    await generate.click();
+    expect(get('notice').textContent).toBe('Try again');
+    expect(focused).toBe(generate);
+    expect(generateFocus).toHaveBeenCalledTimes(1);
+
+    nextResponse = 'success';
+    focused = generate;
+    await generate.click();
+    expect(get('pairing-code').textContent).toBe('EDA-A1B2C3D4');
+    expect(copy.disabled).toBe(false);
+    expect(copy.hidden).toBe(false);
+    expect(focused).toBe(copy);
+    expect(copyFocus).toHaveBeenCalledTimes(1);
+
+    nextResponse = 'moved-focus';
+    focused = generate;
+    await generate.click();
+    expect(focused).toBe(externalControl);
+    expect(copyFocus).toHaveBeenCalledTimes(1);
+    expect(generateFocus).toHaveBeenCalledTimes(1);
+  });
+
   it('copies only a live code and removes it from the page when its lifetime ends', async () => {
     const elements = new Map<string, TestElement>();
     const get = (id: string): TestElement => {

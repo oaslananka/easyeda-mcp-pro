@@ -1025,6 +1025,8 @@ export const CLOUD_JS = String.raw`
           }
         });
         pair.addEventListener('click',async () => {
+          const restoreFocusOnCompletion = document.activeElement === pair;
+          let codeGenerated = false;
           pair.disabled=true;
           try {
             const data=await post('/cloud/api/pairing-code',{});
@@ -1042,11 +1044,20 @@ export const CLOUD_JS = String.raw`
             setText('pairing-code', currentCode);
             copy.disabled = false;
             copy.hidden = false;
+            codeGenerated = true;
             updateExpiry();
             expiryTimer = setInterval(updateExpiry, 1000);
             setText('notice','Pairing code created. Use it before it expires.');
           } catch(error) { fail(error); }
-          finally { pair.disabled=false; }
+          finally {
+            pair.disabled=false;
+            // A disabled focused button loses focus in browsers. On success
+            // offer the next keyboard action; on failure allow an immediate retry.
+            // Do not steal focus if the owner chose another control meanwhile.
+            if (restoreFocusOnCompletion && document.activeElement === document.body) {
+              (codeGenerated ? copy : pair).focus({ preventScroll: true });
+            }
+          }
         });
         get('refresh-clients').addEventListener('click', async () => {
           const button = get('refresh-clients');
