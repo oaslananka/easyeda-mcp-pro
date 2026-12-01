@@ -444,17 +444,16 @@ async function verifyWorkflowPlacement(
       details: { x: collision.x, y: collision.y, pins: collision.pins },
     }));
     return { issues, inspectionFailed: false };
-  } catch (error) {
+  } catch {
     // Native inspection did not complete. Do not initiate more writes (including
     // cleanup) against a document whose current state has not been verified.
+    // Native error text is untrusted; keep the recovery message server-authored.
     return {
       issues: [
         {
           code: 'WORKFLOW_COLLISION_SCAN_UNVERIFIED',
           severity: 'error',
-          message:
-            'Placement verification failed: ' +
-            (error instanceof Error ? error.message : String(error)),
+          message: 'Placement verification failed. Native collision inspection did not complete.',
           remediationHint:
             'Inspect the focused schematic and the reported placement results before retrying or removing primitives. No rollback was verified.',
         },

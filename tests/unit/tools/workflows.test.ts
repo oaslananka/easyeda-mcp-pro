@@ -1206,10 +1206,11 @@ describe('Workflow Tools', () => {
 
   describe('collision reconcile', () => {
     it('reports partial placement when post-placement collision inspection fails without further writes', async () => {
+      const nativeDiagnostic = 'native inspection unavailable: UNTRUSTED_NATIVE_DIAGNOSTIC';
       let placed = false;
       bridgeCall.mockImplementation(async (method: string) => {
         if (method === 'schematic.listComponents') {
-          if (placed) throw new Error('native inspection unavailable');
+          if (placed) throw new Error(nativeDiagnostic);
           return { total: 0, items: [] };
         }
         if (method === 'schematic.placeComponent') {
@@ -1236,11 +1237,14 @@ describe('Workflow Tools', () => {
           expect.objectContaining({
             code: 'WORKFLOW_COLLISION_SCAN_UNVERIFIED',
             severity: 'error',
+            message: 'Placement verification failed. Native collision inspection did not complete.',
           }),
         ]),
-        error: expect.stringContaining('native inspection unavailable'),
+        error: 'Placement verification failed. Native collision inspection did not complete.',
         summary: expect.stringContaining('No automatic rollback was attempted'),
       });
+      expect(JSON.stringify(result)).not.toContain(nativeDiagnostic);
+      expect(JSON.stringify(result)).not.toContain('UNTRUSTED_NATIVE_DIAGNOSTIC');
       expect(bridgeCall.mock.calls.map(([method]) => method)).not.toContain(
         'schematic.deletePrimitive',
       );
