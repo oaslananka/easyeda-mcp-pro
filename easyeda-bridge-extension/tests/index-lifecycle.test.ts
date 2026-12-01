@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { METHOD_LIST } from '../src/method-list.mjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BRIDGE_PORT,
@@ -402,6 +404,44 @@ describe('extension loader lifecycle source', () => {
       );
     },
   );
+
+  it('preserves the packaged registry during a dev-only revert without Web Crypto', async () => {
+    const hash = createHash('sha256')
+      .update([...METHOD_LIST].sort().join(','))
+      .digest('hex')
+      .slice(0, 16);
+    vi.stubGlobal('__MCP_BAKED_METHOD_LIST_HASH__', hash);
+    vi.stubGlobal('__MCP_DEV_HOTSWAP__', true);
+    vi.stubGlobal('crypto', undefined);
+    HarnessSocket.localBehavior = 'success';
+    HarnessSocket.localHello = { ...HarnessSocket.localHello, hotSwapEnabled: true };
+    const { extension } = await loadExtension({ withWebSocket: true });
+    await extension.connect();
+    const socket = HarnessSocket.instances[0];
+    expect(socket.sent).toContainEqual(
+      expect.objectContaining({ type: 'handshake', methodListHash: hash }),
+    );
+    socket.receive({ type: 'request', id: 'revert', method: 'system.hotSwap.revert', params: {} });
+    await flushMicrotasks();
+    expect(socket.sent).toContainEqual(
+      expect.objectContaining({
+        type: 'response',
+        id: 'revert',
+        ok: true,
+        result: expect.objectContaining({ reverted: false }),
+      }),
+    );
+    socket.receive({ type: 'request', id: 'status', method: 'system.loaderStatus', params: {} });
+    await flushMicrotasks();
+    expect(socket.sent).toContainEqual(
+      expect.objectContaining({
+        type: 'response',
+        id: 'status',
+        ok: true,
+        result: expect.objectContaining({ activeDispatcher: 'baked', methodListHash: hash }),
+      }),
+    );
+  });
 
   it('stops automatic scanning when another editor owns the local bridge, then allows explicit Connect', async () => {
     HarnessSocket.localBehavior = 'pending';

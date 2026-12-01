@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { webcrypto } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
+import { EasyedaApiMethodSchema } from '../../src/bridge/types.js';
 import vm from 'node:vm';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -293,80 +294,90 @@ describe('build.mjs hot-swap define', () => {
     (context as any).edaEsbuildExportName.disconnect();
   });
 
-  it('uses globalThis.WebSocket when the bare identifier is shadowed', async () => {
-    const outDir = mkdtempSync(join(tmpdir(), 'ext-build-shadowed-websocket-'));
-    outDirs.push(outDir);
-    const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: '' });
+  it.each(['missing', 'pending'] as const)(
+    'advertises the baked registry on the first handshake with %s Web Crypto and a shadowed WebSocket',
+    async (mode) => {
+      const outDir = mkdtempSync(join(tmpdir(), 'ext-build-shadowed-websocket-'));
+      outDirs.push(outDir);
+      const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: '' });
 
-    const toastMessages: string[] = [];
-    const handshakePayloads: Array<Record<string, unknown>> = [];
-    let constructorCalls = 0;
+      const toastMessages: string[] = [];
+      const handshakePayloads: Array<Record<string, unknown>> = [];
+      let constructorCalls = 0;
 
-    class FakeBrowserWebSocket {
-      onopen: (() => void) | null = null;
-      onmessage: ((event: { data: string }) => void) | null = null;
-      onclose: (() => void) | null = null;
-      onerror: ((error: unknown) => void) | null = null;
+      class FakeBrowserWebSocket {
+        onopen: (() => void) | null = null;
+        onmessage: ((event: { data: string }) => void) | null = null;
+        onclose: (() => void) | null = null;
+        onerror: ((error: unknown) => void) | null = null;
 
-      constructor(_url: string) {
-        constructorCalls += 1;
-        queueMicrotask(() => this.onopen?.());
-      }
+        constructor(_url: string) {
+          constructorCalls += 1;
+          queueMicrotask(() => this.onopen?.());
+        }
 
-      send(payload: string): void {
-        const parsed = JSON.parse(payload) as Record<string, unknown>;
-        handshakePayloads.push(parsed);
-        if (parsed.type === 'handshake') {
-          queueMicrotask(() => {
-            this.onmessage?.({
-              data: JSON.stringify({
-                type: 'hello',
-                contractVersion: 1,
-                supportedProtocolVersions: ['1.0.0'],
-              }),
+        send(payload: string): void {
+          const parsed = JSON.parse(payload) as Record<string, unknown>;
+          handshakePayloads.push(parsed);
+          if (parsed.type === 'handshake') {
+            queueMicrotask(() => {
+              this.onmessage?.({
+                data: JSON.stringify({
+                  type: 'hello',
+                  contractVersion: 1,
+                  supportedProtocolVersions: ['1.0.0'],
+                }),
+              });
             });
-          });
+          }
+        }
+
+        close(): void {
+          this.onclose?.();
         }
       }
 
-      close(): void {
-        this.onclose?.();
-      }
-    }
+      const context = vm.createContext({
+        console,
+        crypto:
+          mode === 'missing' ? undefined : { subtle: { digest: () => new Promise(() => {}) } },
+        TextEncoder,
+        TextDecoder,
+        URL,
+        Promise,
+        setTimeout,
+        clearTimeout,
+        setInterval: () => ({ ignored: true }),
+        clearInterval: () => undefined,
+        localStorage: {
+          getItem: () => 'false',
+          setItem: () => undefined,
+        },
+        SYS_Message: {
+          showToastMessage: (message: string) => toastMessages.push(message),
+        },
+        WebSocket: FakeBrowserWebSocket,
+      });
 
-    const context = vm.createContext({
-      console,
-      crypto: webcrypto,
-      TextEncoder,
-      TextDecoder,
-      URL,
-      Promise,
-      setTimeout,
-      clearTimeout,
-      setInterval: () => ({ ignored: true }),
-      clearInterval: () => undefined,
-      localStorage: {
-        getItem: () => 'false',
-        setItem: () => undefined,
-      },
-      SYS_Message: {
-        showToastMessage: (message: string) => toastMessages.push(message),
-      },
-      WebSocket: FakeBrowserWebSocket,
-    });
+      vm.runInContext(
+        `(function (WebSocket) {\n${bundle}\nglobalThis.__shadowedWebSocketExport = edaEsbuildExportName;\n}).call(globalThis, undefined);`,
+        context,
+      );
+      await (context as any).__shadowedWebSocketExport.connect();
 
-    vm.runInContext(
-      `(function (WebSocket) {\n${bundle}\nglobalThis.__shadowedWebSocketExport = edaEsbuildExportName;\n}).call(globalThis, undefined);`,
-      context,
-    );
-    await (context as any).__shadowedWebSocketExport.connect();
+      expect(constructorCalls).toBe(1);
+      const expectedHash = createHash('sha256')
+        .update([...EasyedaApiMethodSchema.options].sort().join(','))
+        .digest('hex')
+        .slice(0, 16);
+      expect(handshakePayloads.filter((message) => message.type === 'handshake')).toEqual([
+        expect.objectContaining({ type: 'handshake', methodListHash: expectedHash }),
+      ]);
+      expect(toastMessages).toContain('MCP Bridge connected to local server');
 
-    expect(constructorCalls).toBe(1);
-    expect(handshakePayloads).toContainEqual(expect.objectContaining({ type: 'handshake' }));
-    expect(toastMessages).toContain('MCP Bridge connected to local server');
-
-    (context as any).__shadowedWebSocketExport.disconnect();
-  });
+      (context as any).__shadowedWebSocketExport.disconnect();
+    },
+  );
 
   it('reports the silent register phase when no alternate socket API is available', async () => {
     const outDir = mkdtempSync(join(tmpdir(), 'ext-build-silent-register-offline-'));

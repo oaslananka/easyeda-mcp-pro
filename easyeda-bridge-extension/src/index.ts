@@ -49,6 +49,7 @@ declare const BRIDGE_SESSION_TOKEN: string | undefined;
 // MCP_DEV_HOTSWAP=true). In marketplace builds the whole hot-swap path is dead
 // code, so a published .eext can never eval a pushed bundle.
 declare const __MCP_DEV_HOTSWAP__: boolean | undefined;
+declare const __MCP_BAKED_METHOD_LIST_HASH__: string | undefined;
 
 // Single source for the extension version; sync-versions.mjs patches the
 // literal below (first `extensionVersion: '...'` match in this file).
@@ -368,7 +369,9 @@ let hotSwapBuffer: HotSwapBuffer | null = null;
 // Same algorithm as the server's computeMethodRegistryHash: sha256 of the
 // sorted method list joined by ',', hex, first 16 chars. Sent in the
 // handshake so a stale dispatcher fails loudly server-side.
-let activeMethodListHash = '';
+const bakedMethodListHash =
+  typeof __MCP_BAKED_METHOD_LIST_HASH__ !== 'undefined' ? __MCP_BAKED_METHOD_LIST_HASH__ : '';
+let activeMethodListHash = bakedMethodListHash;
 
 async function sha256Hex(text: string): Promise<string> {
   const subtle = typeof crypto !== 'undefined' ? crypto.subtle : undefined;
@@ -397,6 +400,10 @@ function compareCodeUnits(a: string, b: string): number {
 }
 
 async function refreshMethodListHash(): Promise<void> {
+  if (activeDispatcher === bakedDispatcher && bakedMethodListHash) {
+    activeMethodListHash = bakedMethodListHash;
+    return;
+  }
   try {
     // Locale-independent ordering: must produce byte-identical input to the
     // server's computeMethodRegistryHash (do NOT use localeCompare here).
@@ -1197,7 +1204,8 @@ function sendHandshake(mode: ConnectMode): void {
     loaderVersion: EXTENSION_INFO.extensionVersion,
   };
   // Lets the server fail loudly when this extension serves stale dispatch
-  // logic. Computed asynchronously at startup/swap; omitted if not ready yet.
+  // logic. Packaged baked dispatchers carry the build-time hash immediately;
+  // unbundled/dev-swapped dispatchers retain the runtime calculation.
   if (activeMethodListHash) {
     handshake.methodListHash = activeMethodListHash;
   }
@@ -1978,8 +1986,9 @@ function expose(): void {
 
 expose();
 log('Extension script loaded');
-// Compute the method-list hash early so the first handshake can include it.
-void refreshMethodListHash();
+// Packaged loaders already have the baked registry hash. Unbundled tests
+// retain runtime hashing; hot-swap still computes the actual active registry.
+if (!bakedMethodListHash) void refreshMethodListHash();
 
 // EasyEDA appends activate('onStartupFinished') after evaluating this bundle.
 // The exported activate function above starts the connection only after the

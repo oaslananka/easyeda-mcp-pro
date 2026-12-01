@@ -10,6 +10,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getReproducibleDate } from './reproducible-time.mjs';
+import { METHOD_LIST } from '../src/method-list.mts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
@@ -21,6 +22,10 @@ const distDir = process.env.MCP_BUILD_OUT_DIR
   : join(root, 'dist');
 
 const BUILD_ID_PLACEHOLDER = '__MCP_DISPATCHER_BUILD_ID_PLACEHOLDER__';
+const bakedMethodListHash = createHash('sha256')
+  .update([...METHOD_LIST].sort().join(','))
+  .digest('hex')
+  .slice(0, 16);
 const reproducibleDate = getReproducibleDate({ root });
 
 // Hot-swap support is compiled in only for dev builds (MCP_DEV_HOTSWAP=true).
@@ -76,6 +81,7 @@ await build({
   define: {
     ...commonOptions.define,
     __MCP_DISPATCHER_BUILD_ID__: JSON.stringify(buildId),
+    __MCP_BAKED_METHOD_LIST_HASH__: JSON.stringify(bakedMethodListHash),
   },
 });
 
