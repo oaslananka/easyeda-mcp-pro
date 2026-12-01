@@ -1,5 +1,6 @@
 import { type ToolContext } from '../tools/types.js';
 import { fetchComponentPins, type BridgeSchematicPin } from '../tools/schematic-helpers.js';
+import { requireNativePrimitiveId } from './model-identity.js';
 import type {
   Point,
   RawComponentInput,
@@ -127,11 +128,11 @@ export async function gatherLiveSchematicSnapshot(
   const noConnects: RawNoConnectInput[] = [];
   const nativePinIds = new Set<string>();
   for (const item of componentItems) {
-    if (!item.primitiveId) continue;
-    const pins = await fetchComponentPins(ctx, item.primitiveId);
+    const primitiveId = requireNativePrimitiveId(item.primitiveId, 'component');
+    const pins = await fetchComponentPins(ctx, primitiveId);
     collectNativeNoConnects(pins, item.reference, nativePinIds, noConnects);
     components.push({
-      runtimePrimitiveId: item.primitiveId,
+      runtimePrimitiveId: primitiveId,
       reference: item.reference,
       deviceName: item.deviceName,
       symbolName: item.symbolName,
@@ -179,13 +180,11 @@ export async function gatherLiveSchematicSnapshot(
     if (samples.length === 0 || wireOffset >= total) break;
   }
 
-  const wires: RawWireInput[] = wireSamples
-    .filter((wire): wire is BridgeWireSample & { primitiveId: string } => !!wire.primitiveId)
-    .map((wire) => ({
-      runtimePrimitiveId: wire.primitiveId,
-      netName: wire.net || undefined,
-      points: wirePointsFromLine(wire.line),
-    }));
+  const wires: RawWireInput[] = wireSamples.map((wire) => ({
+    runtimePrimitiveId: requireNativePrimitiveId(wire.primitiveId, 'wire'),
+    netName: wire.net || undefined,
+    points: wirePointsFromLine(wire.line),
+  }));
 
   return {
     document: { projectId },

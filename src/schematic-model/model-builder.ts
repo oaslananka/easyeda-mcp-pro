@@ -25,6 +25,7 @@ import {
   stableCanonicalId,
 } from './geometry-normalize.js';
 import { normalizePinElectricalType, pinSemanticFlags } from './pin-semantics.js';
+import { assertSnapshotIdentities } from './model-identity.js';
 
 export interface BuildSchematicModelOptions {
   netNameRules?: NetNameNormalizationRules;
@@ -56,7 +57,7 @@ function createComponents(snapshot: RawSchematicSnapshot): {
   const pins: PinModel[] = [];
   const diagnostics: ModelDiagnostic[] = [];
 
-  for (const [componentIndex, rawComponent] of (snapshot.components ?? []).entries()) {
+  for (const rawComponent of snapshot.components ?? []) {
     const classification = classifyComponent(rawComponent);
     const reference = cleanOptional(rawComponent.reference);
     const unit = cleanOptional(rawComponent.unit);
@@ -65,12 +66,11 @@ function createComponents(snapshot: RawSchematicSnapshot): {
       rawComponent.runtimePrimitiveId,
       reference,
       unit,
-      componentIndex,
     );
     const metadata = resolveComponentMetadata(rawComponent);
     const componentPins: PinModel[] = [];
 
-    for (const [pinIndex, rawPin] of (rawComponent.pins ?? []).entries()) {
+    for (const rawPin of rawComponent.pins ?? []) {
       const number = String(rawPin.number).trim();
       const position = rawPin.position ?? undefined;
       const normalizedType = normalizePinElectricalType(rawPin.electricalType);
@@ -82,7 +82,6 @@ function createComponents(snapshot: RawSchematicSnapshot): {
         canonicalComponentId,
         pinUnit,
         number,
-        pinIndex,
       );
       componentPins.push({
         runtimePrimitiveId: cleanOptional(rawPin.runtimePrimitiveId),
@@ -247,14 +246,13 @@ function createNets(
 ): { nets: NetModel[]; diagnostics: ModelDiagnostic[] } {
   const diagnostics: ModelDiagnostic[] = [];
   const nets: NetModel[] = [];
-  for (const [netIndex, rawNet] of (snapshot.nets ?? []).entries()) {
+  for (const rawNet of snapshot.nets ?? []) {
     const normalization = normalizeNetName(rawNet.name, rules);
     const canonicalNetId = stableCanonicalId(
       'net',
       rawNet.runtimePrimitiveId,
       normalization.canonicalNetName,
       normalization.rawNetName,
-      netIndex,
     );
     const nodes: NetNodeModel[] = [];
     const pinIds = new Set<string>();
@@ -338,7 +336,7 @@ function createNoConnects(
   indexes: PinIndexes,
 ): { noConnects: NoConnectModel[]; diagnostics: ModelDiagnostic[] } {
   const diagnostics: ModelDiagnostic[] = [];
-  const noConnects = (snapshot.noConnects ?? []).map((raw, index): NoConnectModel => {
+  const noConnects = (snapshot.noConnects ?? []).map((raw): NoConnectModel => {
     const pin = resolveNoConnectPin(raw, indexes);
     if (pin) pin.deliberateNoConnect = true;
     else {
@@ -355,7 +353,7 @@ function createNoConnects(
     }
     return {
       runtimePrimitiveId: raw.runtimePrimitiveId,
-      canonicalNoConnectId: stableCanonicalId('nc', raw.runtimePrimitiveId, index),
+      canonicalNoConnectId: stableCanonicalId('nc', raw.runtimePrimitiveId),
       canonicalPinId: pin?.canonicalPinId,
       componentReference: cleanOptional(raw.componentReference) ?? pin?.reference,
       pinNumber: cleanOptional(raw.pinNumber) ?? pin?.number,
@@ -366,24 +364,35 @@ function createNoConnects(
   return { noConnects, diagnostics };
 }
 
+function resolveWireNet(
+  nets: NetModel[],
+  rawName: string,
+  canonicalName: string | null,
+): NetModel | undefined {
+  const exact = nets.filter((candidate) => candidate.rawNetName === rawName);
+  const candidates =
+    exact.length > 0 || canonicalName === null
+      ? exact
+      : nets.filter((candidate) => candidate.canonicalNetName === canonicalName);
+  if (candidates.length > 1) {
+    throw new Error('Ambiguous wire net identity in schematic snapshot.');
+  }
+  return candidates[0];
+}
+
 function createWires(
   snapshot: RawSchematicSnapshot,
   nets: NetModel[],
   rules: NetNameNormalizationRules | undefined,
 ): WireModel[] {
-  return (snapshot.wires ?? []).map((raw, index) => {
+  return (snapshot.wires ?? []).map((raw) => {
     const normalization = raw.netName == null ? undefined : normalizeNetName(raw.netName, rules);
     const net = normalization
-      ? nets.find(
-          (candidate) =>
-            candidate.rawNetName === normalization.rawNetName ||
-            (candidate.canonicalNetName !== null &&
-              candidate.canonicalNetName === normalization.canonicalNetName),
-        )
+      ? resolveWireNet(nets, normalization.rawNetName, normalization.canonicalNetName)
       : undefined;
     return {
       runtimePrimitiveId: raw.runtimePrimitiveId,
-      canonicalWireId: stableCanonicalId('wire', raw.runtimePrimitiveId, index),
+      canonicalWireId: stableCanonicalId('wire', raw.runtimePrimitiveId),
       rawNetName: normalization?.rawNetName,
       canonicalNetName: normalization?.canonicalNetName,
       canonicalNetId: net?.canonicalNetId,
@@ -397,11 +406,11 @@ function createLabels(
   snapshot: RawSchematicSnapshot,
   rules: NetNameNormalizationRules | undefined,
 ): NetLabelModel[] {
-  return (snapshot.labels ?? []).map((raw, index) => {
+  return (snapshot.labels ?? []).map((raw) => {
     const normalization = normalizeNetName(raw.netName, rules);
     return {
       runtimePrimitiveId: raw.runtimePrimitiveId,
-      canonicalLabelId: stableCanonicalId('label', raw.runtimePrimitiveId, index),
+      canonicalLabelId: stableCanonicalId('label', raw.runtimePrimitiveId),
       rawNetName: normalization.rawNetName,
       canonicalNetName: normalization.canonicalNetName,
       position: { ...raw.position },
@@ -415,11 +424,11 @@ function createPowerSymbols(
   snapshot: RawSchematicSnapshot,
   rules: NetNameNormalizationRules | undefined,
 ): PowerSymbolModel[] {
-  return (snapshot.powerSymbols ?? []).map((raw, index) => {
+  return (snapshot.powerSymbols ?? []).map((raw) => {
     const normalization = normalizeNetName(raw.netName, rules);
     return {
       runtimePrimitiveId: raw.runtimePrimitiveId,
-      canonicalPowerSymbolId: stableCanonicalId('pwr', raw.runtimePrimitiveId, index),
+      canonicalPowerSymbolId: stableCanonicalId('pwr', raw.runtimePrimitiveId),
       rawNetName: normalization.rawNetName,
       canonicalNetName: normalization.canonicalNetName,
       position: raw.position ?? undefined,
@@ -452,9 +461,14 @@ function createSheets(snapshot: RawSchematicSnapshot, documentId: string): Sheet
       },
     ];
   }
-  return inputSheets.map((raw, index) => ({
+  return inputSheets.map((raw) => ({
     runtimePrimitiveId: cleanOptional(raw.runtimePrimitiveId),
-    canonicalSheetId: stableCanonicalId('sheet', raw.runtimePrimitiveId, raw.name, index),
+    canonicalSheetId: stableCanonicalId(
+      'sheet',
+      raw.runtimePrimitiveId,
+      raw.name,
+      raw.parentSheetId,
+    ),
     name: raw.name,
     bounds: raw.bounds ?? undefined,
     parentSheetId: cleanOptional(raw.parentSheetId),
@@ -480,6 +494,7 @@ export function buildSchematicModel(
   options: BuildSchematicModelOptions = {},
 ): SchematicModel {
   const snapshot = parseRawSchematicSnapshot(input);
+  assertSnapshotIdentities(snapshot);
   const documentId =
     cleanOptional(snapshot.document?.documentId) ??
     stableCanonicalId(
