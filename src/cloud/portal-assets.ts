@@ -363,6 +363,7 @@ export const CLOUD_JS = String.raw`
   if (page === 'consent') {
     document.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', async () => {
+        const restoreFocusOnError = document.activeElement === button;
         document.querySelectorAll('[data-consent]').forEach((b) => {b.disabled = true;});
         setText('notice', 'Processing your decision…');
         try {
@@ -383,6 +384,9 @@ export const CLOUD_JS = String.raw`
         } catch (error) {
           fail(error);
           document.querySelectorAll('[data-consent]').forEach((b) => {b.disabled = false;});
+          if (restoreFocusOnError && document.activeElement === document.body) {
+            button.focus({ preventScroll: true });
+          }
         }
       });
     });

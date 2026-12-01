@@ -1855,6 +1855,87 @@ describe('Hosted Cloud provider sign-in', () => {
   });
 });
 
+describe('Hosted Cloud consent keyboard recovery', () => {
+  it('restores the focused consent action after an error without stealing moved focus', async () => {
+    const notices = { textContent: '', classList: { add() {}, remove() {} } };
+    const body = {};
+    const anotherControl = {};
+    let activeElement: unknown;
+    let focusCalls = 0;
+    let moveFocusDuringRequest = false;
+    let selectedScopes = ['easyeda.read'];
+    let requestCount = 0;
+    const handlers = new Map<string, () => Promise<void>>();
+    const buttons = ['allow', 'deny'].map((choice) => {
+      let disabled = false;
+      return {
+        dataset: { consent: choice },
+        get disabled() {
+          return disabled;
+        },
+        set disabled(value: boolean) {
+          disabled = value;
+          // Browser semantics: disabling the focused button blurs it immediately.
+          if (value && activeElement === this) activeElement = body;
+        },
+        focus() {
+          activeElement = buttons.find((candidate) => candidate.dataset.consent === choice);
+          focusCalls++;
+        },
+        addEventListener(_event: string, listener: () => Promise<void>) {
+          handlers.set(choice, listener);
+        },
+      };
+    });
+    activeElement = buttons[0];
+    runInNewContext(CLOUD_JS, {
+      document: {
+        body,
+        get activeElement() {
+          return activeElement;
+        },
+        getElementById: (id: string) =>
+          id === 'cloud-root' ? { dataset: { page: 'consent' } } : notices,
+        querySelectorAll: (selector: string) =>
+          selector === '[data-consent]'
+            ? buttons
+            : selectedScopes.map((scope) => ({ value: scope })),
+      },
+      window: { location: { search: '?client_id=fixture', assign() {} } },
+      fetch: async () => {
+        requestCount++;
+        // Native browsers blur the focused action when disabled.
+        activeElement = moveFocusDuringRequest ? anotherControl : body;
+        return { ok: false, status: 503, json: async () => ({ message: 'Try again' }) };
+      },
+    });
+
+    await handlers.get('allow')!();
+    expect(requestCount).toBe(1);
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
+    expect(activeElement).toBe(buttons[0]);
+    expect(focusCalls).toBe(1);
+    expect(notices.textContent).toBe('Try again');
+
+    moveFocusDuringRequest = true;
+    activeElement = buttons[0];
+    await handlers.get('allow')!();
+    expect(activeElement).toBe(anotherControl);
+    expect(focusCalls).toBe(1);
+
+    // The validation-error path must also be recoverable without any POST.
+    moveFocusDuringRequest = false;
+    selectedScopes = [];
+    activeElement = buttons[0];
+    await handlers.get('allow')!();
+    expect(requestCount).toBe(2);
+    expect(notices.textContent).toContain('Select at least one permission');
+    expect(activeElement).toBe(buttons[0]);
+    expect(focusCalls).toBe(2);
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
+  });
+});
+
 describe('Hosted Cloud browser portal', () => {
   it('renders discoverable GitHub and Google sign-in with strict executable asset CSP', async () => {
     await withPortal(async (base) => {
