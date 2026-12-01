@@ -212,6 +212,11 @@ function extractResultPrimitiveId(result: unknown): string | undefined {
   return typeof data === 'string' ? data : (data?.primitiveId ?? data?.result ?? undefined);
 }
 
+// Native/tool failures may contain project-controlled instructions. Keep the
+// failure receipt actionable without reflecting untrusted exception messages.
+const WORKFLOW_OPERATION_FAILED_MESSAGE =
+  'Native workflow operation failed. Review the editor state and operation receipt before retrying.';
+
 const WORKFLOW_CREATE_RECONCILE_ATTEMPTS = 30;
 const WORKFLOW_CREATE_RECONCILE_FAILURE_ATTEMPTS = 10;
 const WORKFLOW_CREATE_RECONCILE_DELAY_MS = 100;
@@ -358,7 +363,7 @@ async function applySingleOperation(
         ref: operationRef(op),
         success: false,
         ...(reconciledPrimitiveId ? { primitiveId: reconciledPrimitiveId } : {}),
-        error: err instanceof Error ? err.message : String(err),
+        error: WORKFLOW_OPERATION_FAILED_MESSAGE,
       },
       newPrimitiveId: reconciledPrimitiveId,
     };
