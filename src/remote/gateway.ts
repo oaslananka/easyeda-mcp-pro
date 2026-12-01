@@ -1002,6 +1002,17 @@ export class RemoteGateway {
     });
   }
 
+  createPairingRequest(identity: RemoteIdentity): { code: string; requestId: string } {
+    return this.router.createPairingRequest(identity.userId);
+  }
+
+  getPairingRequestStatus(
+    identity: RemoteIdentity,
+    requestId: string,
+  ): 'pending' | 'used' | 'unavailable' {
+    return this.router.getPairingRequestStatus(identity.userId, requestId);
+  }
+
   completePairing(input: { identity: RemoteIdentity; code: string; sessionId: string }): boolean {
     const paired = this.router.completePairing({
       code: input.code,

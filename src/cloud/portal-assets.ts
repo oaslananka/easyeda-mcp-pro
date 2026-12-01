@@ -642,13 +642,6 @@ export const CLOUD_JS = String.raw`
     updateGuided();
     const list = get('extensions');
     let selected = null;
-    // Session renewal is not a new owner-device association. Keep this key
-    // strictly for pairing detection; selection remains tied to sessionId.
-    const pairingIdentity = (session) => session.deviceId
-      ? 'device:' + session.deviceId
-      : 'session:' + session.sessionId;
-    let visiblePairingIds = new Set();
-    let hasLoadedSessionList = false;
     let previousConnectionsOpen = false;
     const selectDesign = async (device) => {
       if (selectionPending) return;
@@ -747,13 +740,13 @@ export const CLOUD_JS = String.raw`
     // Multiple foreground events, polling and explicit selection can race.
     // Only the latest initiated device check may update visible trust state.
     let latestDeviceCheck = 0;
-    const refreshExtensions = async () => {
+    const refreshExtensions = async (pairingRequestId) => {
       const check = ++latestDeviceCheck;
       let data;
       try {
-        data = await request('/cloud/api/extensions');
+        data = await request('/cloud/api/extensions' + (pairingRequestId ? '?pairingRequestId=' + pairingRequestId : ''));
       } catch (error) {
-        if (check !== latestDeviceCheck) return [];
+        if (check !== latestDeviceCheck) return;
         // An old success may no longer describe the connected device. Do not
         // imply the previous selection is still ready when Cloud is unreachable.
         deviceStatusUnavailable = true;
@@ -764,18 +757,14 @@ export const CLOUD_JS = String.raw`
         selectedDocumentType = null;
         singleDesign = null;
         selected = null;
-        visiblePairingIds = new Set();
-        hasLoadedSessionList = false;
         setText('device-count', 'Connection unavailable');
         list.replaceChildren(el('div', 'empty', 'Could not verify device connections. Select Refresh to retry.'));
         updateGuided();
         throw error;
       }
-      if (check !== latestDeviceCheck) return [];
+      if (check !== latestDeviceCheck) return;
       deviceStatusUnavailable = false;
       selected = data.selection;
-      visiblePairingIds = new Set((Array.isArray(data.sessions) ? data.sessions : []).map(pairingIdentity));
-      hasLoadedSessionList = true;
       // A remembered pairing is not a live connection or an authorized document.
       const sessions = Array.isArray(data.sessions) ? data.sessions : [];
       const online = sessions.filter((session) => session.connected);
@@ -792,23 +781,13 @@ export const CLOUD_JS = String.raw`
       hasSelectedDesign = selectedOnline;
       selectedDocumentType = selectedOnlineSession?.activeProject?.documentType ?? null;
       updateGuided();
-      const pairingStatus = get('pairing-code');
-      if (!online.length && pairingStatus?.textContent === 'Connected') {
-        setText('pairing-code', 'Disconnected');
-        setText('pairing-hint', 'EasyEDA is offline. An existing Cloud pairing can reconnect automatically. Generate a new code only if access was removed or pairing expired.');
-      } else if (online.length && (pairingStatus?.textContent === 'Disconnected' || pairingStatus?.textContent === 'Connected')) {
-        setText('pairing-code', 'Connected');
-        setText('pairing-hint', selectedOnline
-          ? 'Your EasyEDA device and selected design are ready for MCP calls.'
-          : 'Your EasyEDA device is connected, but MCP access needs a project selection. Choose "Use this schematic" or "Use this PCB" on its device card; no new pairing code is needed.');
-      }
       const workspaceGrid = get('workspace-grid');
       if (workspaceGrid) workspaceGrid.dataset.empty = online.length ? 'false' : 'true';
       setText('device-count', online.length + ' connected');
       list.replaceChildren();
       if (!sessions.length) {
         list.appendChild(el('div', 'empty', 'No devices connected. Select Generate pairing code in Connect EasyEDA to add your extension.'));
-        return sessions;
+        return data;
       }
       if (!online.length && offline.length > 1) {
         list.appendChild(el('div', 'empty', 'No devices online. Reopen EasyEDA to reconnect a saved pairing, then choose the active design.'));
@@ -825,7 +804,7 @@ export const CLOUD_JS = String.raw`
       } else {
         offline.forEach((session) => list.appendChild(addSession(session)));
       }
-      return sessions;
+      return data;
     };
     let usagePending = false;
     const loadUsage = async () => {
@@ -985,25 +964,21 @@ export const CLOUD_JS = String.raw`
         let expiryTimer = null;
         let lastPairingRefreshAt = 0;
         let pairingRefreshPending = false;
-        let devicesBeforePairing = null;
-        const expireCode = () => {
+        let currentRequestId = '';
+        const finishCode = (label, hint) => {
           if (expiryTimer !== null) { clearInterval(expiryTimer); expiryTimer = null; }
           currentCode = '';
+          currentRequestId = '';
           codeExpiresAt = 0;
-          setText('pairing-code', 'Expired');
-          setText('pairing-hint', 'This code has expired. Generate a new code to pair your extension.');
+          setText('pairing-code', label);
+          setText('pairing-hint', hint);
           copy.disabled = true;
           copy.hidden = true;
         };
-        const markPairingComplete = () => {
-          if (expiryTimer !== null) { clearInterval(expiryTimer); expiryTimer = null; }
-          currentCode = '';
-          codeExpiresAt = 0;
-          setText('pairing-code', 'Connected');
-          setText('pairing-hint', 'Your EasyEDA device is connected. Choose its schematic or PCB to allow MCP access.');
-          copy.disabled = true;
-          copy.hidden = true;
-          setText('notice', 'EasyEDA connected. Select the schematic or PCB you want to use.');
+        const expireCode = () => finishCode('Expired', 'This code has expired. Generate a new code to pair your extension.');
+        const markCodeUsed = () => {
+          finishCode('Code used', 'Choose the intended schematic or PCB on your connected device. If it is not connected, check EasyEDA and generate a new code if needed.');
+          setText('notice', 'Pairing code used. Check your device connection before selecting a design.');
         };
         const updateExpiry = () => {
           const now = Date.now();
@@ -1015,10 +990,13 @@ export const CLOUD_JS = String.raw`
           if (now - lastPairingRefreshAt >= 5000 && !pairingRefreshPending) {
             lastPairingRefreshAt = now;
             pairingRefreshPending = true;
-            void refreshExtensions().then((sessions) => {
-              if (!currentCode || Date.now() >= codeExpiresAt) return;
-              if (devicesBeforePairing && sessions?.some((session) => session.connected &&
-                  !devicesBeforePairing.has(pairingIdentity(session)))) markPairingComplete();
+            const requestId = currentRequestId;
+            void refreshExtensions(requestId).then((data) => {
+              if (!currentCode || requestId !== currentRequestId || Date.now() >= codeExpiresAt) return;
+              if (data?.pairingStatus === 'used') markCodeUsed();
+              else if (data?.pairingStatus === 'unavailable') {
+                finishCode('Unavailable', 'This pairing code is no longer available. Generate a new code to connect EasyEDA.');
+              }
             }).catch(() => {
               // Manual Refresh remains available if an intermittent network request fails.
             }).finally(() => {
@@ -1041,11 +1019,13 @@ export const CLOUD_JS = String.raw`
           try {
             const data=await post('/cloud/api/pairing-code',{});
             if (typeof data?.code !== 'string' || !/^EDA-[A-F0-9]{8}$/.test(data.code) ||
+                typeof data.requestId !== 'string' ||
+                !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(data.requestId) ||
                 !Number.isFinite(data.expiresInSeconds) || data.expiresInSeconds <= 0) {
               throw new Error('Cloud did not provide a valid pairing code.');
             }
             if (expiryTimer !== null) clearInterval(expiryTimer);
-            devicesBeforePairing = hasLoadedSessionList ? new Set(visiblePairingIds) : null;
+            currentRequestId = data.requestId;
             currentCode = data.code;
             codeExpiresAt = Date.now() + data.expiresInSeconds * 1000;
             lastPairingRefreshAt = Date.now();

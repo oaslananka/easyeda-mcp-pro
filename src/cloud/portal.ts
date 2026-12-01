@@ -403,9 +403,21 @@ export function mountHostedPortal(
       if (!userId) return;
       res.setHeader('Cache-Control', 'no-store');
       const identity = { userId, scopes: ['easyeda.read'] as const };
+      const requestId = req.query.pairingRequestId;
       res.json({
         sessions: gateway.listPairedExtensions(identity),
         selection: gateway.getSelectedProject(identity) ?? null,
+        ...(requestId === undefined
+          ? {}
+          : {
+              pairingStatus:
+                typeof requestId === 'string' &&
+                /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+                  requestId,
+                )
+                  ? gateway.getPairingRequestStatus(identity, requestId)
+                  : 'unavailable',
+            }),
       });
     }),
   );
@@ -452,9 +464,9 @@ export function mountHostedPortal(
       if (!originRequired(req, res, auth.origin)) return;
       const userId = await requireSession(req, res);
       if (!userId) return;
-      const code = gateway.createPairingCode({ identity: { userId, scopes: ['easyeda.read'] } });
+      const pairing = gateway.createPairingRequest({ userId, scopes: ['easyeda.read'] });
       res.setHeader('Cache-Control', 'no-store');
-      res.json({ code, expiresInSeconds: 600 });
+      res.json({ ...pairing, expiresInSeconds: 600 });
     }),
   );
   app.delete(

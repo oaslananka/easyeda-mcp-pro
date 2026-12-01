@@ -230,6 +230,7 @@ describe('Hosted Cloud browser recovery', () => {
     elements.set('extensions', fakeElement());
     elements.set('account-name', fakeElement());
     elements.set('pairing-hint', fakeElement());
+    elements.set('pairing-code', fakeElement());
     runInNewContext(CLOUD_JS, {
       Date: WorkspaceDate,
       document: {
@@ -1110,7 +1111,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(count).toBe(4);
   });
 
-  it('refreshes live device state and clears a stale paired indicator while the tab is visible', async () => {
+  it('refreshes live device state independently of a previously consumed code while the tab is visible', async () => {
     let online = true;
     let sessionId = 'sess_disposable';
     let deviceRequests = 0;
@@ -1166,15 +1167,15 @@ describe('Hosted Cloud browser recovery', () => {
     expect(deviceRequests).toBe(1);
     expect(getStatus().textContent).toBe('Connected');
     // Simulate a completed prior pairing whose success message remains on screen.
-    pairing.textContent = 'Connected';
-    hint.textContent = 'Your EasyEDA device is connected.';
+    pairing.textContent = 'Code used';
+    hint.textContent = 'Check your device connection before selecting a design.';
     online = false;
     await result.tickUsage();
     expect(deviceRequests).toBe(2);
     expect(getStatus().textContent).toBe('Disconnected');
     expect(getStatus().className).toContain('off');
-    expect(pairing.textContent).toBe('Disconnected');
-    expect(hint.textContent).toContain('can reconnect automatically');
+    expect(pairing.textContent).toBe('Code used');
+    expect(hint.textContent).toContain('Check your device connection');
     expect(
       result.elements
         .get('extensions')
@@ -1192,15 +1193,15 @@ describe('Hosted Cloud browser recovery', () => {
     await result.tickUsage();
     expect(deviceRequests).toBe(3);
     expect(getStatus().textContent).toBe('Connected');
-    expect(pairing.textContent).toBe('Connected');
-    expect(hint.textContent).toContain('no new pairing code is needed');
+    expect(pairing.textContent).toBe('Code used');
+    expect(hint.textContent).toContain('Check your device connection');
     const card = result.elements.get('extensions').children[0];
     expect(card.children.some((child) => child.textContent === 'Use this PCB')).toBe(true);
     expect(card.children.some((child) => child.textContent === 'Selected PCB')).toBe(false);
   });
 
   it.each([true, false])(
-    'keeps an unused pairing code when an existing device rotates (initially connected=%s)',
+    'keeps an unused pairing code across device renewal and unrelated pairing (initially connected=%s)',
     async (connected) => {
       const original = {
         deviceId: 'd1c89cc4-3054-4f42-b691-65744a4f8a3d',
@@ -1216,11 +1217,20 @@ describe('Hosted Cloud browser recovery', () => {
         },
       };
       let sessions = [original];
+      const requestId = '8be5d73b-c182-40f1-8ad5-9e8cc6f1b5c5';
+      let pairingStatus = 'pending';
       const result = await runWorkspace(async (url) => {
         if (url === '/cloud/api/me')
           return { ok: true, status: 200, json: async () => ({ user: { name: 'Owner' } }) };
-        if (url === '/cloud/api/extensions')
-          return { ok: true, status: 200, json: async () => ({ sessions, selection: null }) };
+        if (
+          url === '/cloud/api/extensions' ||
+          url === '/cloud/api/extensions?pairingRequestId=' + requestId
+        )
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ sessions, selection: null, pairingStatus }),
+          };
         if (url === '/cloud/api/clients')
           return { ok: true, status: 200, json: async () => ({ clients: [] }) };
         if (url === '/cloud/api/usage')
@@ -1233,7 +1243,7 @@ describe('Hosted Cloud browser recovery', () => {
           return {
             ok: true,
             status: 200,
-            json: async () => ({ code: 'EDA-1234ABCD', expiresInSeconds: 600 }),
+            json: async () => ({ code: 'EDA-1234ABCD', requestId, expiresInSeconds: 600 }),
           };
         throw new Error('Unexpected request: ' + url);
       });
@@ -1263,7 +1273,13 @@ describe('Hosted Cloud browser recovery', () => {
         },
       ];
       await result.tickPairing();
-      expect(code.textContent).toBe('Connected');
+      // A different code was redeemed in another tab; this code is still valid.
+      expect(code.textContent).toBe('EDA-1234ABCD');
+      expect(copy.hidden).toBe(false);
+      expect(result.activePairingTimers()).toBe(1);
+      pairingStatus = 'used';
+      await result.tickPairing();
+      expect(code.textContent).toBe('Code used');
       expect(copy.hidden).toBe(true);
       expect(result.activePairingTimers()).toBe(0);
     },
@@ -2009,9 +2025,36 @@ describe('Hosted Cloud browser portal', () => {
 
       const codeRes = await send('/cloud/api/pairing-code', 'POST', 'session=owner-a');
       expect(codeRes.status).toBe(200);
-      const code = (await codeRes.json()) as { code: string; expiresInSeconds: number };
+      const code = (await codeRes.json()) as {
+        code: string;
+        requestId: string;
+        expiresInSeconds: number;
+      };
       expect(code.code).toMatch(/^EDA-[A-Z0-9]{8}$/);
+      expect(code.requestId).toMatch(/^[0-9a-f-]{36}$/);
       expect(code.expiresInSeconds).toBeLessThanOrEqual(600);
+      const status = async (id: string, cookie: string) =>
+        fetch(base + '/cloud/api/extensions?pairingRequestId=' + id, { headers: { cookie } });
+      const secondCode = (await (
+        await send('/cloud/api/pairing-code', 'POST', 'session=owner-a')
+      ).json()) as { code: string; requestId: string };
+      expect(secondCode.requestId).not.toBe(code.requestId);
+      await expect((await status(code.requestId, 'session=owner-a')).json()).resolves.toMatchObject(
+        { pairingStatus: 'pending' },
+      );
+      await expect((await status(code.requestId, 'session=owner-b')).json()).resolves.toMatchObject(
+        { pairingStatus: 'unavailable' },
+      );
+      expect((await status(code.requestId, '')).status).toBe(401);
+      await expect((await status('invalid', 'session=owner-a')).json()).resolves.toMatchObject({
+        pairingStatus: 'unavailable',
+      });
+      await expect(
+        (await status('00000000-0000-4000-8000-000000000000', 'session=owner-a')).json(),
+      ).resolves.toMatchObject({
+        pairingStatus: 'unavailable',
+      });
+
       expect(
         gateway.completePairing({
           identity: { userId: 'owner-b', scopes: ['easyeda.read'] },
@@ -2026,6 +2069,18 @@ describe('Hosted Cloud browser portal', () => {
           sessionId: unpaired.sessionId,
         }),
       ).toBe(true);
+
+      const redeemed = await status(code.requestId, 'session=owner-a');
+      expect(redeemed.headers.get('cache-control')).toBe('no-store');
+      const redeemedData = await redeemed.json();
+      expect(redeemedData.pairingStatus).toBe('used');
+      expect(JSON.stringify(redeemedData)).not.toContain(code.code);
+      await expect(
+        (await status(secondCode.requestId, 'session=owner-a')).json(),
+      ).resolves.toMatchObject({ pairingStatus: 'pending' });
+      await expect((await status(code.requestId, 'session=owner-b')).json()).resolves.toMatchObject(
+        { pairingStatus: 'unavailable' },
+      );
 
       const owner = await fetch(`${base}/cloud/api/extensions`, {
         headers: { cookie: 'session=owner-a' },

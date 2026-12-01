@@ -53,6 +53,7 @@ export type SessionRouteResult =
 export class RemoteSessionRouter {
   private readonly sessions = new Map<string, ExtensionSession>();
   private readonly pairings = new Map<string, PairingCode>();
+  private readonly pairingRequests = new Map<string, PairingCode>();
 
   constructor(
     private readonly now: () => Date = () => new Date(),
@@ -83,16 +84,51 @@ export class RemoteSessionRouter {
   }
 
   createPairingCode(input: { userId: string; sessionId?: string; ttlMs?: number }): string {
+    return this.issuePairingCode(input).code;
+  }
+
+  /** The tracking ID is independent of the redeemable code and grants no access. */
+  createPairingRequest(userId: string): { code: string; requestId: string } {
+    const pairing = this.issuePairingCode({ userId });
+    const requestId = randomUUID();
+    this.pairingRequests.set(requestId, pairing);
+    return { code: pairing.code, requestId };
+  }
+
+  getPairingRequestStatus(userId: string, requestId: string): 'pending' | 'used' | 'unavailable' {
+    const pairing = this.pairingRequests.get(requestId);
+    if (
+      !pairing ||
+      pairing.userId !== userId ||
+      pairing.expiresAt.getTime() <= this.now().getTime()
+    )
+      return 'unavailable';
+    return pairing.usedAt ? 'used' : 'pending';
+  }
+
+  private issuePairingCode(input: {
+    userId: string;
+    sessionId?: string;
+    ttlMs?: number;
+  }): PairingCode {
     const now = this.now();
+    // Retain status only for the original lifetime of the one-time code.
+    for (const [id, pairing] of this.pairingRequests) {
+      if (pairing.expiresAt.getTime() <= now.getTime()) this.pairingRequests.delete(id);
+    }
+    for (const [code, pairing] of this.pairings) {
+      if (pairing.expiresAt.getTime() <= now.getTime()) this.pairings.delete(code);
+    }
     const code = `EDA-${this.makeId().replace(/-/g, '').slice(0, 8).toUpperCase()}`;
-    this.pairings.set(code, {
+    const pairing = {
       code,
       userId: input.userId,
       sessionId: input.sessionId,
       createdAt: now,
       expiresAt: new Date(now.getTime() + (input.ttlMs ?? 10 * 60 * 1000)),
-    });
-    return code;
+    };
+    this.pairings.set(code, pairing);
+    return pairing;
   }
 
   completePairing(input: { code: string; userId: string; sessionId: string }): boolean {

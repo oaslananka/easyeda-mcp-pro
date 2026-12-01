@@ -48,6 +48,9 @@ class TestElement {
   }
 }
 
+const requestId = '8be5d73b-c182-40f1-8ad5-9e8cc6f1b5c5';
+const statusUrl = '/cloud/api/extensions?pairingRequestId=' + requestId;
+
 describe('Hosted Cloud pairing-code user experience', () => {
   it('copies only a live code and removes it from the page when its lifetime ends', async () => {
     const elements = new Map<string, TestElement>();
@@ -82,7 +85,7 @@ describe('Hosted Cloud pairing-code user experience', () => {
             : url === '/cloud/api/clients'
               ? { clients: [] }
               : url === '/cloud/api/pairing-code'
-                ? { code: clipboardPayload, expiresInSeconds: 600 }
+                ? { code: clipboardPayload, expiresInSeconds: 600, requestId }
                 : null;
       if (!result) throw new Error('Unexpected request: ' + url);
       return { ok: true, json: async () => result };
@@ -159,7 +162,7 @@ describe('Hosted Cloud pairing-code user experience', () => {
     let paired = false;
     let extensionFetches = 0;
     const fetch = vi.fn(async (url: string) => {
-      if (url === '/cloud/api/extensions') {
+      if (url === '/cloud/api/extensions' || url === statusUrl) {
         extensionFetches++;
         return {
           ok: true,
@@ -195,6 +198,7 @@ describe('Hosted Cloud pairing-code user experience', () => {
                 : []),
             ],
             selection: null,
+            ...(url === statusUrl ? { pairingStatus: paired ? 'used' : 'pending' } : {}),
           }),
         };
       }
@@ -204,7 +208,7 @@ describe('Hosted Cloud pairing-code user experience', () => {
           : url === '/cloud/api/clients'
             ? { clients: [] }
             : url === '/cloud/api/pairing-code'
-              ? { code: 'EDA-A1B2C3D4', expiresInSeconds: 600 }
+              ? { code: 'EDA-A1B2C3D4', expiresInSeconds: 600, requestId }
               : null;
       if (!result) throw Error('Unexpected request: ' + url);
       return { ok: true, json: async () => result };
@@ -250,14 +254,14 @@ describe('Hosted Cloud pairing-code user experience', () => {
         (node) => node.textContent === 'Use this schematic',
       ),
     ).toBe(true);
-    expect(get('pairing-code').textContent).toBe('Connected');
+    expect(get('pairing-code').textContent).toBe('Code used');
     expect(get('copy-pairing').hidden).toBe(true);
     expect(get('copy-pairing').disabled).toBe(true);
     expect(get('pairing-hint').textContent).toContain('Choose');
     expect(fetch).not.toHaveBeenCalledWith('/cloud/api/selection', expect.anything());
     clock += 595_001;
     tick?.();
-    expect(get('pairing-code').textContent).toBe('Connected');
+    expect(get('pairing-code').textContent).toBe('Code used');
     expect(extensionFetches).toBe(2);
   });
 
@@ -276,7 +280,7 @@ describe('Hosted Cloud pairing-code user experience', () => {
     let tick: (() => void) | undefined;
     let extensionFetches = 0;
     const fetch = vi.fn(async (url: string) => {
-      if (url === '/cloud/api/extensions') {
+      if (url === '/cloud/api/extensions' || url === statusUrl) {
         extensionFetches++;
         if (extensionFetches === 1) throw new Error('Initial device list unavailable');
         return {
@@ -296,6 +300,7 @@ describe('Hosted Cloud pairing-code user experience', () => {
               },
             ],
             selection: null,
+            ...(url === statusUrl ? { pairingStatus: 'pending' } : {}),
           }),
         };
       }
@@ -305,7 +310,7 @@ describe('Hosted Cloud pairing-code user experience', () => {
           : url === '/cloud/api/clients'
             ? { clients: [] }
             : url === '/cloud/api/pairing-code'
-              ? { code: 'EDA-A1B2C3D4', expiresInSeconds: 600 }
+              ? { code: 'EDA-A1B2C3D4', expiresInSeconds: 600, requestId }
               : null;
       if (!result) throw Error('Unexpected request: ' + url);
       return { ok: true, json: async () => result };
