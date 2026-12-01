@@ -727,7 +727,10 @@ export const CLOUD_JS = String.raw`
         revoke.disabled = true;
         keep.disabled = true;
         try {
-          await request('/cloud/api/extensions/' + encodeURIComponent(s.sessionId), { method: 'DELETE' });
+          const target = s.deviceId
+            ? '/cloud/api/devices/' + encodeURIComponent(s.deviceId)
+            : '/cloud/api/extensions/' + encodeURIComponent(s.sessionId);
+          await request(target, { method: 'DELETE' });
           await refreshExtensions();
           setText('notice','Extension access removed.');
         } catch (error) { fail(error); revoke.disabled = false; keep.disabled = false; }

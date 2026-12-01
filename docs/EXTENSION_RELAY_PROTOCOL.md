@@ -82,6 +82,15 @@ and stop retrying. Revocation remains authoritative even when the old
 socket cannot receive the notification; subsequent resume is rejected.
 Messages for another session ID must not change the current connection.
 
+For Hosted Cloud, the signed-in owner dashboard uses the existing stable
+device association ID for **Remove access** when available. A reconnect
+can rotate the relay session ID while the confirmation is open; revocation
+must atomically target the same owner-bound association and invalidate its
+current session, including when the device is offline. The stable ID is
+not an authentication credential or a routing target. Project selection,
+OAuth scopes and native approvals remain bound to their existing session
+and identity checks. Older session-based removal requests remain supported.
+
 ## Approval handshake
 
 Risky operations are approved at the complete MCP tool-invocation boundary, not separately

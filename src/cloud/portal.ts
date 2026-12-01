@@ -458,6 +458,24 @@ export function mountHostedPortal(
     }),
   );
   app.delete(
+    '/cloud/api/devices/:deviceId',
+    asyncRoute(async (req, res) => {
+      if (!originRequired(req, res, auth.origin)) return;
+      const userId = await requireSession(req, res);
+      if (!userId) return;
+      const deviceId = req.params.deviceId;
+      if (
+        typeof deviceId !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(deviceId) ||
+        !gateway.revokeHostedDevice({ userId, scopes: ['easyeda.read'] }, deviceId)
+      ) {
+        res.status(404).json({ code: 'NOT_FOUND', message: 'This extension was not found.' });
+        return;
+      }
+      res.status(204).end();
+    }),
+  );
+  app.delete(
     '/cloud/api/extensions/:sessionId',
     asyncRoute(async (req, res) => {
       if (!originRequired(req, res, auth.origin)) return;

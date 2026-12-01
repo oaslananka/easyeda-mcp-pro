@@ -156,6 +156,7 @@ export interface RemoteDeviceResumeStore {
   ): { userId: string; previousSessionId: string; credential: string } | undefined;
   list(userId: string): ManagedExtensionSession[];
   revoke(userId: string, sessionId: string): boolean;
+  revokeDevice(userId: string, deviceId: string): string | undefined;
 }
 
 export interface RemoteGatewayOptions {
@@ -1085,10 +1086,15 @@ export class RemoteGateway {
     // Show durable *offline* owner devices for revocation, without carrying
     // native document selection across a restart.
     const durable = this.resumeStore.list(identity.userId);
-    const authorized = new Set(durable.map((entry) => entry.sessionId));
-    const visible = live.filter(
-      (session) => session.mode !== 'hosted' || authorized.has(session.sessionId),
-    );
+    const authorized = new Map(durable.map((entry) => [entry.sessionId, entry]));
+    const visible = live
+      .filter((session) => session.mode !== 'hosted' || authorized.has(session.sessionId))
+      .map((session) => {
+        const device = authorized.get(session.sessionId);
+        return session.mode === 'hosted' && device?.deviceId
+          ? { ...session, deviceId: device.deviceId }
+          : session;
+      });
     const present = new Set(visible.map((session) => session.sessionId));
     return [...visible, ...durable.filter((session) => !present.has(session.sessionId))];
   }
@@ -1160,6 +1166,31 @@ export class RemoteGateway {
       !this.resumeStore.revoke(identity.userId, sessionId)
     )
       return false;
+    this.finishExtensionRevocation(identity, session);
+    return true;
+  }
+
+  /** Revocation targets the owner's association, even if its transport just rotated. */
+  revokeHostedDevice(identity: RemoteIdentity, deviceId: string): boolean {
+    const sessionId = this.resumeStore?.revokeDevice(identity.userId, deviceId);
+    if (!sessionId) return false;
+    const session = this.router.getSession(sessionId);
+    if (session?.userId === identity.userId && session.mode === 'hosted') {
+      this.finishExtensionRevocation(identity, session);
+    } else {
+      // The durable association is already revoked, even without a live session.
+      this.audit.record({
+        event: 'remote.session.revoked',
+        mode: 'hosted',
+        userId: identity.userId,
+        sessionId,
+      });
+    }
+    return true;
+  }
+
+  private finishExtensionRevocation(identity: RemoteIdentity, session: ExtensionSession): void {
+    const { sessionId } = session;
     const connection = this.connections.get(sessionId);
     this.disconnect(sessionId);
     this.router.forgetSession(sessionId);
@@ -1180,7 +1211,6 @@ export class RemoteGateway {
     } else {
       closeRevokedConnection(connection);
     }
-    return true;
   }
 
   disconnect(sessionId: string): void {

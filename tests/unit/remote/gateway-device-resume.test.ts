@@ -78,6 +78,8 @@ describe('Hosted Cloud socket pairing after process restart', () => {
       expect(first.paired).toBe(true);
       expect(first.resumeCredential).toMatch(/^ers_[a-f0-9]{64}$/);
       expect(store.list('owner-a')).toHaveLength(1);
+      const deviceId = original.gateway.listPairedExtensions(owner)[0]?.deviceId;
+      expect(deviceId).toMatch(/^[0-9a-f-]{36}$/);
       expect(store.list('owner-b')).toEqual([]);
 
       // Create a fresh gateway as if the previous Cloud process restarted.
@@ -118,9 +120,16 @@ describe('Hosted Cloud socket pairing after process restart', () => {
       );
       expect(restarted.gateway.selectPairedProject(owner, String(recovered.sessionId))).toBe(true);
       expect(restarted.gateway.hasRoutableSession(owner)).toBe(true);
-      expect(restarted.gateway.revokePairedExtension(owner, String(recovered.sessionId))).toBe(
-        true,
-      );
+      expect(restarted.gateway.listPairedExtensions(owner)).toMatchObject([
+        { deviceId, sessionId: recovered.sessionId, connected: true },
+      ]);
+      expect(restarted.gateway.selectPairedProject(owner, deviceId!)).toBe(false);
+      expect(restarted.gateway.revokeHostedDevice(outsider, deviceId!)).toBe(false);
+      expect(restarted.gateway.hasRoutableSession(owner)).toBe(true);
+      expect(restarted.gateway.revokeHostedDevice(owner, deviceId!)).toBe(true);
+      expect(restarted.gateway.hasRoutableSession(owner)).toBe(false);
+      expect(restarted.gateway.getSelectedProject(owner)).toBeUndefined();
+      expect(restarted.gateway.revokeHostedDevice(owner, deviceId!)).toBe(false);
 
       const afterRevoke = await openGateway(new HostedDeviceResumeStore(db));
       const rejected = await register(afterRevoke.socket, {

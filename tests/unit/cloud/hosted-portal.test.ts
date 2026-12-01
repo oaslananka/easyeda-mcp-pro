@@ -9,6 +9,7 @@ import { SERVER_VERSION } from '../../../src/config/version.js';
 import type { HostedAuth } from '../../../src/cloud/hosted-auth.js';
 import { RemoteGateway } from '../../../src/remote/gateway.js';
 import { RemoteAuditLog } from '../../../src/remote/observability.js';
+import { HostedDeviceResumeStore } from '../../../src/cloud/device-resume.js';
 import { HostedUsageStore } from '../../../src/cloud/usage.js';
 import { REMOTE_RELAY_PROTOCOL_VERSION } from '../../../src/remote/protocol.js';
 import { createHttpTransport } from '../../../src/server/transports/http.js';
@@ -40,7 +41,13 @@ function fakeProvider(origin: string): HostedAuth {
 }
 
 async function withPortal(
-  callback: (base: string, gateway: RemoteGateway, usage: HostedUsageStore) => Promise<void>,
+  callback: (
+    base: string,
+    gateway: RemoteGateway,
+    usage: HostedUsageStore,
+    devices: HostedDeviceResumeStore,
+  ) => Promise<void>,
+  useResumeStore = false,
 ): Promise<void> {
   const unused = createNetServer();
   await new Promise<void>((resolve) => unused.listen(0, '127.0.0.1', resolve));
@@ -61,7 +68,9 @@ async function withPortal(
   });
   const database = new DatabaseSync(':memory:');
   const usage = new HostedUsageStore(database);
+  const devices = new HostedDeviceResumeStore(database);
   const gateway = new RemoteGateway({
+    resumeStore: useResumeStore ? devices : undefined,
     audit: new RemoteAuditLog(200, (event) => {
       usage.record(event);
     }),
@@ -74,7 +83,7 @@ async function withPortal(
   const server = http.createServer(transport.app);
   await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve));
   try {
-    await callback(origin, gateway, usage);
+    await callback(origin, gateway, usage, devices);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     database.close();
@@ -1305,62 +1314,67 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.redirects).toEqual([]);
   });
 
-  it('requires a deliberate second step to revoke a live device, and permits cancellation', async () => {
-    const removed: string[] = [];
-    let sessions = [
-      {
-        sessionId: 'live',
-        connected: true,
-        mode: 'hosted',
-        extensionVersion: '1.15.7',
-        activeProject: {
-          projectId: 'pcb',
-          documentId: 'doc',
-          projectName: 'Disposable PCB',
-          documentType: 'pcb',
+  it.each([undefined, 'd1c89cc4-3054-4f42-b691-65744a4f8a3d'])(
+    'requires explicit removal confirmation for device %s',
+    async (deviceId) => {
+      const removed: string[] = [];
+      let sessions = [
+        {
+          sessionId: 'live',
+          deviceId,
+          connected: true,
+          mode: 'hosted',
+          extensionVersion: '1.15.7',
+          activeProject: {
+            projectId: 'pcb',
+            documentId: 'doc',
+            projectName: 'Disposable PCB',
+            documentType: 'pcb',
+          },
         },
-      },
-    ];
-    const result = await runWorkspace(async (url) => {
-      if (url === '/cloud/api/me')
-        return { ok: true, status: 200, json: async () => ({ user: { name: 'Fixture Owner' } }) };
-      if (url === '/cloud/api/extensions')
-        return { ok: true, status: 200, json: async () => ({ sessions, selection: null }) };
-      if (url === '/cloud/api/clients')
-        return { ok: true, status: 200, json: async () => ({ clients: [] }) };
-      if (url === '/cloud/api/usage')
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({ total: 0, succeeded: 0, failed: 0, lastCallAt: null }),
-        };
-      if (url === '/cloud/api/extensions/live') {
-        removed.push('live');
-        sessions = [];
-        return { ok: true, status: 200, json: async () => ({ ok: true }) };
-      }
-      throw Error('Unexpected request: ' + url);
-    });
-    const list = result.elements.get('extensions');
-    const activeDevice = list.children[0];
-    const remove = activeDevice.children[2];
-    expect(remove.textContent).toBe('Remove access');
-    await remove.dispatch('click');
-    expect(removed).toEqual([]);
-    expect(remove.textContent).toBe('Confirm removal');
-    const confirmation = activeDevice.children[3];
-    expect(confirmation.hidden).toBe(false);
-    expect(confirmation.children[0].textContent).toContain('disconnect');
-    await confirmation.children[1].dispatch('click');
-    expect(remove.textContent).toBe('Remove access');
-    expect(confirmation.hidden).toBe(true);
-    expect(removed).toEqual([]);
-    await remove.dispatch('click');
-    await remove.dispatch('click');
-    expect(removed).toEqual(['live']);
-    expect(list.children[0].textContent).toContain('No devices connected');
-    expect(result.notice.textContent).toBe('Extension access removed.');
-  });
+      ];
+      const result = await runWorkspace(async (url) => {
+        if (url === '/cloud/api/me')
+          return { ok: true, status: 200, json: async () => ({ user: { name: 'Fixture Owner' } }) };
+        if (url === '/cloud/api/extensions')
+          return { ok: true, status: 200, json: async () => ({ sessions, selection: null }) };
+        if (url === '/cloud/api/clients')
+          return { ok: true, status: 200, json: async () => ({ clients: [] }) };
+        if (url === '/cloud/api/usage')
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ total: 0, succeeded: 0, failed: 0, lastCallAt: null }),
+          };
+        if (url === (deviceId ? '/cloud/api/devices/' + deviceId : '/cloud/api/extensions/live')) {
+          removed.push(deviceId ?? 'live');
+          sessions = [];
+          return { ok: true, status: 200, json: async () => ({ ok: true }) };
+        }
+        throw Error('Unexpected request: ' + url);
+      });
+      const list = result.elements.get('extensions');
+      const activeDevice = list.children[0];
+      const remove = activeDevice.children[2];
+      expect(remove.textContent).toBe('Remove access');
+      await remove.dispatch('click');
+      expect(removed).toEqual([]);
+      expect(remove.textContent).toBe('Confirm removal');
+      const confirmation = activeDevice.children[3];
+      expect(confirmation.hidden).toBe(false);
+      expect(confirmation.children[0].textContent).toContain('disconnect');
+      await confirmation.children[1].dispatch('click');
+      expect(remove.textContent).toBe('Remove access');
+      expect(confirmation.hidden).toBe(true);
+      expect(removed).toEqual([]);
+      await remove.dispatch('click');
+      if (deviceId) sessions = [{ ...sessions[0]!, sessionId: 'rotated' }];
+      await remove.dispatch('click');
+      expect(removed).toEqual([deviceId ?? 'live']);
+      expect(list.children[0].textContent).toContain('No devices connected');
+      expect(result.notice.textContent).toBe('Extension access removed.');
+    },
+  );
 
   it('shows reconnect guidance before collapsed old sessions when every device is offline', async () => {
     const result = await runWorkspace(async (url) => {
@@ -1834,6 +1848,30 @@ describe('Hosted Cloud browser portal', () => {
       expect(html).toContain('<code>__proto__</code>');
       expect(html).not.toContain('Request design changes');
     });
+  });
+
+  it('revokes a rotated offline device by stable identity only for its authenticated owner and origin', async () => {
+    await withPortal(async (base, _gateway, _usage, devices) => {
+      const credential = devices.issue('owner-a', 'sess_original', '1.15.6');
+      const read = await fetch(base + '/cloud/api/extensions', {
+        headers: { cookie: 'session=owner-a' },
+      });
+      const { sessions } = await read.json();
+      const deviceId = sessions[0]?.deviceId;
+      expect(deviceId).toMatch(/^[0-9a-f-]{36}$/);
+      const rotated = devices.redeem(credential, 'sess_rotated', '1.15.6')!;
+      const revoke = (cookie: string, origin = base, id = deviceId) =>
+        fetch(base + '/cloud/api/devices/' + id, { method: 'DELETE', headers: { cookie, origin } });
+      expect((await revoke('')).status).toBe(401);
+      expect((await revoke('session=owner-a', 'https://attacker.example')).status).toBe(403);
+      expect((await revoke('session=owner-b')).status).toBe(404);
+      expect((await revoke('session=owner-a', base, 'sess_rotated')).status).toBe(404);
+      expect(devices.list('owner-a')).toHaveLength(1);
+      expect((await revoke('session=owner-a')).status).toBe(204);
+      expect((await revoke('session=owner-a')).status).toBe(404);
+      expect(devices.list('owner-a')).toEqual([]);
+      expect(devices.redeem(rotated.credential, 'sess_denied', '1.15.6')).toBeUndefined();
+    }, true);
   });
 
   it('lets only the signed-in owner list, pair and revoke their extensions, with CSRF checks', async () => {

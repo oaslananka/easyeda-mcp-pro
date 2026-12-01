@@ -112,16 +112,18 @@ export class HostedDeviceResumeStore {
     const now = this.now();
     const records = this.database
       .prepare(
-        'SELECT "sessionId", "extensionVersion", "lastSeenAt", "expiresAt" ' +
+        'SELECT "deviceId", "sessionId", "extensionVersion", "lastSeenAt", "expiresAt" ' +
           'FROM "hostedDeviceResume" WHERE "userId" = ? AND "expiresAt" > ? AND "revokedAt" IS NULL',
       )
       .all(userId, now) as Array<{
+      deviceId: string;
       sessionId: string;
       extensionVersion: string;
       lastSeenAt: number;
       expiresAt: number;
     }>;
     return records.map((row) => ({
+      deviceId: row.deviceId,
       sessionId: row.sessionId,
       mode: 'hosted',
       extensionVersion: row.extensionVersion,
@@ -129,6 +131,18 @@ export class HostedDeviceResumeStore {
       lastSeenAt: new Date(row.lastSeenAt),
       expiresAt: new Date(row.expiresAt),
     }));
+  }
+
+  /** Atomically revoke this owner's stable association and identify its current session. */
+  revokeDevice(userId: string, deviceId: string): string | undefined {
+    const row = this.database
+      .prepare(
+        'UPDATE "hostedDeviceResume" SET "revokedAt" = ? ' +
+          'WHERE "userId" = ? AND "deviceId" = ? AND "revokedAt" IS NULL ' +
+          'RETURNING "sessionId"',
+      )
+      .get(this.now(), userId, deviceId) as { sessionId: string } | undefined;
+    return row?.sessionId;
   }
 
   revoke(userId: string, sessionId: string): boolean {

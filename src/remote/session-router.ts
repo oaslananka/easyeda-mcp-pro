@@ -23,7 +23,10 @@ export type ManagedExtensionSession = Pick<
   | 'connected'
   | 'lastSeenAt'
   | 'expiresAt'
->;
+> & {
+  /** Stable Hosted association ID for owner revocation, never for tool routing. */
+  deviceId?: string;
+};
 
 interface PairingCode {
   code: string;
