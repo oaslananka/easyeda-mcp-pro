@@ -65,7 +65,7 @@ COPY --from=builder --chown=node:node /prod ./
 # with the runtime user's ownership before Docker's first empty-volume copy-up.
 # Local installs keep their existing DATA_DIR and do not use the Cloud mount.
 # Coolify's in-container HTTP health check also needs wget (BusyBox in Alpine).
-RUN apk add --no-cache --upgrade libcrypto3=3.5.9-r0 libssl3=3.5.9-r0 \
+RUN apk add --no-cache --upgrade libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
     && mkdir -p /app/data     && chown node:node /app /app/data     && chmod 0700 /app/data     && command -v wget >/dev/null
