@@ -1,6 +1,6 @@
 # ── Multi-stage Build Stage ───────────────────────────────────
-# node:24.22.3-alpine
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS builder
+# node:24.23.0-alpine
+FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS builder
 
 # Enable corepack for pnpm
 RUN corepack enable && corepack prepare pnpm@11.29.0 --activate
@@ -39,8 +39,8 @@ RUN pnpm build:extension
 RUN pnpm --filter easyeda-mcp-pro deploy --legacy --prod --frozen-lockfile /prod
 
 # ── Production Runner Stage ────────────────────────────────────
-# node:24.22.3-alpine
-FROM node:24.22.3-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runner
+# node:24.23.0-alpine
+FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS runner
 
 WORKDIR /app
 
@@ -56,8 +56,8 @@ ENV ALLOWED_ORIGINS=
 COPY --from=builder --chown=node:node /prod ./
 
 # Keep the immutable Node base image while retaining explicit reviewed Alpine
-# OpenSSL package versions. The 24.22.3 base already contains 3.5.9-r0; keeping
-# the package pins makes later rebuilds fail rather than silently drift.
+# OpenSSL package versions. Keep the reviewed libcrypto3/libssl3 pins;
+# the image build must fail rather than silently drift if they become unavailable.
 # The production process invokes Node directly and never needs npm, npx, or
 # corepack. Remove package-manager payloads from the runtime stage to reduce
 # image size and eliminate vulnerabilities in tooling that is not executed.
