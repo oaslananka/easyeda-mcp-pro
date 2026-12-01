@@ -642,7 +642,12 @@ export const CLOUD_JS = String.raw`
     updateGuided();
     const list = get('extensions');
     let selected = null;
-    let visibleSessionIds = new Set();
+    // Session renewal is not a new owner-device association. Keep this key
+    // strictly for pairing detection; selection remains tied to sessionId.
+    const pairingIdentity = (session) => session.deviceId
+      ? 'device:' + session.deviceId
+      : 'session:' + session.sessionId;
+    let visiblePairingIds = new Set();
     let hasLoadedSessionList = false;
     let previousConnectionsOpen = false;
     const selectDesign = async (device) => {
@@ -759,7 +764,7 @@ export const CLOUD_JS = String.raw`
         selectedDocumentType = null;
         singleDesign = null;
         selected = null;
-        visibleSessionIds = new Set();
+        visiblePairingIds = new Set();
         hasLoadedSessionList = false;
         setText('device-count', 'Connection unavailable');
         list.replaceChildren(el('div', 'empty', 'Could not verify device connections. Select Refresh to retry.'));
@@ -769,7 +774,7 @@ export const CLOUD_JS = String.raw`
       if (check !== latestDeviceCheck) return [];
       deviceStatusUnavailable = false;
       selected = data.selection;
-      visibleSessionIds = new Set((Array.isArray(data.sessions) ? data.sessions : []).map((session) => session.sessionId));
+      visiblePairingIds = new Set((Array.isArray(data.sessions) ? data.sessions : []).map(pairingIdentity));
       hasLoadedSessionList = true;
       // A remembered pairing is not a live connection or an authorized document.
       const sessions = Array.isArray(data.sessions) ? data.sessions : [];
@@ -980,7 +985,7 @@ export const CLOUD_JS = String.raw`
         let expiryTimer = null;
         let lastPairingRefreshAt = 0;
         let pairingRefreshPending = false;
-        let sessionsBeforePairing = null;
+        let devicesBeforePairing = null;
         const expireCode = () => {
           if (expiryTimer !== null) { clearInterval(expiryTimer); expiryTimer = null; }
           currentCode = '';
@@ -1012,8 +1017,8 @@ export const CLOUD_JS = String.raw`
             pairingRefreshPending = true;
             void refreshExtensions().then((sessions) => {
               if (!currentCode || Date.now() >= codeExpiresAt) return;
-              if (sessionsBeforePairing && sessions?.some((session) => session.connected &&
-                  !sessionsBeforePairing.has(session.sessionId))) markPairingComplete();
+              if (devicesBeforePairing && sessions?.some((session) => session.connected &&
+                  !devicesBeforePairing.has(pairingIdentity(session)))) markPairingComplete();
             }).catch(() => {
               // Manual Refresh remains available if an intermittent network request fails.
             }).finally(() => {
@@ -1040,7 +1045,7 @@ export const CLOUD_JS = String.raw`
               throw new Error('Cloud did not provide a valid pairing code.');
             }
             if (expiryTimer !== null) clearInterval(expiryTimer);
-            sessionsBeforePairing = hasLoadedSessionList ? new Set(visibleSessionIds) : null;
+            devicesBeforePairing = hasLoadedSessionList ? new Set(visiblePairingIds) : null;
             currentCode = data.code;
             codeExpiresAt = Date.now() + data.expiresInSeconds * 1000;
             lastPairingRefreshAt = Date.now();

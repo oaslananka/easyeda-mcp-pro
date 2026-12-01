@@ -174,6 +174,12 @@ describe('Hosted Cloud browser recovery', () => {
     const windowListeners = new Map<string, () => void>();
     const documentListeners = new Map<string, () => void>();
     let nextTimerId = 0;
+    let clock = Date.now();
+    class WorkspaceDate extends Date {
+      static override now() {
+        return clock;
+      }
+    }
     const documentState = { hidden: false };
     function fakeElement() {
       return {
@@ -225,6 +231,7 @@ describe('Hosted Cloud browser recovery', () => {
     elements.set('account-name', fakeElement());
     elements.set('pairing-hint', fakeElement());
     runInNewContext(CLOUD_JS, {
+      Date: WorkspaceDate,
       document: {
         get hidden() {
           return documentState.hidden;
@@ -278,6 +285,15 @@ describe('Hosted Cloud browser recovery', () => {
       clipboardWrites,
       notice: elements.get('notice') as { textContent: string },
       elements,
+      async tickPairing(ms = 5000) {
+        clock += ms;
+        for (const timer of [...intervals.values()].filter((t) => t.delay === 1000))
+          timer.callback();
+        await new Promise<void>((resolve) => setImmediate(resolve));
+      },
+      activePairingTimers() {
+        return [...intervals.values()].filter((t) => t.delay === 1000).length;
+      },
       async tickUsage() {
         const tasks = [...intervals.values()].filter((timer) => timer.delay === 30000);
         for (const timer of tasks) timer.callback();
@@ -1182,6 +1198,76 @@ describe('Hosted Cloud browser recovery', () => {
     expect(card.children.some((child) => child.textContent === 'Use this PCB')).toBe(true);
     expect(card.children.some((child) => child.textContent === 'Selected PCB')).toBe(false);
   });
+
+  it.each([true, false])(
+    'keeps an unused pairing code when an existing device rotates (initially connected=%s)',
+    async (connected) => {
+      const original = {
+        deviceId: 'd1c89cc4-3054-4f42-b691-65744a4f8a3d',
+        sessionId: 'old-session',
+        connected,
+        mode: 'hosted',
+        extensionVersion: '1.24.6',
+        activeProject: {
+          projectId: 'design',
+          documentId: 'page',
+          projectName: 'Saved schematic',
+          documentType: 'schematic',
+        },
+      };
+      let sessions = [original];
+      const result = await runWorkspace(async (url) => {
+        if (url === '/cloud/api/me')
+          return { ok: true, status: 200, json: async () => ({ user: { name: 'Owner' } }) };
+        if (url === '/cloud/api/extensions')
+          return { ok: true, status: 200, json: async () => ({ sessions, selection: null }) };
+        if (url === '/cloud/api/clients')
+          return { ok: true, status: 200, json: async () => ({ clients: [] }) };
+        if (url === '/cloud/api/usage')
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ total: 0, succeeded: 0, failed: 0, lastCallAt: null }),
+          };
+        if (url === '/cloud/api/pairing-code')
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ code: 'EDA-1234ABCD', expiresInSeconds: 600 }),
+          };
+        throw new Error('Unexpected request: ' + url);
+      });
+      const code = result.elements.get('pairing-code');
+      const copy = result.elements.get('copy-pairing');
+      await result.elements.get('generate-pairing').dispatch('click');
+      expect(code.textContent).toBe('EDA-1234ABCD');
+      sessions = [{ ...original, sessionId: 'rotated-session', connected: true }];
+      await result.tickPairing();
+      expect(code.textContent).toBe('EDA-1234ABCD');
+      expect(copy.hidden).toBe(false);
+      expect(result.activePairingTimers()).toBe(1);
+      await copy.dispatch('click');
+      expect(result.clipboardWrites).toEqual(['EDA-1234ABCD']);
+      expect(
+        result.elements
+          .get('extensions')
+          .children[0].children.some((child) => child.textContent === 'Use this schematic'),
+      ).toBe(true);
+      sessions = [
+        ...sessions,
+        {
+          ...original,
+          deviceId: 'c501e12a-ae8b-4d1a-9778-841eb83cf62e',
+          sessionId: 'new-session',
+          connected: true,
+        },
+      ];
+      await result.tickPairing();
+      expect(code.textContent).toBe('Connected');
+      expect(copy.hidden).toBe(true);
+      expect(result.activePairingTimers()).toBe(0);
+    },
+  );
 
   it('shows an expired device as offline with an actionable reconnect hint and no stale selection', async () => {
     const result = await runWorkspace(async (url) => {
