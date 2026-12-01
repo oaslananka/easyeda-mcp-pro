@@ -93,6 +93,36 @@ describe('document.activate', () => {
     expect(callFirst).toHaveBeenCalledWith(['dmt_EditorControl.openDocument'], 'page1');
   });
 
+  it.each([3, undefined])(
+    'refuses schematic activation when native document type is %s despite matching IDs',
+    async (documentType) => {
+      vi.useFakeTimers();
+      try {
+        const callFirst = nativeApi({
+          'dmt_Project.getCurrentProjectInfo': () => project,
+          'dmt_EditorControl.openDocument': () => 'page1@p1',
+          'dmt_EditorControl.activateDocument': () => true,
+          'dmt_SelectControl.getCurrentDocumentInfo': () => ({
+            uuid: 'page1',
+            parentProjectUuid: 'p1',
+            documentType,
+          }),
+        });
+        const result = createProjectOperations({ callFirst }).activateDocument({
+          projectId: 'p1',
+          documentId: 'page1',
+        });
+        await vi.runAllTimersAsync();
+        await expect(result).resolves.toMatchObject({
+          success: false,
+          status: 'focus_not_verified',
+        });
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
   it('refuses a document outside the active project without opening anything', async () => {
     const callFirst = nativeApi({ 'dmt_Project.getCurrentProjectInfo': () => project });
     const operations = createProjectOperations({ callFirst });
