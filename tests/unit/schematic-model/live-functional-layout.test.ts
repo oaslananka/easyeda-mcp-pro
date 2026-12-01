@@ -38,6 +38,42 @@ describe('live sheet geometry evidence', () => {
     expect(result.titleBlockBounds!.x).toBeLessThanOrEqual(450);
   });
 
+  it('accepts the exact A4 dimensions reported as numbers by native V4.1.105', () => {
+    const raw = structuredClone(NATIVE_A4);
+    const titleBlockData = {
+      ...raw.currentPage.titleBlockData,
+      Width: { value: 1170 },
+      Height: { value: 825 },
+      'Blade Width': { value: 10 },
+    };
+    expect(
+      buildEngineSheetGeometry({
+        currentPage: { ...raw.currentPage, titleBlockData },
+      }),
+    ).toEqual(buildEngineSheetGeometry(NATIVE_A4));
+  });
+
+  it.each([
+    ['Width', 1171],
+    ['Height', 824],
+    ['Blade Width', 0],
+    ['Width', true],
+    ['Width', '01170'],
+    ['Width', ' 1170 '],
+    ['Title Block Position', 3],
+  ])('still refuses mismatched or unverified frame field %s=%j', (field, value) => {
+    const raw = {
+      currentPage: {
+        ...NATIVE_A4.currentPage,
+        titleBlockData: {
+          ...NATIVE_A4.currentPage.titleBlockData,
+          [field]: { value },
+        },
+      },
+    };
+    expect(() => buildEngineSheetGeometry(raw)).toThrow(/sheet geometry/i);
+  });
+
   it.each([
     undefined,
     {},

@@ -36,7 +36,8 @@ function record(value: unknown): Record<string, unknown> {
 
 /**
  * Only the standard A4 frame below has been verified in the native editor
- * (3.2.209, #1219). Its dimensions are exposed as wrapped title-block values;
+ * (3.2.209, #1219; 4.1.105, #850). Its dimensions are exposed as wrapped
+ * title-block values (strings in V3, numbers in V4);
  * the bottom-left origin and right-bottom title block are visually verified,
  * not explicit origin metadata. Do not infer the axis from component positions:
  * out-of-page components are possible. Unrecognized frames fail closed.
@@ -47,16 +48,20 @@ export function buildEngineSheetGeometry(rawSheetInfo: unknown): SchematicSheetG
   const expected = {
     Symbol: 'Drawing-Symbol_A4',
     'Page Size': 'A4',
-    Width: '1170',
-    Height: '825',
+    Width: 1170,
+    Height: 825,
     Border: '1',
-    'Blade Width': '10',
+    'Blade Width': 10,
     'Title Block Position': '3',
     'Title Block': '1',
   };
   if (
     page.showTitleBlock !== true ||
-    !Object.entries(expected).every(([key, value]) => record(data[key]).value === value)
+    !Object.entries(expected).every(([key, value]) => {
+      const actual = record(data[key]).value;
+      // Accept only the two observed exact representations of dimensional fields.
+      return actual === value || (typeof value === 'number' && actual === String(value));
+    })
   ) {
     throw new Error(
       'Native sheet geometry is unverified. Placement and autofix require a verified sheet frame; no moves were planned.',
