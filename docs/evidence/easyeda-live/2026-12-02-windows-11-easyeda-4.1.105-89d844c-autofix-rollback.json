@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "kind": "pre-bump-native-position-autofix-rollback-and-cold-reopen",
+  "recordedAtUtc": "2026-12-02T00:22:59Z",
+  "nativeWriteValidatedAtUtc": "2026-12-01T23:47:42Z",
+  "testedSourceCommit": "95aae10815d561e818a70c29720a4ec9af85b09e",
+  "protectedMainCommit": "89d844c5e03ea39a56a2f9927f4072d571110c9a",
+  "identicalTree": "2c7fda8e2795f5f94000a4b6aae85fd440827c8b",
+  "environment": {
+    "operatingSystem": "Windows 11 Pro",
+    "architecture": "x86_64",
+    "kernel": "10.0.26300",
+    "nodeVersion": "24.23.0"
+  },
+  "editor": {
+    "version": "4.1.105.0339a6cd",
+    "versionProvenance": "Installed official CLI --help banner; bridge editor runtime reports 4.1.105.",
+    "electronVersion": "not independently recorded",
+    "electronVersionProvenance": "Electron version not independently measured during these exact-source runs.",
+    "chromiumVersion": "not independently recorded",
+    "chromiumVersionProvenance": "Chromium version not independently measured during these exact-source runs."
+  },
+  "extension": {
+    "installedPackageVersion": "1.24.6",
+    "loaderReportedVersion": "1.24.6",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "2a1dbe73076c707d",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d92dax79cdx8076",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "832b3887a4a29551d8117f2a64fbe6a69c125f84bd25fead7bf6cba3c8a9c7a3",
+    "packageSizeBytes": 254806
+  },
+  "loaderObservation": {
+    "loaderVersion": "1.24.6",
+    "bridgeVersion": "1.0.0",
+    "activeDispatcher": "baked",
+    "buildId": "d92dax79cdx8076",
+    "bakedBuildId": "d92dax79cdx8076",
+    "methodCount": 88,
+    "methodListHash": "",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "methodRegistryHashProvenance": "Server bridge diagnostic method_registry_hash; loader methodListHash was empty at the read-only observation, so no independent extension-side registry digest is claimed."
+  },
+  "fixture": {
+    "project": "Owner-authorized disposable Half Offline .eprj3 copy from manifest-verified official-format fixture",
+    "schematic": "Exact P1, two resistors, one wire to R2 pin 1; initial R1/R2 outside drawable A4 frame",
+    "disposable": true,
+    "readOnly": false
+  },
+  "native": {
+    "originalFixtureFilesVerified": 5,
+    "preview": true,
+    "refusalTransaction": "tx_e044e933-8f19-4c04-8764-10ba4cebeb71",
+    "refusalCode": "CONNECTED_COMPONENT_MOVE_UNSAFE",
+    "rollbackResult": "AUTOFIX_ROLLED_BACK",
+    "rollbackState": "rolled-back",
+    "verifiedFirstBatch": 1,
+    "falseFixedViolations": 0,
+    "componentsAndBoundsRestored": true,
+    "positiveTransaction": "tx_663344f8-77f3-464b-a508-ecf5eabebc8f",
+    "positiveState": "committed",
+    "positionsBefore": {
+      "R1": {
+        "x": 300,
+        "y": -400
+      },
+      "R2": {
+        "x": 700,
+        "y": -400
+      }
+    },
+    "positionsAfter": {
+      "R1": {
+        "x": 50,
+        "y": 780
+      },
+      "R2": {
+        "x": 700,
+        "y": -400
+      }
+    },
+    "connectivityHash": "8f571f180adc69f582ea034512587c66e21ac71546e00a96132ea81402da3702",
+    "beforeAfterRollbackAndColdHashEqual": true,
+    "remainingViolation": "PAGE_BOUNDARY_OVERFLOW for connected R2",
+    "nativeSaveStatus": "persistence_unverified",
+    "guiSaveAndIndependentColdReopen": true,
+    "coldComponentsAndBoundsEqualByNativeId": true,
+    "coldNormalizedConnectivityEqual": true,
+    "nativeOrderBefore": ["R1", "R2"],
+    "nativeOrderCold": ["R2", "R1"],
+    "independentNativeCoordinateReadback": true,
+    "followupHealthStatus": "ok",
+    "followupBridgeRole": "owner",
+    "followupTransport": "stdio",
+    "followupExtensionVersionMismatch": false,
+    "followupRegistryMismatch": false,
+    "followupColdReadbackEqual": true
+  },
+  "reportSha256": {
+    "apply": "cf6163f3b407513d433509f14ebc8f2fffac7c15cf7a60f86a95ae3d7222a745",
+    "cold": "a45f2459d693b9396840efc4bf3237a9ef884b43c3bee7fcb320ce800bbb754c",
+    "independentNativeReadback": "479facace8127a3288933bce9e816a3ae22fa3c80b3f4727b40f58d8a010baff",
+    "loaderStatus": "d1ac3bba8dfb737b939309fda40b2aa4c67af0e4aebdd452ebe10112047a11df",
+    "readonlyFollowup": "2bb2dd92c49939d95cd5b7f7168e589308ea7dd4af9d28a00f46788268ef9f1c"
+  },
+  "limitations": [
+    "Pre-bump 1.24.6 source candidate, not the previously published 1.24.6 asset and not an installed 1.24.7 extension. Exact tested and protected-main source trees are identical. Stable promotion still requires every applicable release-policy gate.",
+    "Bounded single-page two-component local stdio acceptance only. The connected R2 move remains intentionally refused; no automatic wire following, full cross-page graph or editor-wide writer fence (#1102), destructive-delete, or manufacturing readiness claim.",
+    "Native Save acknowledged but did not independently verify persistence; GUI Ctrl+S and a newly opened editor session provided the disk readback. One intended R2 boundary violation remains. Disposable fixture retained; no personal or production design was changed.",
+    "PCB zone apply remains blocked (#480), V4 flip support not established (#470), Hosted Cloud/provider/pairing/isolation acceptance (#850) not exercised here. No fresh full installer, export, or other untested mutation-path claim.",
+    "Electron and Chromium were not independently measured. The live loader's methodListHash was empty; the recorded registry hash is the server-side bridge diagnostic, not an independently measured extension digest."
+  ],
+  "evidence": [
+    "https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023",
+    "https://github.com/oaslananka/easyeda-mcp-pro/pull/1232#issuecomment-7329342556",
+    "https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7330077925"
+  ],
+  "compatibilitySensitiveTrees": {
+    "easyeda-bridge-extension/src": "265a24e8cf1ae1c9b3521b1f3ca5e348ce350fe8",
+    "src/bridge": "f43cbbe82d20135c085bea6c1f748285e46dce1f",
+    "src/remote": "5ee2cbfc4226456fe47b25c5dad2b7918ba00177",
+    "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+    "src/tools": "3a142fa8cb036c3d589235dbca5e4ef984a2a479",
+    "src/transactions": "5e70c19a3a8ed26310d2afbde97dd4e60ef576a6"
+  }
+}
