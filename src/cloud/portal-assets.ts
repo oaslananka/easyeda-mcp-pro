@@ -967,6 +967,18 @@ export const CLOUD_JS = String.raw`
           document.removeEventListener('visibilitychange', refreshOnReturn);
           window.removeEventListener('focus', refreshOnReturn);
         }, { once: true });
+        // A history-cache restore keeps the old JS heap, including stopped
+        // timers and stale selections/permissions. Re-enter through the normal
+        // authenticated page load instead of trusting the restored workspace.
+        window.addEventListener('pageshow', (event) => {
+          if (!event.persisted) return;
+          deviceLoaded = false;
+          hasSelectedDesign = false;
+          selectedDocumentType = null;
+          singleDesign = null;
+          updateGuided();
+          window.location.reload();
+        });
         const pair = get('generate-pairing');
         const copy = get('copy-pairing');
         let currentCode = '';

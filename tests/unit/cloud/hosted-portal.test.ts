@@ -171,7 +171,8 @@ describe('Hosted Cloud browser recovery', () => {
     const clipboardWrites: string[] = [];
     const elements = new Map<string, any>();
     const intervals = new Map<number, { delay: number; callback: () => void }>();
-    const windowListeners = new Map<string, () => void>();
+    const windowListeners = new Map<string, (event?: { persisted: boolean }) => void>();
+    let reloads = 0;
     const documentListeners = new Map<string, () => void>();
     let nextTimerId = 0;
     let clock = Date.now();
@@ -254,9 +255,12 @@ describe('Hosted Cloud browser recovery', () => {
           search: '',
           origin: 'https://easyeda-mcp-pro.oaslananka.dev',
           assign: (url: string) => redirects.push(url),
+          reload: () => {
+            reloads += 1;
+          },
         },
         btoa: (value: string) => Buffer.from(value, 'utf8').toString('base64'),
-        addEventListener: (name: string, callback: () => void) => {
+        addEventListener: (name: string, callback: (event?: { persisted: boolean }) => void) => {
           windowListeners.set(name, callback);
         },
         removeEventListener: (name: string) => {
@@ -311,8 +315,14 @@ describe('Hosted Cloud browser recovery', () => {
         windowListeners.get('focus')?.();
         await new Promise<void>((resolve) => setImmediate(resolve));
       },
-      leave() {
-        windowListeners.get('pagehide')?.();
+      leave(persisted = false) {
+        windowListeners.get('pagehide')?.({ persisted });
+      },
+      restore(persisted: boolean) {
+        windowListeners.get('pageshow')?.({ persisted });
+      },
+      reloadCount() {
+        return reloads;
       },
       activeUsageTimers() {
         return [...intervals.values()].filter((t) => t.delay === 30000).length;
@@ -397,6 +407,62 @@ describe('Hosted Cloud browser recovery', () => {
     await result.focus();
     await result.visibilityChange();
     expect(deviceRequests).toBe(3);
+  });
+
+  it('discards cached workspace readiness and reloads on a persisted history return', async () => {
+    const result = await runWorkspace(async (url) => {
+      if (url === '/cloud/api/me')
+        return { ok: true, status: 200, json: async () => ({ user: { name: 'Owner' } }) };
+      if (url === '/cloud/api/extensions')
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            sessions: [
+              {
+                sessionId: 'device',
+                connected: true,
+                mode: 'hosted',
+                extensionVersion: '1.17.0',
+                activeProject: {
+                  projectId: 'qa-project',
+                  documentId: 'pcb-a',
+                  documentType: 'pcb',
+                },
+              },
+            ],
+            selection: { sessionId: 'device', projectId: 'qa-project', documentId: 'pcb-a' },
+          }),
+        };
+      if (url === '/cloud/api/clients')
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            clients: [{ id: 'client-1', name: 'ChatGPT', scopes: ['easyeda.read'] }],
+          }),
+        };
+      if (url === '/cloud/api/usage')
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            total: 0,
+            succeeded: 0,
+            failed: 0,
+            lastCallAt: null,
+          }),
+        };
+      throw new Error('Unexpected Cloud request: ' + url);
+    });
+    const copy = result.elements.get('copy-first-question');
+    expect(copy.disabled).toBe(false);
+    result.restore(false);
+    expect(result.reloadCount()).toBe(0);
+    result.leave(true);
+    result.restore(true);
+    expect(copy.disabled).toBe(true);
+    expect(result.reloadCount()).toBe(1);
   });
 
   it('ignores older device results that finish after a newer project selection or failed check', async () => {
