@@ -448,9 +448,12 @@ export class RemoteRelayClient {
       return;
     }
     if (message.type === 'heartbeat') {
-      // The gateway acknowledges extension-originated heartbeats: do not echo
-      // its reply, which would create an infinite WebSocket message loop.
-      this.status = { ...this.status, lastHeartbeatAt: nowIso() };
+      // Native SYS_WebSocket may reflect our own heartbeat. Only a server
+      // acknowledgement (including the legacy source-less form) proves liveness.
+      // Never echo the acknowledgement back to the gateway.
+      if (message.source !== 'extension') {
+        this.status = { ...this.status, lastHeartbeatAt: nowIso() };
+      }
       return;
     }
     if (message.type === 'approval_request') {

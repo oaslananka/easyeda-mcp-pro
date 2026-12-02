@@ -785,6 +785,34 @@ describe('RemoteRelayClient resilience', () => {
     expect(client.getStatus()).toMatchObject({ state: 'connecting', reconnectAttempts: 1 });
   });
 
+  it.each(['hosted', 'self_hosted'] as const)(
+    'does not treat reflected extension heartbeats as server liveness (%s)',
+    async (mode) => {
+      const { client, log } = makeClient();
+      client.connect({ mode, relayUrl: 'wss://relay.example/session' });
+      const socket = FakeWebSocket.instances[0];
+      socket.open();
+      socket.receive(relayMessage('heartbeat', { source: 'server' }));
+      const confirmedAt = client.getStatus().lastHeartbeatAt;
+
+      // EasyEDA may reflect the actual outbound frame even if the server is
+      // unreachable. Only a server acknowledgement proves remote liveness.
+      for (let tick = 0; tick < 3; tick++) {
+        await vi.advanceTimersByTimeAsync(15_000);
+        const sent = JSON.parse(socket.sent.at(-1)!) as Record<string, unknown>;
+        expect(sent).toMatchObject({ type: 'heartbeat', source: 'extension' });
+        socket.receive(sent);
+      }
+
+      expect(client.getStatus().lastHeartbeatAt).toBe(confirmedAt);
+      await vi.advanceTimersByTimeAsync(15_000);
+      expect(socket.readyState).toBe(CLOSED);
+      expect(client.getStatus()).toMatchObject({ state: 'connecting', reconnectAttempts: 1 });
+      expect(log).toHaveBeenCalledWith('Remote Relay heartbeat stale; closing socket to reconnect');
+      client.disconnect();
+    },
+  );
+
   it('closes stale heartbeat sockets so the normal close path reconnects', async () => {
     const { client, log } = makeClient();
 
