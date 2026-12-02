@@ -56,8 +56,8 @@ ENV ALLOWED_ORIGINS=
 COPY --from=builder --chown=node:node /prod ./
 
 # Keep the immutable Node base image while retaining explicit reviewed Alpine
-# OpenSSL package versions. Keep the reviewed libcrypto3/libssl3 pins;
-# the image build must fail rather than silently drift if they become unavailable.
+# security package versions. Keep the reviewed OpenSSL and BusyBox package
+# pins; the build must fail rather than silently drift if they become unavailable.
 # The production process invokes Node directly and never needs npm, npx, or
 # corepack. Remove package-manager payloads from the runtime stage to reduce
 # image size and eliminate vulnerabilities in tooling that is not executed.
@@ -66,6 +66,7 @@ COPY --from=builder --chown=node:node /prod ./
 # Local installs keep their existing DATA_DIR and do not use the Cloud mount.
 # Coolify's in-container HTTP health check also needs wget (BusyBox in Alpine).
 RUN apk add --no-cache --upgrade libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
+    busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
     && mkdir -p /app/data     && chown node:node /app /app/data     && chmod 0700 /app/data     && command -v wget >/dev/null
