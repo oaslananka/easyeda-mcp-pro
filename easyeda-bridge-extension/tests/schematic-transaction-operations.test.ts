@@ -2455,6 +2455,209 @@ describe('schematic transaction operations', () => {
     });
   });
 
+  it('refuses position writes with whitespace-sensitive attributes before native mutation', async () => {
+    const modify = vi.fn(async () => true);
+    const current = {
+      getState_PrimitiveId: () => 'cmp-risk',
+      getState_ComponentType: () => 'component',
+      getState_X: () => 300,
+      getState_Y: () => 400,
+      getState_OtherProperty: () => ({ Description: 'Native description ' }),
+    };
+    const { operations, callFirst } = createSubject({
+      SCH_PrimitiveComponent: { get: vi.fn().mockResolvedValue(current), modify },
+      SCH_PrimitiveWire: { getAll: vi.fn().mockResolvedValue([]) },
+    });
+    callFirst.mockResolvedValue([{ getState_X: () => 280, getState_Y: () => 400 }]);
+    await expect(operations.modifyPrimitive('cmp-risk', { x: 50, y: 780 })).rejects.toThrow(
+      /whitespace/i,
+    );
+    expect(modify).not.toHaveBeenCalled();
+  });
+
+  it.each([undefined, null])(
+    'refuses an ambiguous native component modify result (%s) without retrying',
+    async (nativeResult) => {
+      const current = {
+        getState_PrimitiveId: () => 'cmp-undefined',
+        getState_ComponentType: () => 'component',
+        getState_X: () => 300,
+        getState_Y: () => 400,
+        getState_OtherProperty: () => ({ Value: '1k' }),
+      };
+      const modify = vi.fn().mockResolvedValue(nativeResult);
+      const { operations, callFirst } = createSubject({
+        SCH_PrimitiveComponent: { get: vi.fn().mockResolvedValue(current), modify },
+        SCH_PrimitiveWire: { getAll: vi.fn().mockResolvedValue([]) },
+      });
+      callFirst.mockResolvedValue([{ getState_X: () => 280, getState_Y: () => 400 }]);
+
+      await expect(
+        operations.modifyPrimitive('cmp-undefined', { x: 50, y: 780 }),
+      ).rejects.toMatchObject({
+        code: 'NATIVE_MODIFY_RESULT_UNVERIFIED',
+      });
+      expect(modify).toHaveBeenCalledTimes(1);
+      expect(modify).toHaveBeenCalledWith('cmp-undefined', { x: 50, y: 780 });
+    },
+  );
+
+  it('preserves exact native attributes during a position-only move and its rollback', async () => {
+    let x = 300;
+    let y = 400;
+    let description = 'Native description';
+    const component = {
+      getState_PrimitiveId: () => 'cmp-position',
+      getState_ComponentType: () => 'component',
+      getState_X: () => x,
+      getState_Y: () => y,
+      getState_Designator: () => 'R3',
+      getState_OtherProperty: () => ({ Description: description, Value: '1k' }),
+    };
+    const modify = vi.fn(async (_id: string, property: Record<string, unknown>) => {
+      if (typeof property.x === 'number') x = property.x;
+      if (typeof property.y === 'number') y = property.y;
+      // Observed on native 3.2.209: replaying otherProperty trims Description.
+      if (property.otherProperty) description = description.trim();
+      return component;
+    });
+    const { operations, callFirst } = createSubject({
+      SCH_PrimitiveComponent: { get: vi.fn().mockResolvedValue(component), modify },
+      SCH_PrimitiveWire: { getAll: vi.fn().mockResolvedValue([]) },
+    });
+    callFirst.mockImplementation(async () => [{ getState_X: () => x - 20, getState_Y: () => y }]);
+    const before = await operations.getPrimitiveSnapshot('cmp-position', 'component');
+    await operations.modifyPrimitive('cmp-position', { x: 50, y: 780 });
+    expect(modify).toHaveBeenNthCalledWith(1, 'cmp-position', { x: 50, y: 780 });
+    expect(await operations.getPrimitiveSnapshot('cmp-position', 'component')).toEqual({
+      ...before,
+      property: { ...before.property, x: 50, y: 780 },
+    });
+    await expect(operations.restorePrimitiveSnapshot(before)).resolves.toEqual({
+      restored: true,
+      snapshot: before,
+    });
+    expect(modify).toHaveBeenNthCalledWith(2, 'cmp-position', { x: 300, y: 400 });
+    expect(description).toBe('Native description');
+  });
+
+  it('keeps 4.1.105 blank vendor metadata stable across a native position move and rollback', async () => {
+    let x = 300;
+    let y = -400;
+    let vendorValue: string | undefined;
+    const component = {
+      getState_PrimitiveId: () => 'cmp-native-v4',
+      getState_ComponentType: () => 'part',
+      getState_X: () => x,
+      getState_Y: () => y,
+      getState_Rotation: () => 0,
+      getState_Mirror: () => false,
+      getState_AddIntoBom: () => true,
+      getState_AddIntoPcb: () => true,
+      getState_Designator: () => 'R1',
+      getState_Name: () => 'R0603',
+      getState_UniqueId: () => 'gge1',
+      getState_Manufacturer: () => vendorValue,
+      getState_ManufacturerId: () => vendorValue,
+      getState_Supplier: () => vendorValue,
+      getState_SupplierId: () => vendorValue,
+      getState_OtherProperty: () => ({ 'PCB Layer': 'Default', Relevance: '[]', Description: '' }),
+    };
+    const modify = vi.fn(async (_id: string, property: Record<string, unknown>) => {
+      if (typeof property.x === 'number') x = property.x;
+      if (typeof property.y === 'number') y = property.y;
+      // Real 4.1.105 witness: position-only writes materialize four absent optional strings.
+      vendorValue = '';
+      return component;
+    });
+    const { operations, callFirst } = createSubject(
+      {
+        SCH_PrimitiveComponent: { get: vi.fn().mockResolvedValue(component), modify },
+        SCH_PrimitiveWire: { getAll: vi.fn().mockResolvedValue([]) },
+      },
+      { getEasyedaVersion: () => '4.1.105' },
+    );
+    callFirst.mockImplementation(async () => [{ getState_X: () => x - 20, getState_Y: () => y }]);
+    const before = await operations.getPrimitiveSnapshot('cmp-native-v4', 'component');
+    await operations.modifyPrimitive('cmp-native-v4', { x: 50, y: 780 });
+    expect(await operations.getPrimitiveSnapshot('cmp-native-v4', 'component')).toEqual({
+      ...before,
+      property: { ...before.property, x: 50, y: 780 },
+    });
+    expect(before.property).toMatchObject({
+      manufacturer: '',
+      manufacturerId: '',
+      supplier: '',
+      supplierId: '',
+      otherProperty: { 'PCB Layer': 'Default', Relevance: '[]', Description: '' },
+    });
+    await expect(operations.restorePrimitiveSnapshot(before)).resolves.toEqual({
+      restored: true,
+      snapshot: before,
+    });
+    expect(modify.mock.calls).toEqual([
+      ['cmp-native-v4', { x: 50, y: 780 }],
+      ['cmp-native-v4', { x: 300, y: -400 }],
+    ]);
+  });
+
+  it('does not replace real vendor values or fabricate blank values from absent or failed readers', async () => {
+    const component = {
+      getState_ComponentType: () => 'part',
+      getState_X: () => 300,
+      getState_Y: () => -400,
+      getState_Manufacturer: () => ' ACME ',
+      getState_ManufacturerId: () => 'MPN-123',
+      getState_Supplier: () => {
+        throw new Error('getter unavailable');
+      },
+      getState_OtherProperty: () => ({ Description: '  Keep exact  ' }),
+    };
+    const { operations } = createSubject(
+      { SCH_PrimitiveComponent: { get: vi.fn().mockResolvedValue(component) } },
+      {
+        getEasyedaVersion: () => '4.1.105',
+        readState: (value, key) => {
+          try {
+            return readState(value, key);
+          } catch {
+            return undefined;
+          }
+        },
+      },
+    );
+    const snapshot = await operations.getPrimitiveSnapshot('cmp-vendor', 'component');
+    expect(snapshot.property).toEqual({
+      x: 300,
+      y: -400,
+      manufacturer: ' ACME ',
+      manufacturerId: 'MPN-123',
+      otherProperty: { Description: '  Keep exact  ' },
+    });
+  });
+
+  it.each(['3.2.209', '4.1.106', undefined])(
+    'preserves the raw vendor metadata distinction on unverified runtime %s',
+    async (version) => {
+      let vendorValue: string | undefined = undefined;
+      const component = {
+        getState_ComponentType: () => 'part',
+        getState_X: () => 300,
+        getState_Y: () => -400,
+        getState_Manufacturer: () => vendorValue,
+      };
+      const { operations } = createSubject(
+        { SCH_PrimitiveComponent: { get: vi.fn().mockResolvedValue(component) } },
+        { getEasyedaVersion: () => version },
+      );
+      const before = await operations.getPrimitiveSnapshot('cmp-other-version', 'component');
+      expect(before.property).not.toHaveProperty('manufacturer');
+      vendorValue = '';
+      const after = await operations.getPrimitiveSnapshot('cmp-other-version', 'component');
+      expect(after.property).toHaveProperty('manufacturer', '');
+    },
+  );
+
   it('merges component state and contains a failed pin-coordinate read', async () => {
     const pinFailure = new Error('pins unavailable');
     const modify = vi.fn().mockResolvedValue({ ok: true });

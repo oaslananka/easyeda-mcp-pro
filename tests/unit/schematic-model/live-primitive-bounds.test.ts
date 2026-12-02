@@ -53,6 +53,10 @@ describe('gatherLivePrimitiveBounds', () => {
     expect(item.rotation).toBe(90);
     expect(item.availability).toBe('available');
     expect(item.geometrySource).toBe('runtime');
+    // Native sheet-space bounds are exact; the sheet Y axis itself is derived
+    // from the verified EasyEDA A4 coordinate convention, not the bbox API.
+    expect(item.coordinateOrigin).toEqual({ x: 0, y: 0, yAxis: 'up', source: 'derived' });
+    expect(result.coordinateOrigins).toEqual([{ x: 0, y: 0, yAxis: 'up', source: 'derived' }]);
     expect(item.confidence).toBe('exact');
     expect(item.body).toMatchObject({
       bounds: { x: 924.5, y: -294.5, width: 21, height: 9 },

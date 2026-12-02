@@ -38,30 +38,35 @@ describe('live sheet geometry evidence', () => {
     expect(result.titleBlockBounds!.x).toBeLessThanOrEqual(450);
   });
 
-  it('accepts the exact A4 dimensions reported as numbers by native V4.1.105', () => {
-    const raw = structuredClone(NATIVE_A4);
-    const titleBlockData = {
-      ...raw.currentPage.titleBlockData,
-      Width: { value: 1170 },
-      Height: { value: 825 },
-      'Blade Width': { value: 10 },
+  it('accepts the numerically encoded A4 frame observed in EasyEDA Pro V4.1.105', () => {
+    const raw = {
+      currentPage: {
+        ...NATIVE_A4.currentPage,
+        titleBlockData: {
+          ...NATIVE_A4.currentPage.titleBlockData,
+          Width: { value: 1170 },
+          Height: { value: 825 },
+          'Blade Width': { value: 10 },
+        },
+      },
     };
-    expect(
-      buildEngineSheetGeometry({
-        currentPage: { ...raw.currentPage, titleBlockData },
-      }),
-    ).toEqual(buildEngineSheetGeometry(NATIVE_A4));
+    expect(buildEngineSheetGeometry(raw).bounds).toEqual({ x: 0, y: 0, width: 1170, height: 825 });
+    expect(buildEngineSheetGeometry(raw)).toEqual(buildEngineSheetGeometry(NATIVE_A4));
   });
 
   it.each([
     ['Width', 1171],
     ['Height', 824],
+    ['Blade Width', 11],
     ['Blade Width', 0],
     ['Width', true],
     ['Width', '01170'],
     ['Width', ' 1170 '],
+    ['Width', '1170.0'],
+    ['Width', Number.NaN],
+    ['Border', 1],
     ['Title Block Position', 3],
-  ])('still refuses mismatched or unverified frame field %s=%j', (field, value) => {
+  ])('still rejects unverified native A4 field %s=%s', (field, value) => {
     const raw = {
       currentPage: {
         ...NATIVE_A4.currentPage,

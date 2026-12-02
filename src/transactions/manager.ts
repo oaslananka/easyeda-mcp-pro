@@ -355,6 +355,7 @@ export class TransactionManager {
           `Operation ${operation.id} failed and automatic compensation failed`,
         );
       }
+      const causeCode = (error as { code?: unknown } | null)?.code;
       throw new TransactionError(
         'TRANSACTION_OPERATION_FAILED',
         `Transactional modification failed: ${operation.error}`,
@@ -363,6 +364,7 @@ export class TransactionManager {
           operationId: operation.id,
           compensation,
           cause: operation.error,
+          ...(typeof causeCode === 'string' ? { causeCode } : {}),
         },
       );
     }

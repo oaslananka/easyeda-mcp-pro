@@ -36,7 +36,7 @@ function record(value: unknown): Record<string, unknown> {
 
 /**
  * Only the standard A4 frame below has been verified in the native editor
- * (3.2.209, #1219; 4.1.105, #850). Its dimensions are exposed as wrapped
+ * (3.2.209, #1219; 4.1.105, #850/#1223). Its dimensions are exposed as wrapped
  * title-block values (strings in V3, numbers in V4);
  * the bottom-left origin and right-bottom title block are visually verified,
  * not explicit origin metadata. Do not infer the axis from component positions:
@@ -48,21 +48,28 @@ export function buildEngineSheetGeometry(rawSheetInfo: unknown): SchematicSheetG
   const expected = {
     Symbol: 'Drawing-Symbol_A4',
     'Page Size': 'A4',
-    Width: 1170,
-    Height: 825,
+    Width: '1170',
+    Height: '825',
     Border: '1',
-    'Blade Width': 10,
+    'Blade Width': '10',
     'Title Block Position': '3',
     'Title Block': '1',
   };
-  if (
-    page.showTitleBlock !== true ||
-    !Object.entries(expected).every(([key, value]) => {
-      const actual = record(data[key]).value;
-      // Accept only the two observed exact representations of dimensional fields.
-      return actual === value || (typeof value === 'number' && actual === String(value));
-    })
-  ) {
+  // EasyEDA Pro 4.1.105 can expose these three measured A4 dimensions as
+  // numbers instead of the strings returned by 3.2.209. Accept only the exact
+  // numeric equivalents; keep all other native frame metadata strict.
+  const numericDimensions = new Set(['Width', 'Height', 'Blade Width']);
+  const matchesVerifiedField = ([key, expectedValue]: [string, string]): boolean => {
+    const actual = record(data[key]).value;
+    return (
+      actual === expectedValue ||
+      (numericDimensions.has(key) &&
+        typeof actual === 'number' &&
+        Number.isFinite(actual) &&
+        actual === Number(expectedValue))
+    );
+  };
+  if (page.showTitleBlock !== true || !Object.entries(expected).every(matchesVerifiedField)) {
     throw new Error(
       'Native sheet geometry is unverified. Placement and autofix require a verified sheet frame; no moves were planned.',
     );

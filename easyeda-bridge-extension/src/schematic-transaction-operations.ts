@@ -17,7 +17,10 @@ import {
   sameNativeMarkerContext,
 } from './schematic-marker-scope.js';
 import { isRecord } from './utils.js';
-import { createNativeTransactionalDeleteGuard } from './schematic-native-delete-guard.js';
+import {
+  createNativeTransactionalDeleteGuard,
+  witnessedSnapshotMatches,
+} from './schematic-native-delete-guard.js';
 
 export type PublicTextAlignMode = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
@@ -241,6 +244,24 @@ function componentMoveOrigin(
   return undefined;
 }
 
+/** The native beta modify API accepts partial properties. Replaying unrelated
+ * attributes can normalize user text (observed Description trailing space loss). */
+function isPositionOnlyModification(property: Record<string, unknown>): boolean {
+  const keys = Object.keys(property);
+  return keys.length > 0 && keys.every((key) => key === 'x' || key === 'y');
+}
+
+function componentPositionRestore(
+  expected: SchematicPrimitiveSnapshot,
+  current: SchematicPrimitiveSnapshot,
+): Record<string, unknown> | undefined {
+  const { x, y } = expected.property;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+  return witnessedSnapshotMatches(expected, { ...current, property: { ...current.property, x, y } })
+    ? { x, y }
+    : undefined;
+}
+
 export function createSchematicTransactionOperations(
   dependencies: SchematicTransactionDependencies,
 ): SchematicTransactionOperations {
@@ -431,6 +452,31 @@ export function createSchematicTransactionOperations(
     return null;
   }
 
+  /**
+   * EasyEDA 4.1.105 materializes absent vendor strings as empty strings on a
+   * position-only component modify. Both encode no vendor metadata. Canonicalize
+   * only the four documented optional getters on the witnessed runtime, and
+   * only after a successful getter read. Never infer a value from a missing or
+   * throwing getter, trim text, or normalize nonempty/custom properties.
+   */
+  function readComponentVendorMetadata(
+    current: unknown,
+    key: 'Manufacturer' | 'ManufacturerId' | 'Supplier' | 'SupplierId',
+    normalizeBlank: boolean,
+  ): unknown {
+    const value = safeGetState(current, key);
+    if (value !== undefined || !normalizeBlank || !isRecord(current)) return value;
+    const getter = current[`getState_${key}`];
+    if (typeof getter !== 'function') return value;
+    try {
+      const observed = getter.call(current);
+      return observed === undefined ? '' : observed;
+    } catch (error) {
+      logRecoverableError(`Failed to verify optional component metadata ${key}`, error);
+      return value;
+    }
+  }
+
   function componentSnapshotProperty(
     current: unknown,
     componentType: string,
@@ -463,6 +509,9 @@ export function createSchematicTransactionOperations(
         direction: componentType === 'netport' ? safeGetState(current, 'Direction') : undefined,
       });
     }
+    const normalizeBlank =
+      (componentType === 'part' || componentType === 'component') &&
+      dependencies.getEasyedaVersion?.() === '4.1.105';
     return compactDefinedRecord({
       x: safeGetState(current, 'X'),
       y: safeGetState(current, 'Y'),
@@ -473,10 +522,10 @@ export function createSchematicTransactionOperations(
       designator: safeGetState(current, 'Designator'),
       name: safeGetState(current, 'Name'),
       uniqueId: safeGetState(current, 'UniqueId'),
-      manufacturer: safeGetState(current, 'Manufacturer'),
-      manufacturerId: safeGetState(current, 'ManufacturerId'),
-      supplier: safeGetState(current, 'Supplier'),
-      supplierId: safeGetState(current, 'SupplierId'),
+      manufacturer: readComponentVendorMetadata(current, 'Manufacturer', normalizeBlank),
+      manufacturerId: readComponentVendorMetadata(current, 'ManufacturerId', normalizeBlank),
+      supplier: readComponentVendorMetadata(current, 'Supplier', normalizeBlank),
+      supplierId: readComponentVendorMetadata(current, 'SupplierId', normalizeBlank),
       otherProperty:
         (safeGetState(current, 'OtherProperty') as Record<string, unknown> | undefined) || {},
     });
@@ -1566,6 +1615,18 @@ export function createSchematicTransactionOperations(
     return { oldX, oldY, merged };
   }
 
+  function requireNativeComponentModifyResult(result: unknown): void {
+    if (result == null) {
+      // The beta API permits an undefined result. A write may already have
+      // occurred, so report ambiguity without silently succeeding or retrying.
+      throw newBridgeError(
+        'NATIVE_MODIFY_RESULT_UNVERIFIED',
+        'Native component modification returned no result; the document state is uncertain.',
+        'Inspect the component in EasyEDA and read its saved state before any retry.',
+      );
+    }
+  }
+
   async function tryModifyComponent(
     primitiveId: string,
     property: Record<string, unknown>,
@@ -1597,6 +1658,19 @@ export function createSchematicTransactionOperations(
       failUnverifiedMove('Component position or identity unavailable; move refused.');
     const moveOrigin = componentMoveOrigin(oldX, oldY, property);
     if (moveOrigin) {
+      const attributes = safeGetState(current, 'OtherProperty');
+      if (
+        isRecord(attributes) &&
+        Object.values(attributes).some(
+          (value) => typeof value === 'string' && value.trim() !== value,
+        )
+      ) {
+        throw newBridgeError(
+          'MOVE_ATTRIBUTE_PRESERVATION_UNVERIFIED',
+          'Native move refused: whitespace-sensitive component attributes may be altered.',
+          'Move the component manually without changing its attributes.',
+        );
+      }
       const pins = await getComponentPinCoordinates(primitiveId);
       await assertSafeUnwiredMove(
         pins,
@@ -1604,7 +1678,11 @@ export function createSchematicTransactionOperations(
         (merged.y as number) - moveOrigin.y,
       );
     }
-    const result = await primitiveClass.modify(primitiveId, merged);
+    const result = await primitiveClass.modify(
+      primitiveId,
+      isPositionOnlyModification(property) ? property : merged,
+    );
+    requireNativeComponentModifyResult(result);
     return handled({ result, followedWireIds: [], wireFollowFailures: [] });
   }
 
@@ -1778,7 +1856,13 @@ export function createSchematicTransactionOperations(
     input: unknown,
   ): Promise<{ restored: true; snapshot: SchematicPrimitiveSnapshot }> {
     const snapshot = parseSchematicPrimitiveSnapshot(input);
-    await modifyPrimitive(snapshot.primitiveId, snapshot.property);
+    let property = snapshot.property;
+    if (snapshot.primitiveKind === 'component') {
+      const current = await getSchematicPrimitiveSnapshot(snapshot.primitiveId, 'component');
+      if (witnessedSnapshotMatches(snapshot, current)) return { restored: true, snapshot: current };
+      property = componentPositionRestore(snapshot, current) ?? property;
+    }
+    await modifyPrimitive(snapshot.primitiveId, property);
     return {
       restored: true,
       snapshot: await getSchematicPrimitiveSnapshot(snapshot.primitiveId),

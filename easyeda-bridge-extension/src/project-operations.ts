@@ -421,10 +421,16 @@ export function createProjectOperations({
     return { doc };
   }
 
-  async function waitForFocus(projectId: string, documentId: string): Promise<boolean> {
+  async function waitForFocus(projectId: string, doc: Document): Promise<boolean> {
+    const expectedType = doc.type === 'schematic' ? 1 : doc.type === 'pcb' ? 3 : undefined;
+    if (expectedType === undefined) return false;
     for (let attempt = 0; attempt < 20; attempt++) {
       const focused = await focusedDocument();
-      if (id(focused?.uuid) === documentId && id(focused?.parentProjectUuid) === projectId)
+      if (
+        id(focused?.uuid) === doc.documentId &&
+        id(focused?.parentProjectUuid) === projectId &&
+        focused?.documentType === expectedType
+      )
         return true;
       await new Promise((resolve) => setTimeout(resolve, 250));
     }
@@ -444,7 +450,7 @@ export function createProjectOperations({
     if (!tabId) return { success: false, status: 'native_open_failed', ...base };
     if ((await native('dmt_EditorControl.activateDocument', tabId)) !== true)
       return { success: false, status: 'native_activation_failed', ...base, tabId };
-    return (await waitForFocus(projectId, documentId))
+    return (await waitForFocus(projectId, doc))
       ? { success: true, status: 'activated', ...base, type: doc.type, tabId }
       : { success: false, status: 'focus_not_verified', ...base, tabId };
   }

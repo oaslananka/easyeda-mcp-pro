@@ -524,6 +524,9 @@ const layoutAutofixApplyOutputSchema = z.object({
     ])
     .optional(),
   errorCode: z.string().optional(),
+  nativeFailureCode: z
+    .enum(['CONNECTED_COMPONENT_MOVE_UNSAFE', 'NATIVE_MODIFY_RESULT_UNVERIFIED'])
+    .optional(),
   error: z.string().optional(),
 });
 
@@ -1268,8 +1271,8 @@ export function registerSchematicLayoutTools(
     name: 'easyeda_schematic_layout_autofix_apply',
     title: 'Apply cosmetic schematic layout autofix moves',
     description:
-      'Apply cosmetic moves in a snapshot-backed transaction. Refuses missing component bounds or ambiguous pin endpoints before writing. ' +
-      'Verifies connectivity after each batch; connectivity changes or write failures trigger rollback. dryRun:true previews only.',
+      'Apply component moves with complete bounds and unambiguous pins; connected or whitespace-sensitive components may be refused. ' +
+      'Checks position, properties, geometry and connectivity; failures roll back or report unverified recovery. dryRun:true previews only.',
     profile: 'pro',
     evidence: ['runtime-probe', 'inferred'],
     risk: 'high',
@@ -1324,6 +1327,7 @@ export function registerSchematicLayoutTools(
         ...(result.transactionId ? { transactionId: result.transactionId } : {}),
         ...(result.transactionState ? { transactionState: result.transactionState } : {}),
         ...(result.errorCode ? { errorCode: result.errorCode } : {}),
+        ...(result.nativeFailureCode ? { nativeFailureCode: result.nativeFailureCode } : {}),
         ...(result.error ? { error: result.error } : {}),
       };
     },
