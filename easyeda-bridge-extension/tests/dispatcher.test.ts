@@ -3181,7 +3181,7 @@ describe('createDispatcher', () => {
       });
     });
 
-    it('restores an exact snapshot through the normal safe modify path', async () => {
+    it('returns an already restored exact component snapshot without a redundant native write', async () => {
       const modify = vi.fn(async () => true);
       const component = fakeComponent({
         ComponentType: 'part',
@@ -3207,10 +3207,7 @@ describe('createDispatcher', () => {
         snapshot,
       })) as Record<string, any>;
 
-      expect(modify).toHaveBeenCalledWith(
-        'r1-id',
-        expect.objectContaining({ x: 100, y: 200, designator: 'R1', name: '1k' }),
-      );
+      expect(modify).not.toHaveBeenCalled();
       expect(result).toMatchObject({
         restored: true,
         snapshot: {

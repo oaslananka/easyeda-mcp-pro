@@ -19,9 +19,11 @@ import {
   getPrimitiveSnapshot,
   rollbackEasyedaTransaction,
   type TransactionBridgeCaller,
+  type PrimitiveSnapshotResult,
 } from '../transactions/easyeda.js';
-import type { TransactionManager } from '../transactions/manager.js';
+import { TransactionError, type TransactionManager } from '../transactions/manager.js';
 import type { TransactionRecord } from '../transactions/model.js';
+import { stableHash } from '../transactions/stable.js';
 import { checkPlacement, type PlacementConstraintRegion } from './placement.js';
 
 export type AutofixPrimitiveType =
@@ -110,6 +112,10 @@ export interface ApplyLayoutAutofixOptions {
   readConnectivity: () => Promise<ConnectivityFingerprint>;
   operationFactory?: (move: LayoutAutofixMove, index: number) => SchematicOperation;
   batchSize?: number;
+  /** Independently verify the live rendered layout before committing. */
+  verifyLayout?: () => Promise<void>;
+  /** Independently verify restoration of the live rendered layout after compensation. */
+  verifyRollbackLayout?: () => Promise<void>;
   stableRead?: StableReadOptions<ConnectivityFingerprint>;
 }
 
@@ -122,6 +128,9 @@ export interface LayoutAutofixApplyResult {
   connectivityDiff?: ConnectivityFingerprintDiff;
   batchesVerified: number;
   actualStateReadAfterFailure: boolean;
+  rollbackVerified?: boolean;
+  /** Native refusal cause, distinct from the rollback outcome. */
+  nativeFailureCode?: 'CONNECTED_COMPONENT_MOVE_UNSAFE' | 'NATIVE_MODIFY_RESULT_UNVERIFIED';
   report: LayoutAutofixReport;
 }
 
@@ -383,10 +392,13 @@ export function previewLayoutAutofix(input: LayoutAutofixPreviewInput): LayoutAu
 }
 
 function defaultOperationFactory(move: LayoutAutofixMove, index: number): SchematicOperation {
+  if (move.primitiveType !== 'component' || move.property !== 'position') {
+    throw new Error('Native autofix supports only verified component position changes.');
+  }
   const input: Readonly<Record<string, unknown>> = {
     primitiveId: move.primitiveId,
     cosmeticOnly: true,
-    changes: move.property === 'position' ? { position: move.to } : { bounds: move.to },
+    changes: { x: move.to.x, y: move.to.y },
   };
   return {
     operationId: operationId('modifyComponent', input, index),
@@ -444,6 +456,196 @@ function assertUnambiguousConnectivity(beforeFingerprint: ConnectivityFingerprin
   }
 }
 
+async function readStableComponentSnapshot(
+  options: ApplyLayoutAutofixOptions,
+  targetId: string,
+): Promise<PrimitiveSnapshotResult> {
+  const read = await readStable(() => getPrimitiveSnapshot(options.bridge, targetId, 'component'), {
+    attempts: options.stableRead?.attempts,
+    delayMs: options.stableRead?.delayMs,
+    fingerprint: stableHash,
+  });
+  const snapshot = read.value;
+  if (
+    !read.stable ||
+    snapshot?.primitiveId !== targetId ||
+    snapshot.primitiveKind !== 'component' ||
+    !Number.isFinite(snapshot.property?.x) ||
+    !Number.isFinite(snapshot.property?.y)
+  ) {
+    throw new Error('Native component position or identity could not be verified.');
+  }
+  return snapshot;
+}
+
+/** Native 3.2.209 may normalize attribute whitespace even when writing x/y only.
+ * Reject the observed non-reversible attribute risk; this is not a general proof
+ * of native move safety. Full snapshot and connectivity verification still apply. */
+function assertPositionAttributesSafe(snapshot: PrimitiveSnapshotResult): void {
+  const attributes = snapshot.property?.otherProperty;
+  if (
+    attributes &&
+    typeof attributes === 'object' &&
+    Object.values(attributes).some((value) => typeof value === 'string' && value.trim() !== value)
+  ) {
+    throw new Error(
+      'Native move refused: whitespace-sensitive component attributes may be altered. Move this component manually.',
+    );
+  }
+}
+
+function assertMoveOrigin(snapshot: PrimitiveSnapshotResult, move: LayoutAutofixMove): void {
+  if (snapshot.property?.x !== move.from.x || snapshot.property?.y !== move.from.y) {
+    throw new Error('Native component position changed after preview; inspect and preview again.');
+  }
+}
+
+async function preflightMoveSnapshots(
+  options: ApplyLayoutAutofixOptions,
+  moves: readonly LayoutAutofixMove[],
+): Promise<void> {
+  for (const move of moves) {
+    const snapshot = await readStableComponentSnapshot(options, move.primitiveId);
+    assertPositionAttributesSafe(snapshot);
+    assertMoveOrigin(snapshot, move);
+  }
+}
+
+function assertReviewedPositionOperation(
+  move: LayoutAutofixMove,
+  operation: SchematicOperation,
+): void {
+  const targetId = move.primitiveId;
+  if (
+    operation.targetPrimitiveIds?.length !== 1 ||
+    operation.targetPrimitiveIds[0] !== targetId ||
+    operation.input.primitiveId !== targetId ||
+    operation.input.cosmeticOnly !== true ||
+    move.primitiveType !== 'component' ||
+    move.property !== 'position' ||
+    ![move.from.x, move.from.y, move.to.x, move.to.y].every(Number.isFinite)
+  ) {
+    throw new Error('Unsupported native autofix move or operation target.');
+  }
+  const changes = { x: move.to.x, y: move.to.y };
+  if (
+    operation.kind !== 'modifyComponent' ||
+    stableHash(operation.input.changes) !== stableHash(changes)
+  ) {
+    throw new Error('Native autofix operation does not match the reviewed position move.');
+  }
+}
+
+async function applyVerifiedMove(
+  options: ApplyLayoutAutofixOptions,
+  transactionId: string,
+  move: LayoutAutofixMove,
+  operation: SchematicOperation,
+): Promise<void> {
+  assertReviewedPositionOperation(move, operation);
+  const targetId = move.primitiveId;
+  const changes = { x: move.to.x, y: move.to.y };
+  const before = await readStableComponentSnapshot(options, targetId);
+  assertPositionAttributesSafe(before);
+  assertMoveOrigin(before, move);
+  const expected = stableHash({ ...before, property: { ...before.property, ...changes } });
+  const result = await options.transactionManager.runModify(transactionId, targetId, {
+    getSnapshot: () => readStableComponentSnapshot(options, targetId),
+    apply: async () => {
+      const current = await readStableComponentSnapshot(options, targetId);
+      if (stableHash(current) !== stableHash(before)) {
+        throw new Error('Native component changed before autofix; preview again.');
+      }
+      const response = await options.bridge.call('schematic.modifyPrimitive', {
+        primitiveId: targetId,
+        property: changes,
+      });
+      if (stableHash(await readStableComponentSnapshot(options, targetId)) !== expected) {
+        throw new Error(
+          'Native component did not reach the requested position or its properties changed.',
+        );
+      }
+      return response;
+    },
+    restore: (snapshot) => options.bridge.call('schematic.restorePrimitiveSnapshot', { snapshot }),
+  });
+  if (
+    result.operation.beforeHash !== stableHash(before) ||
+    result.operation.afterHash !== expected
+  ) {
+    throw new Error('Native component position readback changed during autofix.');
+  }
+}
+
+function recognizedNativeFailureCode(
+  error: unknown,
+): LayoutAutofixApplyResult['nativeFailureCode'] {
+  if (!(error instanceof TransactionError)) return undefined;
+  const code = error.details?.causeCode;
+  if (code === 'CONNECTED_COMPONENT_MOVE_UNSAFE' || code === 'NATIVE_MODIFY_RESULT_UNVERIFIED') {
+    return code;
+  }
+  return undefined;
+}
+
+async function verifyAutofixRollback(
+  options: ApplyLayoutAutofixOptions,
+  transactionId: string,
+  before: ConnectivityFingerprint,
+): Promise<boolean> {
+  try {
+    const transaction = options.transactionManager.get(transactionId);
+    // Do not retry a failed compensation against an ambiguous native state.
+    if (transaction?.state === 'failed') return false;
+    if (transaction?.state !== 'rolled-back') {
+      await rollbackEasyedaTransaction(options.transactionManager, transactionId, options.bridge);
+    }
+    const rolledBack = options.transactionManager.get(transactionId);
+    if (rolledBack?.state !== 'rolled-back' || !rolledBack.rollbackComplete) return false;
+    for (const operation of rolledBack.operations) {
+      if (
+        !operation.beforeHash ||
+        stableHash(await readStableComponentSnapshot(options, operation.target.id)) !==
+          operation.beforeHash
+      ) {
+        return false;
+      }
+    }
+    const restored = await stableConnectivityRead(options.readConnectivity, options.stableRead);
+    if (!compareConnectivityFingerprints(before, restored).equal) return false;
+    await options.verifyRollbackLayout?.();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function verifyBeforeCommit(
+  options: ApplyLayoutAutofixOptions,
+  transactionId: string,
+  before: ConnectivityFingerprint,
+): Promise<ConnectivityFingerprint> {
+  await options.verifyLayout?.();
+  const pending = options.transactionManager.get(transactionId);
+  for (const operation of pending?.operations ?? []) {
+    if (
+      !operation.afterHash ||
+      stableHash(await readStableComponentSnapshot(options, operation.target.id)) !==
+        operation.afterHash
+    ) {
+      throw new Error('Native position or component properties changed before autofix commit.');
+    }
+  }
+  const lastFingerprint = await stableConnectivityRead(
+    options.readConnectivity,
+    options.stableRead,
+  );
+  if (!compareConnectivityFingerprints(before, lastFingerprint).equal) {
+    throw new Error('Layout autofix changed electrical connectivity before commit.');
+  }
+  return lastFingerprint;
+}
+
 export async function applyLayoutAutofix(
   preview: LayoutAutofixPreview,
   options: ApplyLayoutAutofixOptions,
@@ -474,53 +676,36 @@ export async function applyLayoutAutofix(
     };
   }
   assertUnambiguousConnectivity(beforeFingerprint);
+  await preflightMoveSnapshots(options, preview.moves);
   const operationFactory = options.operationFactory ?? defaultOperationFactory;
-  const operations = preview.moves.map((move, index) => operationFactory(move, index));
+  const operations = preview.moves.map((move, index) => {
+    const operation = operationFactory(move, index);
+    // Reject a mismatched operation log before acquiring a native transaction.
+    assertReviewedPositionOperation(move, operation);
+    return { move, operation };
+  });
   const operationBatches = batches(operations, Math.max(1, options.batchSize ?? 20));
   const started = options.transactionManager.begin({
     documentId: options.documentId,
     label: 'schematic-layout-autofix',
   });
-  const bridge = options.bridge;
   let verified = 0;
-  let lastFingerprint = beforeFingerprint;
   try {
     for (const batch of operationBatches) {
-      for (const operation of batch) {
-        const targetId = operation.targetPrimitiveIds?.[0];
-        if (!targetId) {
-          throw new Error(`Operation ${operation.operationId} has no target primitive.`);
-        }
-        const changes = (operation.input as { changes?: unknown }).changes;
-        await options.transactionManager.runModify(started.id, targetId, {
-          getSnapshot: () => getPrimitiveSnapshot(bridge, targetId),
-          apply: () =>
-            bridge.call('schematic.modifyPrimitive', { primitiveId: targetId, property: changes }),
-          restore: (snapshot) => bridge.call('schematic.restorePrimitiveSnapshot', { snapshot }),
-        });
+      for (const { move, operation } of batch) {
+        await applyVerifiedMove(options, started.id, move, operation);
       }
-      lastFingerprint = await stableConnectivityRead(options.readConnectivity, options.stableRead);
-      const diff = compareConnectivityFingerprints(beforeFingerprint, lastFingerprint);
+      const batchFingerprint = await stableConnectivityRead(
+        options.readConnectivity,
+        options.stableRead,
+      );
+      const diff = compareConnectivityFingerprints(beforeFingerprint, batchFingerprint);
       if (!diff.equal) {
-        await rollbackEasyedaTransaction(options.transactionManager, started.id, bridge);
-        const result: LayoutAutofixApplyResult = {
-          applied: false,
-          transaction: options.transactionManager.get(started.id),
-          preview,
-          beforeFingerprint,
-          afterFingerprint: lastFingerprint,
-          connectivityDiff: diff,
-          batchesVerified: verified,
-          actualStateReadAfterFailure: true,
-          report: preview.report,
-        };
-        throw new LayoutAutofixConnectivityError(
-          'Layout autofix changed electrical connectivity; the transaction was rolled back.',
-          result,
-        );
+        throw new Error('Layout autofix changed electrical connectivity.');
       }
       verified += 1;
     }
+    const lastFingerprint = await verifyBeforeCommit(options, started.id, beforeFingerprint);
     await options.transactionManager.validate(started.id, []);
     const transaction = options.transactionManager.commit(started.id);
     const diff = compareConnectivityFingerprints(beforeFingerprint, lastFingerprint);
@@ -536,34 +721,39 @@ export async function applyLayoutAutofix(
       report: appliedReport(preview),
     };
   } catch (error) {
-    if (error instanceof LayoutAutofixConnectivityError) throw error;
-    let actualStateReadAfterFailure = false;
-    let afterFingerprint = lastFingerprint;
+    let afterFingerprint: ConnectivityFingerprint | undefined;
     try {
-      afterFingerprint = await options.readConnectivity();
-      actualStateReadAfterFailure = true;
+      afterFingerprint = await stableConnectivityRead(options.readConnectivity, options.stableRead);
     } catch {
-      // Preserve the original write/transaction failure when readback is also unavailable.
+      // An unavailable read is not evidence that connectivity is unchanged.
     }
-    try {
-      await rollbackEasyedaTransaction(options.transactionManager, started.id, bridge);
-    } catch {
-      // The manager may already have rolled back after an apply timeout or adapter failure.
-    }
-    const diff = compareConnectivityFingerprints(beforeFingerprint, afterFingerprint);
+    const rollbackVerified = await verifyAutofixRollback(options, started.id, beforeFingerprint);
     const result: LayoutAutofixApplyResult = {
       applied: false,
       transaction: options.transactionManager.get(started.id),
       preview,
       beforeFingerprint,
-      afterFingerprint,
-      connectivityDiff: diff,
+      ...(afterFingerprint
+        ? {
+            afterFingerprint,
+            connectivityDiff: compareConnectivityFingerprints(beforeFingerprint, afterFingerprint),
+          }
+        : {}),
       batchesVerified: verified,
-      actualStateReadAfterFailure,
-      report: preview.report,
+      actualStateReadAfterFailure: afterFingerprint !== undefined,
+      rollbackVerified,
+      nativeFailureCode: recognizedNativeFailureCode(error),
+      report: {
+        fixed: [],
+        skipped: preview.report.skipped,
+        remaining: preview.violations.map((issue) => issue.id),
+      },
     };
+    const reason = error instanceof Error ? error.message : 'Layout autofix failed.';
     throw new LayoutAutofixConnectivityError(
-      error instanceof Error ? error.message : 'Layout autofix failed.',
+      rollbackVerified
+        ? reason + ' Native rollback verified.'
+        : reason + ' Rollback could not be verified; inspect the native document before retrying.',
       result,
     );
   }

@@ -116,7 +116,7 @@ These tools are profile-gated. Set the `TOOL_PROFILE` environment variable to en
 | `easyeda_schematic_delete_primitive`               | `core`         | `medium` | Delete primitives by UUID. Single text deletion is supported only on EasyEDA Pro 4.1.105; unknown versions and mixed batches fail closed. Native success does not prove persistence: cold reopen to verify. Use projectId + transactionId for rollback-backed deletion. Without transactionId, deletion is standalone.        |
 | `easyeda_schematic_device_subparts`                | `core`         | `low`    | Read the exact sub-part names and declared footprint from a device library record. Use the UUIDs returned by search_device. This is read-only metadata: it does not place units, prove shared designators, pin connectivity, or a single BOM component.                                                                       |
 | `easyeda_schematic_layout_autofix`                 | `pro`          | `low`    | Preview cosmetic moves for title-block, boundary and component overlaps on verified native A4. Unknown frames are refused; missing component bounds are reported and block moves. Read-only. Apply requires confirmation and connectivity verification.                                                                       |
-| `easyeda_schematic_layout_autofix_apply`           | `pro`          | `high`   | Apply cosmetic moves in a snapshot-backed transaction. Refuses missing component bounds or ambiguous pin endpoints before writing. Verifies connectivity after each batch; connectivity changes or write failures trigger rollback. dryRun:true previews only.                                                                |
+| `easyeda_schematic_layout_autofix_apply`           | `pro`          | `high`   | Apply component moves with complete bounds and unambiguous pins; connected or whitespace-sensitive components may be refused. Checks position, properties, geometry and connectivity; failures roll back or report unverified recovery. dryRun:true previews only.                                                            |
 | `easyeda_schematic_layout_qa`                      | `pro`          | `low`    | Run a normalized post-write QA pass combining runtime DRC/ERC, expected component/pin topology, rendered primitive bounds, title-block and page constraints, wiring/grouping checks, and connectivity fingerprints, with optional full-page visual evidence. Critical geometry or connectivity findings always block commit.  |
 | `easyeda_schematic_modify_primitive`               | `core`         | `medium` | Modify a schematic primitive while preserving omitted fields. With transactionId and projectId, snapshot and restore after failed writes/read-back. Connected or unverified component moves fail closed before mutation.                                                                                                      |
 | `easyeda_schematic_net_detail`                     | `core`         | `low`    | Get full details for a specific net in the current schematic context including connected pins and components. Explicit focused scope is supported; page/all_pages scopes fail closed on EasyEDA Pro 3.2.149.                                                                                                                  |
@@ -3992,7 +3992,7 @@ Returns a JSON object matching the schema:
 
 **Profile:** `pro` | **Risk Level:** `high`
 
-> Apply cosmetic moves in a snapshot-backed transaction. Refuses missing component bounds or ambiguous pin endpoints before writing. Verifies connectivity after each batch; connectivity changes or write failures trigger rollback. dryRun:true previews only.
+> Apply component moves with complete bounds and unambiguous pins; connected or whitespace-sensitive components may be refused. Checks position, properties, geometry and connectivity; failures roll back or report unverified recovery. dryRun:true previews only.
 
 ### Input Parameters
 
@@ -4035,6 +4035,7 @@ Returns a JSON object matching the schema:
   transactionId: string (optional);
   transactionState: 'active' | 'validating' | 'validated' | 'committed' | 'rolling-back' | 'rolled-back' | 'failed' | 'expired' (optional);
   errorCode: string (optional);
+  nativeFailureCode: 'CONNECTED_COMPONENT_MOVE_UNSAFE' | 'NATIVE_MODIFY_RESULT_UNVERIFIED' (optional);
   error: string (optional);
   targetDocument: object (optional);
 }

@@ -56,6 +56,49 @@ describe('easyeda_schematic_layout_autofix', () => {
     expect(result).toMatchObject({ mode: 'preview', primitiveCount: 2, violations: [], moves: [] });
   });
 
+  it('previews read-only layout on EasyEDA Pro V4.1.105 numeric A4 metadata', async () => {
+    const numericA4 = {
+      currentPage: {
+        ...NATIVE_A4.currentPage,
+        titleBlockData: {
+          ...NATIVE_A4.currentPage.titleBlockData,
+          Width: { value: 1170 },
+          Height: { value: 825 },
+          'Blade Width': { value: 10 },
+        },
+      },
+    };
+    bridgeCall.mockImplementation(async (method: string) => {
+      if (method === 'schematic.getSheetInfo') return numericA4;
+      if (method === 'schematic.listComponents')
+        return {
+          total: 1,
+          items: [{ primitiveId: 'r1', reference: 'R1', x: 100, y: 300 }],
+        };
+      if (method === 'schematic.primitiveBounds')
+        return {
+          items: [{ primitiveId: 'r1', bounds: { minX: 90, maxX: 110, minY: 290, maxY: 310 } }],
+        };
+      throw new Error('Read-only preview must not call ' + method);
+    });
+
+    const result = await registry.get('easyeda_schematic_layout_autofix')?.handler(context, {
+      projectId: 'numeric-native-a4',
+    });
+    expect(result).toMatchObject({
+      mode: 'preview',
+      requiresConfirmWrite: true,
+      primitiveCount: 1,
+      violations: [],
+      moves: [],
+    });
+    expect(bridgeCall.mock.calls.map(([method]) => method)).toEqual([
+      'schematic.getSheetInfo',
+      'schematic.listComponents',
+      'schematic.primitiveBounds',
+    ]);
+  });
+
   it('does not plan moves for an unverified frame', async () => {
     bridgeCall.mockResolvedValueOnce({ currentPage: { name: 'P1' } });
     await expect(

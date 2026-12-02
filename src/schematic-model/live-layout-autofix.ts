@@ -1,4 +1,5 @@
 import { type ToolContext } from '../tools/types.js';
+import { readStable } from '../live/readback.js';
 import { gatherLivePrimitiveBounds, incompleteLiveBoundsMessage } from './live-primitive-bounds.js';
 import { buildEngineSheetGeometry } from './live-functional-layout.js';
 import { gatherLiveSchematicSnapshot } from './live-snapshot.js';
@@ -20,6 +21,7 @@ import {
 } from '../layout/autofix.js';
 import type { PlacementConstraintRegion } from '../layout/placement.js';
 import { getGlobalTransactionManager } from '../transactions/manager.js';
+import { stableHash } from '../transactions/stable.js';
 
 export interface GatherLiveLayoutAutofixPreviewOptions {
   allowlist?: Partial<LayoutAutofixAllowlist>;
@@ -33,6 +35,7 @@ export interface LiveLayoutAutofixPreviewResult {
   preview: LayoutAutofixPreview;
   primitiveCount: number;
   unavailablePrimitiveIds: string[];
+  geometryFingerprint: string;
 }
 
 const DEFAULT_ALLOWLIST: LayoutAutofixAllowlist = {
@@ -100,7 +103,17 @@ export async function gatherLiveLayoutAutofixPreview(
       reason,
     }));
   }
-  return { preview, primitiveCount: primitives.length, unavailablePrimitiveIds };
+  const geometryFingerprint = stableHash({
+    sheet,
+    primitives: [...primitives].sort((a, b) => a.id.localeCompare(b.id)),
+    unavailablePrimitiveIds: [...unavailablePrimitiveIds].sort(),
+  });
+  return {
+    preview,
+    primitiveCount: primitives.length,
+    unavailablePrimitiveIds,
+    geometryFingerprint,
+  };
 }
 
 export interface ApplyLiveLayoutAutofixOptions extends GatherLiveLayoutAutofixPreviewOptions {
@@ -123,6 +136,8 @@ export interface ApplyLiveLayoutAutofixResult {
   transactionId?: string;
   transactionState?: string;
   errorCode?: string;
+  /** Original native refusal code, separate from recovery status in errorCode. */
+  nativeFailureCode?: 'CONNECTED_COMPONENT_MOVE_UNSAFE' | 'NATIVE_MODIFY_RESULT_UNVERIFIED';
   error?: string;
 }
 
@@ -156,6 +171,9 @@ function toApplyResult(
     report: engineResult.report,
     ...(engineResult.transaction ? { transactionId: engineResult.transaction.id } : {}),
     ...(engineResult.transaction ? { transactionState: engineResult.transaction.state } : {}),
+    ...(engineResult.nativeFailureCode
+      ? { nativeFailureCode: engineResult.nativeFailureCode }
+      : {}),
     ...(errorInfo ?? {}),
   };
 }
@@ -175,11 +193,8 @@ export async function applyLiveLayoutAutofix(
   projectId: string,
   options: ApplyLiveLayoutAutofixOptions = {},
 ): Promise<ApplyLiveLayoutAutofixResult> {
-  const { preview, primitiveCount, unavailablePrimitiveIds } = await gatherLiveLayoutAutofixPreview(
-    ctx,
-    projectId,
-    options,
-  );
+  const { preview, primitiveCount, unavailablePrimitiveIds, geometryFingerprint } =
+    await gatherLiveLayoutAutofixPreview(ctx, projectId, options);
 
   if (options.dryRun) {
     return {
@@ -207,19 +222,51 @@ export async function applyLiveLayoutAutofix(
   }
   const transactionManager = getGlobalTransactionManager();
   try {
+    const verifyOriginalGeometry = async () => {
+      const read = await readStable(() => gatherLiveLayoutAutofixPreview(ctx, projectId, options), {
+        fingerprint: (value) => value.geometryFingerprint,
+      });
+      if (!read.stable || read.value.geometryFingerprint !== geometryFingerprint) {
+        throw new Error('Native layout readback does not match the original geometry.');
+      }
+    };
+    if (preview.moves.length > 0) await verifyOriginalGeometry();
     const result = await applyLayoutAutofix(preview, {
       confirmWrite: true,
       documentId: projectId,
       transactionManager,
       bridge: ctx.bridge,
       readConnectivity: () => readLiveConnectivityFingerprint(ctx, projectId),
+      verifyLayout: async () => {
+        const read = await readStable(() =>
+          gatherLiveLayoutAutofixPreview(ctx, projectId, options),
+        );
+        const actual = read.value;
+        const fixed = new Set(preview.moves.flatMap((move) => move.resolvesViolationIds));
+        const initial = new Set(preview.violations.map((violation) => violation.id));
+        if (
+          !read.stable ||
+          actual.unavailablePrimitiveIds.length > 0 ||
+          actual.primitiveCount !== primitiveCount ||
+          actual.preview.violations.some(
+            (violation) => fixed.has(violation.id) || !initial.has(violation.id),
+          )
+        ) {
+          throw new Error(
+            'Native layout readback does not confirm the planned geometry improvement.',
+          );
+        }
+      },
+      verifyRollbackLayout: verifyOriginalGeometry,
       ...(options.batchSize !== undefined ? { batchSize: options.batchSize } : {}),
     });
     return toApplyResult(base, result);
   } catch (error) {
     if (error instanceof LayoutAutofixConnectivityError) {
       return toApplyResult(base, error.result, {
-        errorCode: 'AUTOFIX_ROLLED_BACK',
+        errorCode: error.result.rollbackVerified
+          ? 'AUTOFIX_ROLLED_BACK'
+          : 'AUTOFIX_ROLLBACK_UNVERIFIED',
         error: error.message,
       });
     }
@@ -228,7 +275,11 @@ export async function applyLiveLayoutAutofix(
       applied: false,
       batchesVerified: 0,
       actualStateReadAfterFailure: false,
-      report: preview.report,
+      report: {
+        ...preview.report,
+        fixed: [],
+        remaining: preview.violations.map((issue) => issue.id),
+      },
       errorCode: 'AUTOFIX_APPLY_FAILED',
       error: error instanceof Error ? error.message : String(error),
     };

@@ -96,6 +96,16 @@ captured primitives and constraints; unavailable bounds, wires and independently
 unavailable text geometry remain evidence limitations. Inspect the preview and
 read back the actual layout before saving.
 
+Native 4.1.105 position-only moves can materialize absent optional manufacturer,
+manufacturer ID, supplier, and supplier ID strings as empty strings. For these
+four fields only, transaction snapshots on that verified runtime represent a
+successful getter's absent value as an empty string. Missing or failed getters
+do not earn that equivalence, and other runtime versions, nonempty values,
+whitespace, and custom attributes retain their original read-back semantics.
+This is a no-vendor-data representation contract, not byte-for-byte equality of
+the native file. Actual position, complete canonical snapshot, rendered bounds
+and connectivity verification still gate commit and rollback.
+
 ### Connectivity evidence limits
 
 Live fingerprints retain native pin identities when available and include explicitly reported
