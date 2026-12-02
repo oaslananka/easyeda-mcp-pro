@@ -4,7 +4,7 @@
 
 This matrix records exact runtime evidence. Broad support ranges elsewhere in the repository are policy targets; only rows below are live-validation claims.
 
-- **Last reviewed:** 2026-11-29
+- **Last reviewed:** 2026-12-02
 - **Review policy:** refresh each live record within 90 days or mark it stale/blocked.
 
 ## Commit-bound release gate
@@ -32,6 +32,7 @@ A record can remain historically valid while being stale for a new release candi
 
 | EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated | Extension package | Evidence status | Validated  | Review by  |
 | -------------------- | ------------------------------------------- | -------------------- | --------------------- | ----------------- | --------------- | ---------- | ---------- |
+| 4.1.105.0339a6cd     | Windows 11 Pro / x86_64                     | 1.24.6               | 1.24.6                | 1.24.6            | Live validated  | 2026-12-02 | 2027-03-01 |
 | 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                | 1.24.5            | Live validated  | 2026-11-29 | 2027-02-26 |
 | 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                | 1.24.5            | Live validated  | 2026-11-28 | 2027-02-26 |
 | 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.4               | 1.24.4                | 1.24.4            | Live validated  | 2026-11-28 | 2027-02-26 |
@@ -95,6 +96,56 @@ A record can remain historically valid while being stale for a new release candi
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+
+## 4.1.105.0339a6cd on Windows 11 Pro (x86_64) — easyeda-pro-4-1-105-windows-11-x64-2026-12-02-89d844c-autofix-rollback
+
+Record ID: `easyeda-pro-4-1-105-windows-11-x64-2026-12-02-89d844c-autofix-rollback`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                                         |
+| Electron                                 | `not independently recorded`                                                                               |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured during these exact-source runs.) |
+| Operating system                         | Windows 11 Pro                                                                                             |
+| Kernel                                   | `10.0.26300`                                                                                               |
+| Architecture                             | `x86_64`                                                                                                   |
+| Node.js used by validation server        | `24.23.0`                                                                                                  |
+| Validation package version               | `1.24.6`                                                                                                   |
+| Fix version represented by evidence      | `1.24.6`                                                                                                   |
+| Compatibility-sensitive base commit      | `89d844c5e03ea39a56a2f9927f4072d571110c9a`                                                                 |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                   |
+| Installed extension package metadata     | `1.24.6`                                                                                                   |
+| Live-validated extension package SHA-256 | `832b3887a4a29551d8117f2a64fbe6a69c125f84bd25fead7bf6cba3c8a9c7a3`                                         |
+| Live-validated extension package size    | `254806 bytes`                                                                                             |
+| Loader-reported version                  | `1.24.6`                                                                                                   |
+| Bridge contract                          | `1.0.0`                                                                                                    |
+| Dispatcher                               | `baked`                                                                                                    |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                                         |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                          |
+
+The installed extension package and loader both reported version `1.24.6` during this validation.
+
+### Capability evidence
+
+| Capability                                                       | Level  | Status    | Result                                                                                                                                                                                                        | Evidence                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------------------------------------------- | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact local bridge identity, schematic inventory and A4 geometry | `live` | `passed`  | Actual local stdio owner bridge; verified runtime, loader, two native components, pin/wire graph and numeric A4 geometry.                                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json)                                                                           |
+| Connected move refusal and native rollback                       | `live` | `passed`  | Real first R1 movement verified, connected R2 refused, independent native geometry, full component records and raw hash restored; no false fixed violations.                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json)                                                                           |
+| Positive unwired component move                                  | `live` | `passed`  | Separate transaction committed R1 (300,-400) to (50,780), R2 unchanged (700,-400), normalized graph and hash unchanged.                                                                                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json)                                                                           |
+| Durable movement and reorder-independent connectivity            | `live` | `passed`  | Native save acknowledgement followed by GUI save and independent cold reopen; full same-source geometry and component records equal by native ID, actual R1,R2 to R2,R1 order change with identical raw hash. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json)                                                                           |
+| Public PCB zone apply                                            | `live` | `blocked` | Live bridge reports publicApplyEnabled=false; no native zone creation acceptance.                                                                                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json), [Issue #480](https://github.com/oaslananka/easyeda-mcp-pro/issues/480)   |
+| Complete cross-page graph and editor-wide writer fence           | `live` | `blocked` | Not established by the bounded focused-page fixture.                                                                                                                                                          | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json), [Issue #1102](https://github.com/oaslananka/easyeda-mcp-pro/issues/1102) |
+| Hosted Cloud and provider acceptance                             | `live` | `limited` | Local-only stdio acceptance; no fresh Hosted, pairing, OAuth provider or account-isolation claim.                                                                                                             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023), [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)   |
+
+### Known limitations
+
+- Pre-bump 1.24.6 source candidate, not the previously published 1.24.6 asset and not an installed 1.24.7 extension. Exact tested and protected-main source trees are identical. Stable promotion still requires every applicable release-policy gate.
+- Bounded single-page two-component local stdio acceptance only. The connected R2 move remains intentionally refused; no automatic wire following, full cross-page graph or editor-wide writer fence (#1102), destructive-delete, or manufacturing readiness claim.
+- Native Save acknowledged but did not independently verify persistence; GUI Ctrl+S and a newly opened editor session provided the disk readback. One intended R2 boundary violation remains. Disposable fixture retained; no personal or production design was changed.
+- PCB zone apply remains blocked (#480), V4 flip support not established (#470), Hosted Cloud/provider/pairing/isolation acceptance (#850) not exercised here. No fresh full installer, export, or other untested mutation-path claim.
+- Electron and Chromium were not independently measured. The live loader's methodListHash was empty; the recorded registry hash is the server-side bridge diagnostic, not an independently measured extension digest.
 
 ## 3.2.209.8a704eab on Ubuntu 24.04.5 LTS (x86_64) — easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-29-d4a3f69-noconnect-rollback
 
