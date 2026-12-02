@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.24.7](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.6...easyeda-mcp-pro-v1.24.7) (2026-12-02)
+
+
+### Bug Fixes
+
+* **pcb:** reject stale zone preview net and layer evidence ([#1225](https://github.com/oaslananka/easyeda-mcp-pro/issues/1225)) ([21ef53c](https://github.com/oaslananka/easyeda-mcp-pro/commit/21ef53cfd816e5325bed3ef9ef31d7115222e55b))
+* **schematic-model:** stabilize connectivity identities across reorder ([#1232](https://github.com/oaslananka/easyeda-mcp-pro/issues/1232)) ([f035336](https://github.com/oaslananka/easyeda-mcp-pro/commit/f03533669e58238fcce89dc299dec1d72dd0da92))
+* **schematic:** allow least-privilege autofix previews ([#1218](https://github.com/oaslananka/easyeda-mcp-pro/issues/1218)) ([42464c7](https://github.com/oaslananka/easyeda-mcp-pro/commit/42464c742e109f8d38a93d8b65235626b8d47a83)), closes [#1217](https://github.com/oaslananka/easyeda-mcp-pro/issues/1217)
+* **schematic:** refuse layout moves with incomplete occupancy ([#1222](https://github.com/oaslananka/easyeda-mcp-pro/issues/1222)) ([f0550a0](https://github.com/oaslananka/easyeda-mcp-pro/commit/f0550a0b38f3b672a6ee2ebda410e5b0897259c5))
+* **schematic:** reject ambiguous fingerprint pin endpoints ([#1215](https://github.com/oaslananka/easyeda-mcp-pro/issues/1215)) ([3001a08](https://github.com/oaslananka/easyeda-mcp-pro/commit/3001a08ea0e661f82e2c225f1481f4ec328aabe5))
+* **schematic:** validate native frame and projected autofix geometry ([#1220](https://github.com/oaslananka/easyeda-mcp-pro/issues/1220)) ([aaa1bfc](https://github.com/oaslananka/easyeda-mcp-pro/commit/aaa1bfc700b23f2a96fe4a7c3d92751e151c25c4)), closes [#1219](https://github.com/oaslananka/easyeda-mcp-pro/issues/1219)
+* **schematic:** verify autofix movement and preserve native attributes ([#1224](https://github.com/oaslananka/easyeda-mcp-pro/issues/1224)) ([89d844c](https://github.com/oaslananka/easyeda-mcp-pro/commit/89d844c5e03ea39a56a2f9927f4072d571110c9a))
+* **security:** update pinned Alpine OpenSSL to 3.5.10-r0 ([#1230](https://github.com/oaslananka/easyeda-mcp-pro/issues/1230)) ([ea08f8a](https://github.com/oaslananka/easyeda-mcp-pro/commit/ea08f8a0b2941fd078fa90b9faa60be1af71180f))
+
 ## [1.24.6](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.5...easyeda-mcp-pro-v1.24.6) (2026-11-29)
 
 

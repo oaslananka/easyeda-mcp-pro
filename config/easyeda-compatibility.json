@@ -1,8 +1,151 @@
 {
   "schemaVersion": 1,
-  "lastReviewed": "2026-11-29",
+  "lastReviewed": "2026-12-02",
   "reviewPolicyDays": 90,
   "records": [
+    {
+      "id": "easyeda-pro-4-1-105-windows-11-x64-2026-12-02-89d844c-autofix-rollback",
+      "status": "live-validated",
+      "validatedAt": "2026-12-02T00:22:59Z",
+      "reviewBy": "2027-03-01",
+      "environment": {
+        "operatingSystem": "Windows 11 Pro",
+        "architecture": "x86_64",
+        "kernel": "10.0.26300",
+        "nodeVersion": "24.23.0"
+      },
+      "easyedaPro": {
+        "version": "4.1.105.0339a6cd",
+        "versionProvenance": "Installed official CLI --help banner; bridge editor runtime reports 4.1.105.",
+        "electronVersion": "not independently recorded",
+        "electronVersionProvenance": "Electron version not independently measured during these exact-source runs.",
+        "chromiumVersion": "not independently recorded",
+        "chromiumVersionProvenance": "Chromium version not independently measured during these exact-source runs."
+      },
+      "server": {
+        "validationPackageVersion": "1.24.6",
+        "releaseContainingFixes": "1.24.6",
+        "commit": "89d844c5e03ea39a56a2f9927f4072d571110c9a",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "265a24e8cf1ae1c9b3521b1f3ca5e348ce350fe8",
+            "src/bridge": "f43cbbe82d20135c085bea6c1f748285e46dce1f",
+            "src/remote": "5ee2cbfc4226456fe47b25c5dad2b7918ba00177",
+            "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+            "src/tools": "3a142fa8cb036c3d589235dbca5e4ef984a2a479",
+            "src/transactions": "5e70c19a3a8ed26310d2afbde97dd4e60ef576a6"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.24.6",
+        "loaderReportedVersion": "1.24.6",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "2a1dbe73076c707d",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d92dax79cdx8076",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "832b3887a4a29551d8117f2a64fbe6a69c125f84bd25fead7bf6cba3c8a9c7a3",
+        "packageSizeBytes": 254806
+      },
+      "fixture": {
+        "project": "Owner-authorized disposable Half Offline .eprj3 copy from manifest-verified official-format fixture",
+        "schematic": "Exact P1, two resistors, one wire to R2 pin 1; initial R1/R2 outside drawable A4 frame",
+        "disposable": true,
+        "readOnly": false
+      },
+      "capabilities": [
+        {
+          "id": "v1247-local-read",
+          "name": "Exact local bridge identity, schematic inventory and A4 geometry",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Actual local stdio owner bridge; verified runtime, loader, two native components, pin/wire graph and numeric A4 geometry.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023",
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json"
+          ]
+        },
+        {
+          "id": "v1247-autofix-refusal",
+          "name": "Connected move refusal and native rollback",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Real first R1 movement verified, connected R2 refused, independent native geometry, full component records and raw hash restored; no false fixed violations.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023",
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json"
+          ]
+        },
+        {
+          "id": "v1247-autofix-positive",
+          "name": "Positive unwired component move",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Separate transaction committed R1 (300,-400) to (50,780), R2 unchanged (700,-400), normalized graph and hash unchanged.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023",
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json"
+          ]
+        },
+        {
+          "id": "v1247-autofix-cold",
+          "name": "Durable movement and reorder-independent connectivity",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Native save acknowledgement followed by GUI save and independent cold reopen; full same-source geometry and component records equal by native ID, actual R1,R2 to R2,R1 order change with identical raw hash.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023",
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json"
+          ]
+        },
+        {
+          "id": "v1247-zone-guard",
+          "name": "Public PCB zone apply",
+          "evidenceLevel": "live",
+          "status": "blocked",
+          "summary": "Live bridge reports publicApplyEnabled=false; no native zone creation acceptance.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023",
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/issues/480"
+          ]
+        },
+        {
+          "id": "v1247-cross-page",
+          "name": "Complete cross-page graph and editor-wide writer fence",
+          "evidenceLevel": "live",
+          "status": "blocked",
+          "summary": "Not established by the bounded focused-page fixture.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023",
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/issues/1102"
+          ]
+        },
+        {
+          "id": "v1247-hosted",
+          "name": "Hosted Cloud and provider acceptance",
+          "evidenceLevel": "live",
+          "status": "limited",
+          "summary": "Local-only stdio acceptance; no fresh Hosted, pairing, OAuth provider or account-isolation claim.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1224#issuecomment-7329799023",
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-89d844c-autofix-rollback.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/issues/850"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "Pre-bump 1.24.6 source candidate, not the previously published 1.24.6 asset and not an installed 1.24.7 extension. Exact tested and protected-main source trees are identical. Stable promotion still requires every applicable release-policy gate.",
+        "Bounded single-page two-component local stdio acceptance only. The connected R2 move remains intentionally refused; no automatic wire following, full cross-page graph or editor-wide writer fence (#1102), destructive-delete, or manufacturing readiness claim.",
+        "Native Save acknowledged but did not independently verify persistence; GUI Ctrl+S and a newly opened editor session provided the disk readback. One intended R2 boundary violation remains. Disposable fixture retained; no personal or production design was changed.",
+        "PCB zone apply remains blocked (#480), V4 flip support not established (#470), Hosted Cloud/provider/pairing/isolation acceptance (#850) not exercised here. No fresh full installer, export, or other untested mutation-path claim.",
+        "Electron and Chromium were not independently measured. The live loader's methodListHash was empty; the recorded registry hash is the server-side bridge diagnostic, not an independently measured extension digest."
+      ]
+    },
     {
       "id": "easyeda-pro-3-2-209-ubuntu-24-04-x64-2026-11-29-d4a3f69-noconnect-rollback",
       "status": "live-validated",
