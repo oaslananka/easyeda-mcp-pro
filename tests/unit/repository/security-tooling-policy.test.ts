@@ -507,6 +507,9 @@ describe('repository security tooling policy', () => {
     expect(dockerfile).toContain(
       'apk add --no-cache --upgrade libcrypto3=3.5.10-r0 libssl3=3.5.10-r0',
     );
+    for (const pin of ['busybox=1.37.0-r32', 'busybox-binsh=1.37.0-r32', 'ssl_client=1.37.0-r32']) {
+      expect(dockerfile).toContain(pin);
+    }
     expect(dockerfile).toContain('USER node');
   });
 });
