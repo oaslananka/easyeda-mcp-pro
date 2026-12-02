@@ -32,6 +32,7 @@ A record can remain historically valid while being stale for a new release candi
 
 | EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated | Extension package | Evidence status | Validated  | Review by  |
 | -------------------- | ------------------------------------------- | -------------------- | --------------------- | ----------------- | --------------- | ---------- | ---------- |
+| 4.1.105.0339a6cd     | Windows 11 Pro / x86_64                     | 1.24.7               | 1.24.7                | 1.24.7            | Live validated  | 2026-12-02 | 2027-03-01 |
 | 4.1.105.0339a6cd     | Windows 11 Pro / x86_64                     | 1.24.6               | 1.24.6                | 1.24.6            | Live validated  | 2026-12-02 | 2027-03-01 |
 | 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                | 1.24.5            | Live validated  | 2026-11-29 | 2027-02-26 |
 | 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                | 1.24.5            | Live validated  | 2026-11-28 | 2027-02-26 |
@@ -96,6 +97,56 @@ A record can remain historically valid while being stale for a new release candi
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+
+## 4.1.105.0339a6cd on Windows 11 Pro (x86_64) — easyeda-pro-4-1-105-windows-11-x64-2026-12-02-64a47b08-readonly
+
+Record ID: `easyeda-pro-4-1-105-windows-11-x64-2026-12-02-64a47b08-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.105.0339a6cd`                                                                          |
+| Electron                                 | `not independently recorded`                                                                |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured during this run.) |
+| Operating system                         | Windows 11 Pro                                                                              |
+| Kernel                                   | `10.0.26300`                                                                                |
+| Architecture                             | `x86_64`                                                                                    |
+| Node.js used by validation server        | `24.23.0`                                                                                   |
+| Validation package version               | `1.24.7`                                                                                    |
+| Fix version represented by evidence      | `1.24.7`                                                                                    |
+| Compatibility-sensitive base commit      | `64a47b08547ac7dbdd6f9030d63fa77a296708b9`                                                  |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                    |
+| Installed extension package metadata     | `1.24.7`                                                                                    |
+| Live-validated extension package SHA-256 | `07f3fee7cde8a75adeac102c94d8fe71bb3af5f21e32a00f6a0ca3ee043ee3dc`                          |
+| Live-validated extension package size    | `254806 bytes`                                                                              |
+| Loader-reported version                  | `1.24.7`                                                                                    |
+| Bridge contract                          | `1.0.0`                                                                                     |
+| Dispatcher                               | `baked`                                                                                     |
+| Method registry hash                     | `2a1dbe73076c707d`                                                                          |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                           |
+
+The installed extension package and loader both reported version `1.24.7` during this validation.
+
+### Capability evidence
+
+| Capability                                                  | Level  | Status    | Result                                                                                                                                                     | Evidence                                                                                                                                                                                                                                  |
+| ----------------------------------------------------------- | ------ | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact local production bridge identity after normal restart | `live` | `passed`  | Installed/re-exported EEXT matches exact-source package; live dispatcher, version, registry and owner bridge verified.                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json)                                                                         |
+| Documented native read-only smoke                           | `live` | `passed`  | 6/6 structured native responses: system status, API inventory, schematic nets and components, BOM, ERC.                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json)                                                                         |
+| Focused schematic identity and repeatable native inventory  | `live` | `passed`  | Actual designated fixture and P1 verified without focus change; one component read twice with equal records and identical repeated normalized fingerprint. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json)                                                                         |
+| Numeric drawable sheet geometry                             | `live` | `limited` | Native sheet metadata returned, but geometry_available=false. Strict assertion failed; no layout acceptance.                                               | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json)                                                                         |
+| Public PCB zone apply                                       | `live` | `blocked` | Live publicApplyEnabled=false, no write attempted.                                                                                                         | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json), [Issue #480](https://github.com/oaslananka/easyeda-mcp-pro/issues/480) |
+| Hosted Cloud and provider acceptance                        | `live` | `limited` | Local-only test; no Hosted, pairing, provider or isolation acceptance.                                                                                     | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json), [Issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850) |
+
+### Known limitations
+
+- Exact pre-bump 1.24.7 protected-main source and installed production package; not an installed 1.24.8 artifact. Sequential stable promotion still requires the executable release gates.
+- Initial upgrade kept the old dispatcher active until a normal editor restart; identity assertion stopped before design reads. After restart the active dispatcher matches the packaged production build.
+- Focused metadata read succeeded, but numeric drawable geometry was unavailable. The strict geometry test failed and was retained. No layout acceptance or complete cross-page connectivity claim.
+- Repeated focused component records and normalized fingerprint were equal on this bounded one-component fixture; this does not prove electrical correctness, complete BOM or ERC cleanliness. Repository smoke PASS means structured responses for the six checks.
+- No native writes, rollback, save/export persistence, Hosted Cloud, provider callbacks, account isolation, or fresh PCB-zone/flip acceptance. Public zone apply remains disabled; prior evidence retains its original scope.
+- The registry hash is the server-side bridge diagnostic; no independent extension-side digest claimed. Electron and Chromium were not independently measured.
 
 ## 4.1.105.0339a6cd on Windows 11 Pro (x86_64) — easyeda-pro-4-1-105-windows-11-x64-2026-12-02-89d844c-autofix-rollback
 
