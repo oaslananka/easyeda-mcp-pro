@@ -945,8 +945,13 @@ describe('Workflow Tools', () => {
     );
 
     it.each([
+      null,
+      undefined,
+      true,
       { success: false, deleted: ['placed-1'], notFound: ['placed-2'] },
       { success: true, deleted: ['placed-1'], notFound: [] },
+      { success: true, deleted: ['placed-1', 'placed-1'], notFound: [] },
+      { success: true, deleted: ['placed-1', 42], notFound: [] },
       { success: true },
     ])('does not claim complete rollback for an incomplete delete receipt: %j', async (receipt) => {
       let count = 0;

@@ -396,76 +396,84 @@ async function applyOperations(
   return { applyResults, appliedNewPrimitiveIds, failed };
 }
 
+const workflowRollbackReceiptSchema = z.object({
+  success: z.literal(true),
+  deleted: z.array(z.string()),
+  notFound: z.tuple([]),
+});
+
 async function rollbackCreatedPrimitives(
   ctx: ToolContext,
   primitiveIds: string[],
 ): Promise<boolean> {
-  const receipt = await ctx.bridge.call<
-    { primitiveIds: string[] },
-    { success?: boolean; deleted?: unknown; notFound?: unknown }
-  >('schematic.deletePrimitive', { primitiveIds });
-  // A resolved bridge call is not proof that every requested ID was deleted.
-  // The native response explicitly reports missing or partially deleted targets.
+  const receipt = workflowRollbackReceiptSchema.safeParse(
+    await ctx.bridge.call<{ primitiveIds: string[] }, unknown>('schematic.deletePrimitive', {
+      primitiveIds,
+    }),
+  );
+  // Native receipts are untrusted. Every requested ID must be confirmed deleted.
+  if (!receipt.success) return false;
   const requested = new Set(primitiveIds);
-  const deleted = receipt?.deleted;
+  const deleted = new Set(receipt.data.deleted);
   return (
-    receipt?.success === true &&
-    Array.isArray(receipt.notFound) &&
-    receipt.notFound.length === 0 &&
-    Array.isArray(deleted) &&
-    deleted.length === requested.size &&
-    new Set(deleted).size === requested.size &&
-    deleted.every((id) => typeof id === 'string' && requested.has(id))
+    receipt.data.deleted.length === requested.size &&
+    deleted.size === requested.size &&
+    [...deleted].every((id) => requested.has(id))
   );
 }
 
-async function verifyWorkflowPlacement(
+function verifyWorkflowPlacement(
   ctx: ToolContext,
   plan: WorkflowPlan,
   refToPrimitiveId: ReadonlyMap<string, string>,
 ): Promise<{ issues: WorkflowIssue[]; inspectionFailed: boolean }> {
-  try {
-    const candidatePositions = new Map<string, { x: number; y: number }>();
-    for (const placement of plan.placements) {
-      const primitiveId = refToPrimitiveId.get(placement.ref);
-      if (primitiveId) candidatePositions.set(primitiveId, { x: placement.x, y: placement.y });
-    }
-    const reconcile = await reconcilePlacementCollisions(
-      ctx,
-      plan.projectId,
-      [...candidatePositions.keys()],
-      candidatePositions,
-    );
-    const issues = reconcile.unresolvedCollisions.map<WorkflowIssue>((collision) => ({
-      code: 'WORKFLOW_PIN_COLLISION',
-      severity: 'error',
-      message:
-        `Pin-coordinate collision at (${collision.x}, ${collision.y}) between ` +
-        `${[...new Set(collision.pins.map((p) => p.primitiveId))].join(', ')} — could not be ` +
-        'resolved automatically after repositioning attempts.',
-      remediationHint:
-        'Choose a different anchor/spacing for this block, or manually reposition one of the ' +
-        'colliding components after reviewing schematic_nets for accidental shorts.',
-      details: { x: collision.x, y: collision.y, pins: collision.pins },
-    }));
-    return { issues, inspectionFailed: false };
-  } catch {
-    // Native inspection did not complete. Do not initiate more writes (including
-    // cleanup) against a document whose current state has not been verified.
-    // Native error text is untrusted; keep the recovery message server-authored.
-    return {
-      issues: [
-        {
-          code: 'WORKFLOW_COLLISION_SCAN_UNVERIFIED',
-          severity: 'error',
-          message: 'Placement verification failed. Native collision inspection did not complete.',
-          remediationHint:
-            'Inspect the focused schematic and the reported placement results before retrying or removing primitives. No rollback was verified.',
-        },
-      ],
-      inspectionFailed: true,
-    };
-  }
+  // Cover both the native inspection and processing its receipt with a single
+  // rejection boundary. Native error text must never be returned to the client.
+  return Promise.resolve()
+    .then(() => {
+      const candidatePositions = new Map<string, { x: number; y: number }>();
+      for (const placement of plan.placements) {
+        const primitiveId = refToPrimitiveId.get(placement.ref);
+        if (primitiveId) candidatePositions.set(primitiveId, { x: placement.x, y: placement.y });
+      }
+      return reconcilePlacementCollisions(
+        ctx,
+        plan.projectId,
+        [...candidatePositions.keys()],
+        candidatePositions,
+      );
+    })
+    .then((reconcile) => {
+      const issues = reconcile.unresolvedCollisions.map<WorkflowIssue>((collision) => ({
+        code: 'WORKFLOW_PIN_COLLISION',
+        severity: 'error',
+        message:
+          `Pin-coordinate collision at (${collision.x}, ${collision.y}) between ` +
+          `${[...new Set(collision.pins.map((p) => p.primitiveId))].join(', ')} — could not be ` +
+          'resolved automatically after repositioning attempts.',
+        remediationHint:
+          'Choose a different anchor/spacing for this block, or manually reposition one of the ' +
+          'colliding components after reviewing schematic_nets for accidental shorts.',
+        details: { x: collision.x, y: collision.y, pins: collision.pins },
+      }));
+      return { issues, inspectionFailed: false };
+    })
+    .catch(() => {
+      // Native inspection did not complete. Do not initiate more writes
+      // (including cleanup) against an unverified document state.
+      return {
+        issues: [
+          {
+            code: 'WORKFLOW_COLLISION_SCAN_UNVERIFIED',
+            severity: 'error' as const,
+            message: 'Placement verification failed. Native collision inspection did not complete.',
+            remediationHint:
+              'Inspect the focused schematic and the reported placement results before retrying or removing primitives. No rollback was verified.',
+          },
+        ],
+        inspectionFailed: true,
+      };
+    });
 }
 
 async function applyWorkflowPlan(ctx: ToolContext, plan: WorkflowPlan): Promise<ApplyOutcome> {
