@@ -231,10 +231,10 @@ async function prepareThumbnail(
   requireReinsertionMetadata(input, before);
   const version = await deps.callFirst(['sys_Environment.getEditorCurrentVersion'], true);
   result.runtimeVersion = String(version);
-  if (version !== '3.2.206')
+  if (version !== '3.2.206' && version !== '4.1.126')
     fail(
       'NATIVE_RUNTIME_UNVERIFIED',
-      'Thumbnail reinsertion is currently verified only on EasyEDA Pro 3.2.206.',
+      'Thumbnail reinsertion is currently verified only on EasyEDA Pro 3.2.206 and 4.1.126.',
     );
   const retained = await retainThumbnail(singleThumbnailUrl(before), deps.fetchImage);
   result.thumbnail = {

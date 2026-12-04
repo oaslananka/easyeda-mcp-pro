@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BRIDGE_PORT,
@@ -6,6 +7,8 @@ import {
   RECONNECT_BASE_MS,
   REGISTER_OPEN_CALLBACK_TIMEOUT_MS,
 } from '../src/connection-policy.js';
+import { createDispatcher } from '../src/dispatcher.js';
+import type { DispatcherToolkit } from '../src/toolkit.js';
 
 const GLOBAL_KEYS = [
   '__easyedaMcpProBridgeRuntime_v8__',
@@ -28,6 +31,8 @@ const GLOBAL_KEYS = [
   'sys_Dialog',
   'eda',
   'WebSocket',
+  '__MCP_BAKED_METHOD_LIST_HASH__',
+  '__MCP_DEV_HOTSWAP__',
 ] as const;
 
 type ExtensionModule = typeof import('../src/index.js');
@@ -96,6 +101,56 @@ async function flushMicrotasks(): Promise<void> {
   await Promise.resolve();
   await Promise.resolve();
   await Promise.resolve();
+}
+
+function sourceDispatcherMethodListHash(): string {
+  const toolkit: DispatcherToolkit = {
+    getEda: () => undefined,
+    getEDA: () => undefined,
+    getApi: () => undefined,
+    getGlobal: () => null,
+    log: () => undefined,
+    showToast: () => undefined,
+    getBridgeMaxPayloadSize: () => 16 * 1024 * 1024,
+    getBridgeVersion: () => 'test',
+    getEasyedaVersion: () => undefined,
+  };
+  const methods = createDispatcher(toolkit).methodList.sort((a, b) =>
+    a === b ? 0 : a < b ? -1 : 1,
+  );
+  return createHash('sha256').update(methods.join(',')).digest('hex').slice(0, 16);
+}
+
+function deterministicCrypto(): Pick<Crypto, 'subtle'> {
+  return {
+    subtle: {
+      digest: async (_algorithm: AlgorithmIdentifier, data: BufferSource) => {
+        const input = ArrayBuffer.isView(data)
+          ? Buffer.from(data.buffer, data.byteOffset, data.byteLength)
+          : Buffer.from(data);
+        const digest = createHash('sha256').update(input).digest();
+        return digest.buffer.slice(
+          digest.byteOffset,
+          digest.byteOffset + digest.byteLength,
+        ) as ArrayBuffer;
+      },
+    } as SubtleCrypto,
+  };
+}
+
+async function sendLocalRequest(
+  socket: HarnessSocket,
+  id: string,
+  method: string,
+  params: Record<string, unknown> = {},
+): Promise<Record<string, unknown>> {
+  socket.receive({ id, type: 'request', method, params });
+  let response: Record<string, unknown> | undefined;
+  await vi.waitFor(() => {
+    response = socket.sent.find((message) => message.id === id);
+    expect(response).toBeDefined();
+  });
+  return response!;
 }
 
 async function loadExtension(
@@ -321,9 +376,10 @@ describe('extension loader lifecycle source', () => {
     expect(HarnessSocket.instances).toHaveLength(PORT_SCAN_COUNT + 1);
   });
 
-  it('reports the editor version from the documented native environment API', async () => {
+  it('preserves the full 4.1.126 editor build from the documented native environment API', async () => {
     HarnessSocket.localBehavior = 'success';
-    const getEditorCurrentVersion = vi.fn(() => '3.2.209');
+    vi.stubGlobal('crypto', deterministicCrypto());
+    const getEditorCurrentVersion = vi.fn(() => ' 4.1.126.7f65b6ab ');
     const getVersion = vi.fn(() => 'unsupported-old-method');
     vi.stubGlobal('eda', { sys_Environment: { getEditorCurrentVersion, getVersion } });
     const { extension } = await loadExtension({ withWebSocket: true });
@@ -333,9 +389,95 @@ describe('extension loader lifecycle source', () => {
     const handshake = HarnessSocket.instances[0].sent.find(
       (message) => message.type === 'handshake',
     );
-    expect(handshake).toMatchObject({ easyedaVersion: '3.2.209' });
+    expect(handshake).toMatchObject({ easyedaVersion: '4.1.126.7f65b6ab' });
+    expect(handshake?.methodListHash).toBe(sourceDispatcherMethodListHash());
     expect(getEditorCurrentVersion).toHaveBeenCalledOnce();
     expect(getVersion).not.toHaveBeenCalled();
+  });
+
+  it('omits only the source-import fallback hash when WebCrypto is unavailable', async () => {
+    HarnessSocket.localBehavior = 'success';
+    vi.stubGlobal('crypto', undefined);
+    const { extension } = await loadExtension({ withWebSocket: true });
+
+    await extension.connect();
+
+    const handshake = HarnessSocket.instances[0].sent.find(
+      (message) => message.type === 'handshake',
+    );
+    expect(handshake).toBeDefined();
+    expect(handshake?.methodListHash).toBeUndefined();
+  });
+
+  it('pairs a pushed dispatcher with its own hash and restores the stamped baked hash on revert', async () => {
+    const bakedHash = '0123456789abcdef';
+    vi.stubGlobal('crypto', deterministicCrypto());
+    vi.stubGlobal('__MCP_DEV_HOTSWAP__', true);
+    vi.stubGlobal('__MCP_BAKED_METHOD_LIST_HASH__', bakedHash);
+    HarnessSocket.localBehavior = 'success';
+    HarnessSocket.localHello = {
+      type: 'hello',
+      contractVersion: 1,
+      supportedProtocolVersions: ['1.0.0'],
+      hotSwapEnabled: true,
+    };
+    const { extension } = await loadExtension({ withWebSocket: true });
+    await extension.connect();
+    const socket = HarnessSocket.instances[0];
+    expect(socket.sent.find((message) => message.type === 'handshake')).toMatchObject({
+      methodListHash: bakedHash,
+    });
+
+    const candidateMethods = ['z.test', 'a.test'];
+    const candidateSource =
+      "globalThis.__mcpDispatcherFactory=()=>({dispatch:async()=>null,methodList:['z.test','a.test'],buildId:'pushed-test'});";
+    const candidateHash = createHash('sha256')
+      .update([...candidateMethods].sort().join(','))
+      .digest('hex')
+      .slice(0, 16);
+    const sourceSha256 = createHash('sha256').update(candidateSource).digest('hex');
+    const byteLength = new TextEncoder().encode(candidateSource).byteLength;
+
+    expect(
+      await sendLocalRequest(socket, 'swap-begin', 'system.hotSwap.begin', {
+        totalChunks: 1,
+        byteLength,
+        sha256: sourceSha256,
+        buildId: 'pushed-test',
+      }),
+    ).toMatchObject({ ok: true, result: { ready: true, buildId: 'pushed-test' } });
+    expect(
+      await sendLocalRequest(socket, 'swap-chunk', 'system.hotSwap.chunk', {
+        seq: 0,
+        data: candidateSource,
+      }),
+    ).toMatchObject({ ok: true, result: { received: 1, totalChunks: 1 } });
+    expect(await sendLocalRequest(socket, 'swap-commit', 'system.hotSwap.commit')).toMatchObject({
+      ok: true,
+      result: {
+        swapped: true,
+        buildId: 'pushed-test',
+        methodCount: 2,
+        methodListHash: candidateHash,
+      },
+    });
+    expect(await sendLocalRequest(socket, 'pushed-status', 'system.loaderStatus')).toMatchObject({
+      ok: true,
+      result: {
+        activeDispatcher: 'pushed',
+        buildId: 'pushed-test',
+        methodListHash: candidateHash,
+      },
+    });
+
+    expect(await sendLocalRequest(socket, 'swap-revert', 'system.hotSwap.revert')).toMatchObject({
+      ok: true,
+      result: { reverted: true },
+    });
+    expect(await sendLocalRequest(socket, 'baked-status', 'system.loaderStatus')).toMatchObject({
+      ok: true,
+      result: { activeDispatcher: 'baked', methodListHash: bakedHash },
+    });
   });
 
   it('omits unavailable editor version rather than inventing a runtime version', async () => {
@@ -355,6 +497,21 @@ describe('extension loader lifecycle source', () => {
       (message) => message.type === 'handshake',
     );
     expect(handshake?.easyedaVersion).toBeUndefined();
+  });
+
+  it('does not fall back to an unrelated version method when the documented accessor is missing', async () => {
+    HarnessSocket.localBehavior = 'success';
+    const getVersion = vi.fn(() => 'untrusted-fallback-version');
+    vi.stubGlobal('eda', { sys_Environment: { getVersion } });
+    const { extension } = await loadExtension({ withWebSocket: true });
+
+    await extension.connect();
+
+    const handshake = HarnessSocket.instances[0].sent.find(
+      (message) => message.type === 'handshake',
+    );
+    expect(handshake?.easyedaVersion).toBeUndefined();
+    expect(getVersion).not.toHaveBeenCalled();
   });
 
   it.each([undefined, null, '   ', 123, Promise.resolve('3.2.209')])(

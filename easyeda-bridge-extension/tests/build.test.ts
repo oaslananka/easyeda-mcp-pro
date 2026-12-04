@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { webcrypto } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
 import vm from 'node:vm';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -26,6 +26,26 @@ function buildInto(outDir: string, env: Record<string, string>): string {
   return readFileSync(join(outDir, 'index.js'), 'utf8');
 }
 
+function compiledDispatcherMethodList(outDir: string): string[] {
+  const context = vm.createContext({});
+  vm.runInContext(readFileSync(join(outDir, 'dispatcher.js'), 'utf8'), context);
+  const factory = (context as any).__mcpDispatcherFactory as (toolkit: object) => {
+    methodList: string[];
+  };
+  const dispatcher = factory({
+    getEda: () => undefined,
+    getEDA: () => undefined,
+    getApi: () => undefined,
+    getGlobal: () => null,
+    log: () => undefined,
+    showToast: () => undefined,
+    getBridgeMaxPayloadSize: () => 16 * 1024 * 1024,
+    getBridgeVersion: () => 'test',
+    getEasyedaVersion: () => undefined,
+  });
+  return [...dispatcher.methodList].sort((a, b) => (a === b ? 0 : a < b ? -1 : 1));
+}
+
 describe('build.mjs hot-swap define', () => {
   const outDirs: string[] = [];
 
@@ -47,6 +67,87 @@ describe('build.mjs hot-swap define', () => {
     const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: '' });
     expect(bundle).toMatch(/HOTSWAP_COMPILED\s*=\s*(?:false|!1)[,;]/);
     expect(bundle).not.toContain('__MCP_DEV_HOTSWAP__');
+  }, 20_000);
+
+  it('sends the baked dispatcher hash and full 4.1.126 build on the first handshake without browser crypto globals', async () => {
+    const outDir = mkdtempSync(join(tmpdir(), 'ext-build-first-handshake-'));
+    outDirs.push(outDir);
+    const bundle = buildInto(outDir, { MCP_DEV_HOTSWAP: '' });
+    const methodList = compiledDispatcherMethodList(outDir);
+    const expectedHash = createHash('sha256')
+      .update(methodList.join(','))
+      .digest('hex')
+      .slice(0, 16);
+    const meta = JSON.parse(readFileSync(join(outDir, 'dispatcher.meta.json'), 'utf8')) as {
+      methodListHash?: string;
+    };
+    const handshakes: Array<Record<string, unknown>> = [];
+    const environment = {
+      version: '4.1.126.7f65b6ab',
+      getEditorCurrentVersion() {
+        if (this !== environment) throw new Error('lost native environment receiver');
+        return this.version;
+      },
+    };
+
+    class FirstHandshakeSocket {
+      onopen: (() => void) | null = null;
+      onmessage: ((event: { data: string }) => void) | null = null;
+      onclose: (() => void) | null = null;
+      onerror: ((error: unknown) => void) | null = null;
+
+      constructor(_url: string) {
+        queueMicrotask(() => this.onopen?.());
+      }
+
+      send(payload: string): void {
+        const parsed = JSON.parse(payload) as Record<string, unknown>;
+        if (parsed.type !== 'handshake') return;
+        handshakes.push(parsed);
+        queueMicrotask(() => {
+          this.onmessage?.({
+            data: JSON.stringify({
+              type: 'hello',
+              contractVersion: 1,
+              supportedProtocolVersions: ['1.0.0'],
+            }),
+          });
+        });
+      }
+
+      close(): void {
+        this.onclose?.();
+      }
+    }
+
+    const context = vm.createContext({
+      console,
+      Promise,
+      queueMicrotask,
+      setTimeout,
+      clearTimeout,
+      setInterval: () => 0,
+      clearInterval: () => undefined,
+      WebSocket: FirstHandshakeSocket,
+      eda: {
+        sys_Environment: environment,
+        sys_Message: { showToastMessage: () => undefined },
+      },
+    });
+    expect(vm.runInContext('typeof crypto', context)).toBe('undefined');
+    expect(vm.runInContext('typeof TextEncoder', context)).toBe('undefined');
+
+    vm.runInContext(bundle, context);
+    await (context as any).edaEsbuildExportName.connect();
+
+    expect(expectedHash).toMatch(/^[0-9a-f]{16}$/);
+    expect(meta.methodListHash).toBe(expectedHash);
+    expect(handshakes).toHaveLength(1);
+    expect(handshakes[0]).toMatchObject({
+      easyedaVersion: '4.1.126.7f65b6ab',
+      methodListHash: expectedHash,
+    });
+    (context as any).edaEsbuildExportName.disconnect();
   }, 20_000);
 
   it('declares the startup activation event required by the EasyEDA loader', () => {
