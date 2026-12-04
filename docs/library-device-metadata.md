@@ -6,12 +6,12 @@ profiles and requires the existing library write scope, local confirmation and
 remote approvals. It never infers review approval, invents review dates or performs
 the engineering review itself.
 
-**The reusable workflow has loaded-build live evidence on EasyEDA Pro 3.2.206
-for Windows**, using a disposable Personal Device cloned from C164170. Preview,
+**The reusable workflow has loaded-build live evidence on exact EasyEDA Pro
+3.2.206 and 4.1.126 for Windows**, using disposable Personal Devices. Preview,
 confirmed apply, independent metadata/image readback, a no-write repeat and full
-application restart/readback passed. This evidence covers one existing JPEG;
-it does not certify other images, runtimes or engineering review results.
-Network/CORS failures are surfaced, not treated as success.
+application restart/readback passed. Each qualification covers one existing JPEG;
+it does not certify other images, neighboring runtimes or engineering review
+results. Network/CORS failures are surfaced, not treated as success.
 
 ## Preview, then apply
 
@@ -45,10 +45,12 @@ To apply, repeat the request with `mode: "apply"`, `confirmWrite: true`,
 are required. The registry's separate `writeMode: "preview"` is only a static plan;
 use **`mode: "preview"`** to obtain native state and image hashes.
 
-## Supported first version
+## Supported exact versions
 
 - Only the explicitly named current Personal library; System/project/team libraries fail closed.
-- Only EasyEDA semantic version **3.2.206**, the runtime with native live evidence.
+- Only EasyEDA semantic versions **3.2.206** and **4.1.126**, the exact runtimes
+  with native live evidence. Other versions, including 3.2.209 and adjacent
+  4.1.127, fail closed before thumbnail download or native modification.
 - String-valued custom property updates. Existing retained custom values must also
   be strings because the native runtime coerces numeric/boolean values.
 - Exactly one existing PNG/JPEG thumbnail, at most **512 KiB**.
@@ -156,6 +158,17 @@ footprint associations, the model reference and transform. Independent downloads
 confirmed identical 12,287-byte JPEG content before/after apply and after restart;
 the image URL changed as permitted. Repeating apply performed no second write or
 image reinsertion. Private UUIDs, image URLs and native payloads remain local.
+
+The [redacted EasyEDA 4.1.126 Windows evidence](./evidence/easyeda-live/2026-12-04-windows-easyeda-4.1.126-device-metadata.json)
+records a separate production-style, no-hot-swap qualification on one existing
+disposable Personal Device. The guarded apply was acknowledged and verified;
+the native Device record matched after excluding only the requested custom
+property and permitted image URLs, and the bound footprint record, symbol and
+footprint associations, non-empty 3D model reference and transform were
+preserved. The 10,340-byte JPEG was byte-identical immediately and after a full
+desktop restart. Repeat apply returned `unchanged` with no reinsertion. This
+qualifies only this metadata workflow on semantic version 4.1.126, not EasyEDA
+V4 generally; private fixture IDs, image URLs and native payloads remain local.
 
 The initial live preview exposed EasyEDA shadowing the bare `AbortController`
 constructor and failed before any write. Downloads now resolve the constructor

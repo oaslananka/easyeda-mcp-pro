@@ -321,9 +321,9 @@ describe('extension loader lifecycle source', () => {
     expect(HarnessSocket.instances).toHaveLength(PORT_SCAN_COUNT + 1);
   });
 
-  it('reports the editor version from the documented native environment API', async () => {
+  it('preserves the full 4.1.126 editor build from the documented native environment API', async () => {
     HarnessSocket.localBehavior = 'success';
-    const getEditorCurrentVersion = vi.fn(() => '3.2.209');
+    const getEditorCurrentVersion = vi.fn(() => ' 4.1.126.7f65b6ab ');
     const getVersion = vi.fn(() => 'unsupported-old-method');
     vi.stubGlobal('eda', { sys_Environment: { getEditorCurrentVersion, getVersion } });
     const { extension } = await loadExtension({ withWebSocket: true });
@@ -333,7 +333,7 @@ describe('extension loader lifecycle source', () => {
     const handshake = HarnessSocket.instances[0].sent.find(
       (message) => message.type === 'handshake',
     );
-    expect(handshake).toMatchObject({ easyedaVersion: '3.2.209' });
+    expect(handshake).toMatchObject({ easyedaVersion: '4.1.126.7f65b6ab' });
     expect(getEditorCurrentVersion).toHaveBeenCalledOnce();
     expect(getVersion).not.toHaveBeenCalled();
   });
@@ -355,6 +355,21 @@ describe('extension loader lifecycle source', () => {
       (message) => message.type === 'handshake',
     );
     expect(handshake?.easyedaVersion).toBeUndefined();
+  });
+
+  it('does not fall back to an unrelated version method when the documented accessor is missing', async () => {
+    HarnessSocket.localBehavior = 'success';
+    const getVersion = vi.fn(() => 'untrusted-fallback-version');
+    vi.stubGlobal('eda', { sys_Environment: { getVersion } });
+    const { extension } = await loadExtension({ withWebSocket: true });
+
+    await extension.connect();
+
+    const handshake = HarnessSocket.instances[0].sent.find(
+      (message) => message.type === 'handshake',
+    );
+    expect(handshake?.easyedaVersion).toBeUndefined();
+    expect(getVersion).not.toHaveBeenCalled();
   });
 
   it.each([undefined, null, '   ', 123, Promise.resolve('3.2.209')])(
