@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "kind": "exact-main-native-readonly-smoke",
+  "recordedAtUtc": "2026-12-02T16:01:02.890Z",
+  "testedSourceCommit": "64a47b08547ac7dbdd6f9030d63fa77a296708b9",
+  "sourceTree": "2466c400a3b8480e33449626aba05e7e2fbae88b",
+  "environment": {
+    "operatingSystem": "Windows 11 Pro",
+    "architecture": "x86_64",
+    "kernel": "10.0.26300",
+    "nodeVersion": "24.23.0",
+    "pnpm": "11.29.0"
+  },
+  "editor": {
+    "version": "4.1.105.0339a6cd",
+    "versionProvenance": "Installed official application manifest; executable version, visible editor and live runtime report 4.1.105.",
+    "electronVersion": "not independently recorded",
+    "electronVersionProvenance": "Electron version not independently measured during this run.",
+    "chromiumVersion": "not independently recorded",
+    "chromiumVersionProvenance": "Chromium version not independently measured during this run."
+  },
+  "extension": {
+    "installedPackageVersion": "1.24.7",
+    "loaderReportedVersion": "1.24.7",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "2a1dbe73076c707d",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d92dax79cdx8076",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "07f3fee7cde8a75adeac102c94d8fe71bb3af5f21e32a00f6a0ca3ee043ee3dc",
+    "packageSizeBytes": 254806
+  },
+  "fixture": {
+    "project": "Owner-authorized disposable Full Online schematic fixture",
+    "schematic": "Schematic1 / P1; one returned native component, zero returned model nets",
+    "disposable": true,
+    "readOnly": true
+  },
+  "artifactIdentity": {
+    "installedExportMatchesSource": true,
+    "dispatcherSha256": "fc5d8f9eaf28163e1905218090612eca564c09ed00b079e477b9f6566c957ca9",
+    "hotSwapProvenance": "Exact verified EEXT dist/index.js contains production HOTSWAP_COMPILED=false; isolated server hot-swap disabled; live loader build ID equals packaged dispatcher metadata."
+  },
+  "attempts": [
+    {
+      "startedAt": "2026-12-02T15:50:37.743Z",
+      "finishedAt": "2026-12-02T15:50:46.630Z",
+      "status": "failed",
+      "activeDispatcher": "dbfe5x22b2xd7c8",
+      "reason": "Old dispatcher retained after import; stopped before design reads."
+    },
+    {
+      "startedAt": "2026-12-02T15:58:13.883Z",
+      "finishedAt": "2026-12-02T15:58:30.988Z",
+      "status": "failed",
+      "activeDispatcher": "d92dax79cdx8076",
+      "reason": "Numeric drawable geometry unavailable; preserved strict assertion failure."
+    },
+    {
+      "startedAt": "2026-12-02T15:59:40.487Z",
+      "finishedAt": "2026-12-02T16:00:02.604Z",
+      "status": "limited",
+      "activeDispatcher": "d92dax79cdx8076",
+      "reason": "Native sheet metadata verified; numeric drawable geometry unavailable, previous strict geometry assertion failed. No layout acceptance claimed."
+    }
+  ],
+  "localMcp": {
+    "health": {
+      "status": "ok",
+      "version": "1.24.7",
+      "node_version": "v24.23.0",
+      "profile": "dev",
+      "transport": "stdio",
+      "bridge_connected": true,
+      "easyeda_version": "4.1.105",
+      "extension_version": "1.24.7",
+      "extension_version_mismatch": false,
+      "registry_mismatch": false,
+      "bridge_role": "owner",
+      "owner_server_version": "1.24.7",
+      "owner_version_mismatch": false,
+      "keyless_sourcing_enabled": false,
+      "catalog_device_count": 14,
+      "ups": 20.3062702
+    },
+    "bridge": {
+      "connected": true,
+      "easyeda_version": "4.1.105",
+      "bridge_version": "1.0.0",
+      "method_registry_hash": "2a1dbe73076c707d",
+      "port": 49620,
+      "native_zone_safety": {
+        "storage": "readable",
+        "pendingFence": "absent",
+        "coordinator": "unavailable",
+        "coldReopenVerified": false,
+        "publicApplyEnabled": false
+      }
+    },
+    "loader": {
+      "methods": [
+        {
+          "name": "schematic.getPrimitiveSnapshot",
+          "available": true
+        }
+      ],
+      "total": 1,
+      "source": "loader_status",
+      "dispatcher_build_id": "d92dax79cdx8076"
+    },
+    "projectIdentityVerified": true,
+    "focusedPage": {
+      "name": "P1",
+      "schematic": "Schematic1",
+      "geometryAvailable": false,
+      "focusChanged": false
+    },
+    "components": {
+      "count": 1,
+      "returned": 1,
+      "repeatEqual": true,
+      "read_scope": {
+        "requested": "focused",
+        "resolved": "focused",
+        "focus_changed": false,
+        "source": "SCH_PrimitiveComponent.getAll"
+      }
+    },
+    "fingerprint": {
+      "hash": "08597b9e82f1a7fe8d8d088e3d69da70bf130e61cda33b58d9815a6601b44585",
+      "repeatEqual": true,
+      "componentCount": 1,
+      "netCount": 0,
+      "diagnosticCount": 0
+    }
+  },
+  "repositorySmoke": {
+    "status": "passed",
+    "generatedAt": "2026-12-02T16:01:02.890Z",
+    "easyedaVersion": "4.1.105",
+    "bridgeVersion": "1.24.7",
+    "methodRegistryHash": "2a1dbe73076c707d",
+    "writeEnabled": false,
+    "checks": [
+      {
+        "id": "system_status",
+        "title": "Read EasyEDA bridge system status",
+        "kind": "system",
+        "method": "system.getStatus",
+        "status": "passed",
+        "durationMs": 5,
+        "mutates": false
+      },
+      {
+        "id": "api_inventory",
+        "title": "Read EasyEDA runtime API inventory",
+        "kind": "system",
+        "method": "system.apiInventory",
+        "status": "passed",
+        "durationMs": 4,
+        "mutates": false
+      },
+      {
+        "id": "schematic_nets",
+        "title": "List schematic nets",
+        "kind": "schematic",
+        "method": "schematic.listNets",
+        "status": "passed",
+        "durationMs": 14,
+        "mutates": false
+      },
+      {
+        "id": "schematic_components",
+        "title": "List schematic components",
+        "kind": "schematic",
+        "method": "schematic.listComponents",
+        "status": "passed",
+        "durationMs": 7,
+        "mutates": false
+      },
+      {
+        "id": "bom_generate",
+        "title": "Generate BOM snapshot",
+        "kind": "bom",
+        "method": "bom.generate",
+        "status": "passed",
+        "durationMs": 4,
+        "mutates": false
+      },
+      {
+        "id": "erc_check",
+        "title": "Run ERC check",
+        "kind": "design",
+        "method": "design.erc",
+        "status": "passed",
+        "durationMs": 480,
+        "mutates": false
+      }
+    ]
+  },
+  "cleanup": {
+    "clientsClosed": true,
+    "remainingBridgeListeners": 0,
+    "designWrites": false,
+    "previousCloudArtifactBackupPreserved": true,
+    "releasePackageRemainsInstalled": true
+  },
+  "rawReportDigests": {
+    "algorithm": "sha256",
+    "failedOldDispatcher": "c86d1152c2902d8817ee4854dd3299902d5f77395dce146e5e71fc1b04ee597d",
+    "failedGeometry": "7a7451373f553a036e952b5305999a4c932a0628089252c35d552a649c7d165d",
+    "limitedInventory": "45427c9a194206cfcd414bc5ff4a670131bab766d85026ceda516f67bea700a0",
+    "repositorySmoke": "402fde611518c79928fe022af9e3c066cc243a32b1ecf8c405f7cb2659e9ed6b"
+  },
+  "knownLimitations": [
+    "Exact pre-bump 1.24.7 protected-main source and installed production package; not an installed 1.24.8 artifact. Sequential stable promotion still requires the executable release gates.",
+    "Initial upgrade kept the old dispatcher active until a normal editor restart; identity assertion stopped before design reads. After restart the active dispatcher matches the packaged production build.",
+    "Focused metadata read succeeded, but numeric drawable geometry was unavailable. The strict geometry test failed and was retained. No layout acceptance or complete cross-page connectivity claim.",
+    "Repeated focused component records and normalized fingerprint were equal on this bounded one-component fixture; this does not prove electrical correctness, complete BOM or ERC cleanliness. Repository smoke PASS means structured responses for the six checks.",
+    "No native writes, rollback, save/export persistence, Hosted Cloud, provider callbacks, account isolation, or fresh PCB-zone/flip acceptance. Public zone apply remains disabled; prior evidence retains its original scope.",
+    "The registry hash is the server-side bridge diagnostic; no independent extension-side digest claimed. Electron and Chromium were not independently measured."
+  ]
+}

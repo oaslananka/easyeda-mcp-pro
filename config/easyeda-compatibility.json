@@ -4,6 +4,132 @@
   "reviewPolicyDays": 90,
   "records": [
     {
+      "id": "easyeda-pro-4-1-105-windows-11-x64-2026-12-02-64a47b08-readonly",
+      "status": "live-validated",
+      "validatedAt": "2026-12-02T16:01:02.890Z",
+      "reviewBy": "2027-03-01",
+      "environment": {
+        "operatingSystem": "Windows 11 Pro",
+        "architecture": "x86_64",
+        "kernel": "10.0.26300",
+        "nodeVersion": "24.23.0"
+      },
+      "easyedaPro": {
+        "version": "4.1.105.0339a6cd",
+        "versionProvenance": "Installed official application manifest; executable version, visible editor and live runtime report 4.1.105.",
+        "electronVersion": "not independently recorded",
+        "electronVersionProvenance": "Electron version not independently measured during this run.",
+        "chromiumVersion": "not independently recorded",
+        "chromiumVersionProvenance": "Chromium version not independently measured during this run."
+      },
+      "server": {
+        "validationPackageVersion": "1.24.7",
+        "releaseContainingFixes": "1.24.7",
+        "commit": "64a47b08547ac7dbdd6f9030d63fa77a296708b9",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "cd9efbbce4a1ad177fa99a14545900fa6c548b7a",
+            "src/bridge": "f43cbbe82d20135c085bea6c1f748285e46dce1f",
+            "src/remote": "5ee2cbfc4226456fe47b25c5dad2b7918ba00177",
+            "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+            "src/tools": "3a142fa8cb036c3d589235dbca5e4ef984a2a479",
+            "src/transactions": "5e70c19a3a8ed26310d2afbde97dd4e60ef576a6"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.24.7",
+        "loaderReportedVersion": "1.24.7",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "2a1dbe73076c707d",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d92dax79cdx8076",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "07f3fee7cde8a75adeac102c94d8fe71bb3af5f21e32a00f6a0ca3ee043ee3dc",
+        "packageSizeBytes": 254806
+      },
+      "fixture": {
+        "project": "Owner-authorized disposable Full Online schematic fixture",
+        "schematic": "Schematic1 / P1; one returned native component, zero returned model nets",
+        "disposable": true,
+        "readOnly": true
+      },
+      "capabilities": [
+        {
+          "id": "v1248-local-identity",
+          "name": "Exact local production bridge identity after normal restart",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Installed/re-exported EEXT matches exact-source package; live dispatcher, version, registry and owner bridge verified.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json"
+          ]
+        },
+        {
+          "id": "v1248-repository-smoke",
+          "name": "Documented native read-only smoke",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "6/6 structured native responses: system status, API inventory, schematic nets and components, BOM, ERC.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json"
+          ]
+        },
+        {
+          "id": "v1248-focused-inventory",
+          "name": "Focused schematic identity and repeatable native inventory",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Actual designated fixture and P1 verified without focus change; one component read twice with equal records and identical repeated normalized fingerprint.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json"
+          ]
+        },
+        {
+          "id": "v1248-sheet-geometry",
+          "name": "Numeric drawable sheet geometry",
+          "evidenceLevel": "live",
+          "status": "limited",
+          "summary": "Native sheet metadata returned, but geometry_available=false. Strict assertion failed; no layout acceptance.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json"
+          ]
+        },
+        {
+          "id": "v1248-zone-guard",
+          "name": "Public PCB zone apply",
+          "evidenceLevel": "live",
+          "status": "blocked",
+          "summary": "Live publicApplyEnabled=false, no write attempted.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/issues/480"
+          ]
+        },
+        {
+          "id": "v1248-hosted",
+          "name": "Hosted Cloud and provider acceptance",
+          "evidenceLevel": "live",
+          "status": "limited",
+          "summary": "Local-only test; no Hosted, pairing, provider or isolation acceptance.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-02-windows-11-easyeda-4.1.105-64a47b08-readonly-smoke.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/issues/850"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "Exact pre-bump 1.24.7 protected-main source and installed production package; not an installed 1.24.8 artifact. Sequential stable promotion still requires the executable release gates.",
+        "Initial upgrade kept the old dispatcher active until a normal editor restart; identity assertion stopped before design reads. After restart the active dispatcher matches the packaged production build.",
+        "Focused metadata read succeeded, but numeric drawable geometry was unavailable. The strict geometry test failed and was retained. No layout acceptance or complete cross-page connectivity claim.",
+        "Repeated focused component records and normalized fingerprint were equal on this bounded one-component fixture; this does not prove electrical correctness, complete BOM or ERC cleanliness. Repository smoke PASS means structured responses for the six checks.",
+        "No native writes, rollback, save/export persistence, Hosted Cloud, provider callbacks, account isolation, or fresh PCB-zone/flip acceptance. Public zone apply remains disabled; prior evidence retains its original scope.",
+        "The registry hash is the server-side bridge diagnostic; no independent extension-side digest claimed. Electron and Chromium were not independently measured."
+      ]
+    },
+    {
       "id": "easyeda-pro-4-1-105-windows-11-x64-2026-12-02-89d844c-autofix-rollback",
       "status": "live-validated",
       "validatedAt": "2026-12-02T00:22:59Z",

@@ -169,6 +169,20 @@ describe('explicit metadata and existing-thumbnail reinsertion', () => {
       }),
     );
   });
+  it('accepts preview and verified apply on the exact live-qualified EasyEDA 4.1.126 runtime', async () => {
+    const h = harness();
+    h.version.mockReturnValue('4.1.126');
+    const apply = await plan(h);
+    const result = await h.operations.updateDeviceMetadata(apply);
+    expect(result).toMatchObject({
+      status: 'verified',
+      writeOutcome: 'acknowledged',
+      verified: true,
+      runtimeVersion: '4.1.126',
+      thumbnail: { bytesIdentical: true, reinsertionAttempted: true },
+    });
+    expect(h.modify).toHaveBeenCalledOnce();
+  });
   it('uploads the retained Blob in the same write and verifies content and all other fields', async () => {
     const h = harness();
     const apply = await plan(h);
@@ -322,15 +336,18 @@ describe('explicit metadata and existing-thumbnail reinsertion', () => {
     );
     expect(h.modify).not.toHaveBeenCalled();
   });
-  it('rejects unknown native versions and does not download', async () => {
-    const h = harness();
-    h.version.mockReturnValue('3.2.207');
-    expect((await h.operations.updateDeviceMetadata(input)).errors[0].code).toBe(
-      'NATIVE_RUNTIME_UNVERIFIED',
-    );
-    expect(h.fetchImage).not.toHaveBeenCalled();
-    expect(h.modify).not.toHaveBeenCalled();
-  });
+  it.each(['3.2.207', '3.2.209', '4.1.127'])(
+    'rejects unqualified native version %s without downloading',
+    async (version) => {
+      const h = harness();
+      h.version.mockReturnValue(version);
+      expect((await h.operations.updateDeviceMetadata(input)).errors[0].code).toBe(
+        'NATIVE_RUNTIME_UNVERIFIED',
+      );
+      expect(h.fetchImage).not.toHaveBeenCalled();
+      expect(h.modify).not.toHaveBeenCalled();
+    },
+  );
   it.each([[], [oldUrl, newUrl], [''], ['https://localhost/private']])(
     'rejects missing, multiple or unsupported thumbnails: %j',
     async (images) => {

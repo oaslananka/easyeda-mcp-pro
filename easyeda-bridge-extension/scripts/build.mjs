@@ -9,8 +9,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { getReproducibleDate } from './reproducible-time.mjs';
-import { METHOD_LIST } from '../src/method-list.mts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = join(__dirname, '..');
@@ -22,11 +22,36 @@ const distDir = process.env.MCP_BUILD_OUT_DIR
   : join(root, 'dist');
 
 const BUILD_ID_PLACEHOLDER = '__MCP_DISPATCHER_BUILD_ID_PLACEHOLDER__';
-const bakedMethodListHash = createHash('sha256')
-  .update([...METHOD_LIST].sort().join(','))
-  .digest('hex')
-  .slice(0, 16);
 const reproducibleDate = getReproducibleDate({ root });
+
+function compareCodeUnits(a, b) {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
+function readCompiledMethodList(bundle) {
+  const context = vm.createContext({});
+  vm.runInContext(bundle, context, { filename: 'dispatcher.js' });
+  const factory = context.__mcpDispatcherFactory;
+  if (typeof factory !== 'function') {
+    throw new Error('Compiled dispatcher did not register __mcpDispatcherFactory');
+  }
+  const dispatcher = factory({
+    getEda: () => undefined,
+    getEDA: () => undefined,
+    getApi: () => undefined,
+    getGlobal: () => null,
+    log: () => undefined,
+    showToast: () => undefined,
+    getBridgeMaxPayloadSize: () => 16 * 1024 * 1024,
+    getBridgeVersion: () => 'build',
+    getEasyedaVersion: () => undefined,
+  });
+  if (!dispatcher || !Array.isArray(dispatcher.methodList)) {
+    throw new Error('Compiled dispatcher factory did not return a method list');
+  }
+  return [...dispatcher.methodList].sort(compareCodeUnits);
+}
 
 // Hot-swap support is compiled in only for dev builds (MCP_DEV_HOTSWAP=true).
 // Marketplace builds keep the eval-swap path as dead code.
@@ -58,6 +83,8 @@ await build({
 // Content-addressed build id: hash the placeholder-built bundle, then stamp it.
 const dispatcherPath = join(distDir, 'dispatcher.js');
 const placeholderBundle = readFileSync(dispatcherPath, 'utf8');
+const methodList = readCompiledMethodList(placeholderBundle);
+const methodListHash = createHash('sha256').update(methodList.join(',')).digest('hex').slice(0, 16);
 // Interleave letters so the id can never look like a phone number to the
 // marketplace content check in verify-dist.mjs (which flags 7+ digit runs).
 const hash = createHash('sha256').update(placeholderBundle).digest('hex').slice(0, 12);
@@ -81,12 +108,13 @@ await build({
   define: {
     ...commonOptions.define,
     __MCP_DISPATCHER_BUILD_ID__: JSON.stringify(buildId),
-    __MCP_BAKED_METHOD_LIST_HASH__: JSON.stringify(bakedMethodListHash),
+    __MCP_BAKED_METHOD_LIST_HASH__: JSON.stringify(methodListHash),
   },
 });
 
 const meta = {
   buildId,
+  methodListHash,
   sha256: createHash('sha256').update(stampedBundle).digest('hex'),
   byteLength: Buffer.byteLength(stampedBundle, 'utf8'),
   builtAt: reproducibleDate.toISOString(),

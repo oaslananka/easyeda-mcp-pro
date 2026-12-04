@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "validatedOn": "2026-12-04",
+  "kind": "exact-runtime-personal-device-metadata-qualification",
+  "evidenceScope": "Production-style Personal Device metadata preview/apply with existing-thumbnail reinsertion, independent native record and image readback, no-write repeat, and fresh-session readback after a full desktop restart on exact EasyEDA Pro 4.1.126. This does not qualify other V4 versions or engineering correctness.",
+  "environment": {
+    "operatingSystem": "Windows desktop",
+    "architecture": "x86_64",
+    "installedEasyedaCliVersion": "4.1.126.e878aa07",
+    "nativeSemanticVersion": "4.1.126",
+    "loaderHandshakeEasyedaVersion": "4.1.126",
+    "serverPackageVersion": "1.24.7",
+    "extensionPackageVersion": "1.24.7",
+    "transport": "Local loopback WebSocket bridge",
+    "remoteRelayTested": false
+  },
+  "qualificationArtifact": {
+    "productionStyle": true,
+    "hotSwapCompiled": false,
+    "hotSwapUsed": false,
+    "packageSizeBytes": 255248,
+    "packageSha256": "3475ec96232ee8f4f06764b94c5163ac37d81d3bc2bbe8cdf0be74770aa4fe7e",
+    "dispatcherBuildId": "d4a11xc98bx646e",
+    "methodListHash": "2a1dbe73076c707d",
+    "serverAndExtensionRegistryMatched": true,
+    "fixtureOnlyDifference": "The qualification artifact added only the exact disposable fixture identity and approved test property/value to the production runtime predicate. Fixture identifiers and values are withheld.",
+    "regularProductGateDuringQualification": "closed"
+  },
+  "fixture": {
+    "description": "Existing owner-authorized disposable Personal Device",
+    "disposable": true,
+    "existingThumbnailCount": 1,
+    "requestedCustomPropertyWithheld": true,
+    "privateIdentifiersWithheld": true,
+    "imageUrlsAndNativePayloadsWithheld": true,
+    "onlyThisExistingDeviceWasWritten": true
+  },
+  "liveChecks": {
+    "toolChecks": {
+      "status": "passed",
+      "total": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    "fixtureIsolationProbe": {
+      "status": "passed",
+      "target": "A second existing disposable Personal Device",
+      "toolStatus": "rejected",
+      "writeOutcome": "not_attempted",
+      "errorCode": "NATIVE_RUNTIME_UNVERIFIED",
+      "nativeWriteAttempted": false,
+      "meaning": "The fixture-only qualification predicate remained limited to the one approved disposable Device."
+    },
+    "preview": {
+      "status": "passed",
+      "toolStatus": "preview",
+      "writeOutcome": "not_attempted",
+      "nativeWriteAttempted": false,
+      "fingerprintAndThumbnailHashObtained": true
+    },
+    "confirmedApply": {
+      "status": "passed",
+      "confirmWrite": true,
+      "thumbnailPolicy": "reinsert-existing",
+      "expectedFingerprintAndThumbnailHashFromPreview": true,
+      "toolStatus": "verified",
+      "writeOutcome": "acknowledged",
+      "verified": true,
+      "nativeModifyAcknowledged": true,
+      "independentNativeDeviceRecordEqualExcludingRequestedPropertyAndImageUrls": true,
+      "independentBoundFootprintRecordEqual": true,
+      "symbolAssociationPreserved": true,
+      "footprintAssociationPreserved": true,
+      "nonEmptyModelReferencePreserved": true,
+      "modelTransformPreserved": true
+    },
+    "thumbnail": {
+      "status": "passed",
+      "mimeType": "image/jpeg",
+      "byteLength": 10340,
+      "sha256Before": "14c7bd50c87d2b543fe6b8f73ff5dfc88f363f47f7dc489579e8bb410588b3e6",
+      "sha256After": "14c7bd50c87d2b543fe6b8f73ff5dfc88f363f47f7dc489579e8bb410588b3e6",
+      "sha256AfterFullRestart": "14c7bd50c87d2b543fe6b8f73ff5dfc88f363f47f7dc489579e8bb410588b3e6",
+      "independentByteIdentityImmediate": true,
+      "independentByteIdentityFreshSession": true
+    },
+    "repeatApply": {
+      "status": "passed",
+      "toolStatus": "unchanged",
+      "writeOutcome": "not_attempted",
+      "reinsertionAttempted": false,
+      "additionalNativeWriteAttempted": false
+    },
+    "fullDesktopRestart": {
+      "status": "passed",
+      "allEasyedaProcessesExitedBeforeRelaunch": true,
+      "freshSessionEstablished": true,
+      "freshNativeDeviceRecordMatchedSavedState": true,
+      "freshBoundFootprintRecordMatched": true,
+      "thumbnailBytesPersisted": true
+    }
+  },
+  "productionGate": {
+    "qualifiedSemanticVersion": "4.1.126",
+    "existingQualifiedSemanticVersionRetained": "3.2.206",
+    "neighboringVersionRejectedByRegression": "4.1.127",
+    "easyeda3_2_209Enabled": false,
+    "broadV4RangeEnabled": false,
+    "approvalHashScopeTransportAndPreservationGuardsChanged": false
+  },
+  "knownLimitations": [
+    "One existing disposable Personal Device with one JPEG was tested. This evidence does not qualify PNG thumbnails, other Devices, other operating systems, remote relay, or neighboring EasyEDA versions.",
+    "The fixture-only qualification artifact was not the regular product artifact. It preserved production behavior while adding only the exact disposable fixture identity and approved property/value; the regular product gate remained closed until this evidence was reviewed.",
+    "The independent whole-record comparison excluded only the requested custom property and permitted image URL changes. Referenced symbol, footprint and model geometry were not requalified as engineering designs by this metadata test.",
+    "Native preflight and modify are not an atomic compare-and-swap. This run did not exercise external concurrent edits, ambiguous write acknowledgement, automatic retry, or rollback.",
+    "This qualification establishes only the guarded Personal Device metadata workflow on exact EasyEDA semantic version 4.1.126. It is not a broad EasyEDA V4 compatibility, electrical, manufacturing, supplier, or engineering approval claim."
+  ]
+}

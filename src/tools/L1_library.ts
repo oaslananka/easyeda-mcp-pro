@@ -107,7 +107,7 @@ export function registerLibraryTools(registry: { register: (def: ToolDefinition)
     name: 'easyeda_library_update_device_metadata',
     title: 'Update Personal Device metadata safely',
     description:
-      'Preview/apply string-valued Personal Device properties with explicit thumbnail reinsertion. Requires preview fingerprint, image hash and confirmWrite. Verifies saved metadata, identical image bytes and preserved fields. Limited to EasyEDA 3.2.206; never infers engineering approval.',
+      'Preview/apply string-valued Personal Device properties with explicit thumbnail reinsertion. Requires preview fingerprint, image hash and confirmWrite. Verifies saved metadata, identical image bytes and preserved fields. Limited to exact EasyEDA versions 3.2.206 and 4.1.126; never infers engineering approval.',
     profile: 'core',
     evidence: ['official-docs', 'pro-api-types'],
     risk: 'medium',

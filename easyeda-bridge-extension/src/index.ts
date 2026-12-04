@@ -340,6 +340,8 @@ const dispatcherToolkit: DispatcherToolkit = {
 
 const bakedDispatcher: Dispatcher = createDispatcher(dispatcherToolkit);
 let activeDispatcher: Dispatcher = bakedDispatcher;
+const BAKED_METHOD_LIST_HASH =
+  typeof __MCP_BAKED_METHOD_LIST_HASH__ !== 'undefined' ? __MCP_BAKED_METHOD_LIST_HASH__ : '';
 
 function dispatchViaActive(method: string, params: Record<string, unknown> = {}): Promise<unknown> {
   return activeDispatcher.dispatch(method, params);
@@ -369,9 +371,7 @@ let hotSwapBuffer: HotSwapBuffer | null = null;
 // Same algorithm as the server's computeMethodRegistryHash: sha256 of the
 // sorted method list joined by ',', hex, first 16 chars. Sent in the
 // handshake so a stale dispatcher fails loudly server-side.
-const bakedMethodListHash =
-  typeof __MCP_BAKED_METHOD_LIST_HASH__ !== 'undefined' ? __MCP_BAKED_METHOD_LIST_HASH__ : '';
-let activeMethodListHash = bakedMethodListHash;
+let activeMethodListHash = BAKED_METHOD_LIST_HASH;
 
 async function sha256Hex(text: string): Promise<string> {
   const subtle = typeof crypto !== 'undefined' ? crypto.subtle : undefined;
@@ -399,20 +399,29 @@ function compareCodeUnits(a: string, b: string): number {
   return a < b ? -1 : 1;
 }
 
-async function refreshMethodListHash(): Promise<void> {
-  if (activeDispatcher === bakedDispatcher && bakedMethodListHash) {
-    activeMethodListHash = bakedMethodListHash;
-    return;
-  }
+async function computeMethodListHash(dispatcher: Dispatcher): Promise<string> {
+  // Locale-independent ordering: must produce byte-identical input to the
+  // server's computeMethodRegistryHash (do NOT use localeCompare here).
+  const sorted = [...dispatcher.methodList].sort(compareCodeUnits);
+  return (await sha256Hex(sorted.join(','))).slice(0, 16);
+}
+
+async function refreshActiveMethodListHash(dispatcher: Dispatcher): Promise<void> {
   try {
-    // Locale-independent ordering: must produce byte-identical input to the
-    // server's computeMethodRegistryHash (do NOT use localeCompare here).
-    const sorted = [...activeDispatcher.methodList].sort(compareCodeUnits);
-    activeMethodListHash = (await sha256Hex(sorted.join(','))).slice(0, 16);
+    const methodListHash = await computeMethodListHash(dispatcher);
+    if (activeDispatcher === dispatcher) activeMethodListHash = methodListHash;
   } catch (error) {
     log('failed to compute method list hash', String(error));
-    activeMethodListHash = '';
+    if (activeDispatcher === dispatcher) activeMethodListHash = '';
   }
+}
+
+async function restoreBakedMethodListHash(): Promise<void> {
+  if (BAKED_METHOD_LIST_HASH) {
+    activeMethodListHash = BAKED_METHOD_LIST_HASH;
+    return;
+  }
+  await refreshActiveMethodListHash(bakedDispatcher);
 }
 
 function loaderStatus(): Record<string, unknown> {
@@ -521,8 +530,9 @@ async function commitHotSwap(): Promise<unknown> {
     );
   }
 
+  const candidateMethodListHash = await computeMethodListHash(candidate);
   activeDispatcher = candidate;
-  await refreshMethodListHash();
+  activeMethodListHash = candidateMethodListHash;
   log(`hot-swapped dispatcher to build ${candidate.buildId}`);
   showToast(`MCP Bridge: dispatcher hot-swapped (${candidate.buildId})`);
   return {
@@ -626,7 +636,7 @@ async function handleLoaderMethod(
       hotSwapBuffer = null;
       const wasPushed = activeDispatcher !== bakedDispatcher;
       activeDispatcher = bakedDispatcher;
-      await refreshMethodListHash();
+      await restoreBakedMethodListHash();
       if (wasPushed) {
         log('reverted to baked dispatcher');
         showToast('MCP Bridge: reverted to baked dispatcher');
@@ -1204,8 +1214,8 @@ function sendHandshake(mode: ConnectMode): void {
     loaderVersion: EXTENSION_INFO.extensionVersion,
   };
   // Lets the server fail loudly when this extension serves stale dispatch
-  // logic. Packaged baked dispatchers carry the build-time hash immediately;
-  // unbundled/dev-swapped dispatchers retain the runtime calculation.
+  // logic. Production builds stamp the baked hash at build time so it is
+  // available on the first handshake even without browser crypto globals.
   if (activeMethodListHash) {
     handshake.methodListHash = activeMethodListHash;
   }
@@ -1986,9 +1996,10 @@ function expose(): void {
 
 expose();
 log('Extension script loaded');
-// Packaged loaders already have the baked registry hash. Unbundled tests
-// retain runtime hashing; hot-swap still computes the actual active registry.
-if (!bakedMethodListHash) void refreshMethodListHash();
+// Source-only test/dev imports have no build-time define. Production bundles
+// start with the stamped hash and must not replace it with an asynchronous
+// runtime digest before their first handshake.
+if (!activeMethodListHash) void refreshActiveMethodListHash(bakedDispatcher);
 
 // EasyEDA appends activate('onStartupFinished') after evaluating this bundle.
 // The exported activate function above starts the connection only after the
