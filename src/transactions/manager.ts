@@ -203,7 +203,8 @@ export class TransactionManager {
     if (this.inFlightOperations.has(transactionId)) {
       throw new TransactionError(
         'TRANSACTION_INVALID_STATE',
-        `Transaction ${transactionId} already has an in-flight operation`,
+        `Transaction ${transactionId} already has an in-flight operation; wait for its outcome before issuing another write`,
+        { transactionId, reason: 'in-flight-operation' },
       );
     }
     this.inFlightOperations.add(transactionId);
@@ -645,10 +646,20 @@ export class TransactionManager {
 
   commit(transactionId: string): TransactionRecord {
     const transaction = this.mutable(transactionId);
+    // The write may still be capturing its initial snapshot, before a pending
+    // operation is recorded and the previous validation is invalidated.
+    if (this.inFlightOperations.has(transactionId)) {
+      throw new TransactionError(
+        'TRANSACTION_INVALID_STATE',
+        `Transaction ${transactionId} has an in-flight operation; wait for its outcome, then validate again before commit`,
+        { transactionId, reason: 'in-flight-operation' },
+      );
+    }
     if (transaction.state !== 'validated') {
       throw new TransactionError(
         'TRANSACTION_INVALID_STATE',
         `Transaction ${transactionId} must be validated before commit; current state is ${transaction.state}`,
+        { transactionId, reason: 'not-validated', state: transaction.state },
       );
     }
     if (

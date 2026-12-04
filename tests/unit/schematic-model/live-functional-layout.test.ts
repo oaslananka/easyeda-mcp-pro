@@ -51,12 +51,17 @@ describe('live sheet geometry evidence', () => {
       },
     };
     expect(buildEngineSheetGeometry(raw).bounds).toEqual({ x: 0, y: 0, width: 1170, height: 825 });
+    expect(buildEngineSheetGeometry(raw)).toEqual(buildEngineSheetGeometry(NATIVE_A4));
   });
 
   it.each([
     ['Width', 1171],
     ['Height', 824],
     ['Blade Width', 11],
+    ['Blade Width', 0],
+    ['Width', true],
+    ['Width', '01170'],
+    ['Width', ' 1170 '],
     ['Width', '1170.0'],
     ['Width', Number.NaN],
     ['Border', 1],

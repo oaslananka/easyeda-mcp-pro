@@ -156,6 +156,7 @@ export interface RemoteDeviceResumeStore {
   ): { userId: string; previousSessionId: string; credential: string } | undefined;
   list(userId: string): ManagedExtensionSession[];
   revoke(userId: string, sessionId: string): boolean;
+  revokeDevice(userId: string, deviceId: string): string | undefined;
 }
 
 export interface RemoteGatewayOptions {
@@ -480,6 +481,17 @@ function hasNativeDocumentIdentity(
   return !required || Boolean(project?.projectId && project.documentId);
 }
 
+// Bind browser intent to the exact document displayed when the owner clicked.
+function matchesExpectedDocument(
+  project: ExtensionSession['activeProject'],
+  expected?: { projectId: string; documentId: string },
+): boolean {
+  return (
+    !expected ||
+    (project?.projectId === expected.projectId && project.documentId === expected.documentId)
+  );
+}
+
 function requestedNativeProjectId(input: unknown): unknown {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;
   return (input as { projectId?: unknown }).projectId;
@@ -654,6 +666,23 @@ export class RemoteGateway {
     }
   }
 
+  private replacementSelectionFailure(
+    identity: RemoteIdentity,
+    previousSessionId: string,
+  ): RemoteGatewayFailure | undefined {
+    // The owner may have an online replacement even while the old disconnected
+    // session is retained. Never carry authorization to it automatically.
+    const replacementAvailable = this.listPairedExtensions(identity).some(
+      (session) => session.connected && session.sessionId !== previousSessionId,
+    );
+    if (!replacementAvailable) return undefined;
+    return gatewayError(
+      409,
+      'PROJECT_INACTIVE',
+      'Your previous EasyEDA session is unavailable. Select the open schematic or PCB on your connected device in Cloud; no new pairing code is needed.',
+    );
+  }
+
   private resolveOwnerSelection(
     identity: RemoteIdentity,
     requestedSessionId?: string,
@@ -691,21 +720,14 @@ export class RemoteGateway {
     }
     const current = this.router.getSession(selected.sessionId);
     if (!current || current.userId !== identity.userId) {
-      // A resumed extension has a different session ID: do not silently carry
-      // the previous project's authorization over to the new connection.
-      // Give the owner the actual recovery action only if one of their own
-      // connected devices is visible. Other owners' devices never qualify.
-      const replacementAvailable = this.listPairedExtensions(identity).some(
-        (session) => session.connected && session.sessionId !== selected.sessionId,
+      return (
+        this.replacementSelectionFailure(identity, selected.sessionId) ??
+        gatewayError(404, 'SESSION_UNPAIRED', 'Selected EasyEDA session is unavailable.')
       );
-      if (replacementAvailable) {
-        return gatewayError(
-          409,
-          'PROJECT_INACTIVE',
-          'Your previous EasyEDA session is unavailable. Select the open schematic or PCB on your connected device in Cloud; no new pairing code is needed.',
-        );
-      }
-      return gatewayError(404, 'SESSION_UNPAIRED', 'Selected EasyEDA session is unavailable.');
+    }
+    if (!current.connected || current.expiresAt.getTime() <= this.now().getTime()) {
+      const recovery = this.replacementSelectionFailure(identity, selected.sessionId);
+      if (recovery) return recovery;
     }
     if (projectIdentity(current.activeProject) !== selected.projectKey) {
       return gatewayError(
@@ -807,12 +829,18 @@ export class RemoteGateway {
       );
     }
 
-    const existing = this.approvals.findPending({
+    const allowsProjectSession = Boolean(
+      input.sessionApprovalEligible &&
+      this.projectGrantKey(input.identity, input.session, input.riskLevel),
+    );
+    const existing = this.approvals.findRetryable({
       userId: input.identity.userId,
       clientId: input.identity.clientId,
       activeProject: input.session.activeProject,
       sessionId: input.session.sessionId,
       toolName: input.toolName,
+      riskLevel: input.riskLevel,
+      allowsProjectSession,
       inputHash: input.inputHash,
       now: input.now,
     });
@@ -825,8 +853,7 @@ export class RemoteGateway {
           ? ` on ${input.session.activeProject.projectName}`
           : ''
       }${
-        input.sessionApprovalEligible &&
-        this.projectGrantKey(input.identity, input.session, input.riskLevel)
+        allowsProjectSession
           ? `. Approve routine ${input.riskLevel} actions from this MCP client on this project for 30 minutes; destructive actions always need a separate approval.`
           : ''
       }`;
@@ -834,10 +861,7 @@ export class RemoteGateway {
         approvalId,
         userId: input.identity.userId,
         clientId: input.identity.clientId,
-        allowsProjectSession: Boolean(
-          input.sessionApprovalEligible &&
-          this.projectGrantKey(input.identity, input.session, input.riskLevel),
-        ),
+        allowsProjectSession,
         sessionId: input.session.sessionId,
         toolName: input.toolName,
         riskLevel: input.riskLevel,
@@ -881,7 +905,11 @@ export class RemoteGateway {
       });
     }
 
-    return gatewayError(403, 'APPROVAL_REQUIRED', input.retryMessage, {
+    const retryMessage =
+      existing?.decision === 'approved'
+        ? 'Approval already received in EasyEDA. Retry the same tool call with remoteApprovalId; no new approval is needed.'
+        : input.retryMessage;
+    return gatewayError(403, 'APPROVAL_REQUIRED', retryMessage, {
       approvalId,
       approvalExpiresAt: expiresAt.toISOString(),
     });
@@ -974,6 +1002,17 @@ export class RemoteGateway {
     });
   }
 
+  createPairingRequest(identity: RemoteIdentity): { code: string; requestId: string } {
+    return this.router.createPairingRequest(identity.userId);
+  }
+
+  getPairingRequestStatus(
+    identity: RemoteIdentity,
+    requestId: string,
+  ): 'pending' | 'used' | 'unavailable' {
+    return this.router.getPairingRequestStatus(identity.userId, requestId);
+  }
+
   completePairing(input: { identity: RemoteIdentity; code: string; sessionId: string }): boolean {
     const paired = this.router.completePairing({
       code: input.code,
@@ -1058,16 +1097,25 @@ export class RemoteGateway {
     // Show durable *offline* owner devices for revocation, without carrying
     // native document selection across a restart.
     const durable = this.resumeStore.list(identity.userId);
-    const authorized = new Set(durable.map((entry) => entry.sessionId));
-    const visible = live.filter(
-      (session) => session.mode !== 'hosted' || authorized.has(session.sessionId),
-    );
+    const authorized = new Map(durable.map((entry) => [entry.sessionId, entry]));
+    const visible = live
+      .filter((session) => session.mode !== 'hosted' || authorized.has(session.sessionId))
+      .map((session) => {
+        const device = authorized.get(session.sessionId);
+        return session.mode === 'hosted' && device?.deviceId
+          ? { ...session, deviceId: device.deviceId }
+          : session;
+      });
     const present = new Set(visible.map((session) => session.sessionId));
     return [...visible, ...durable.filter((session) => !present.has(session.sessionId))];
   }
 
   /** An explicit selection pins both extension session and its active project identity. */
-  selectPairedProject(identity: RemoteIdentity, sessionId: string): boolean {
+  selectPairedProject(
+    identity: RemoteIdentity,
+    sessionId: string,
+    expected?: { projectId: string; documentId: string },
+  ): boolean {
     const session = this.router.getSession(sessionId);
     const projectKey = projectIdentity(session?.activeProject);
     if (
@@ -1082,6 +1130,7 @@ export class RemoteGateway {
     ) {
       return false;
     }
+    if (!matchesExpectedDocument(session.activeProject, expected)) return false;
     const previousSelection = this.selectedProjects.get(identity.userId);
     // Explicitly selecting even the same project starts a fresh native consent epoch.
     if (previousSelection) this.revokeProjectSessionGrants(previousSelection.sessionId);
@@ -1128,6 +1177,31 @@ export class RemoteGateway {
       !this.resumeStore.revoke(identity.userId, sessionId)
     )
       return false;
+    this.finishExtensionRevocation(identity, session);
+    return true;
+  }
+
+  /** Revocation targets the owner's association, even if its transport just rotated. */
+  revokeHostedDevice(identity: RemoteIdentity, deviceId: string): boolean {
+    const sessionId = this.resumeStore?.revokeDevice(identity.userId, deviceId);
+    if (!sessionId) return false;
+    const session = this.router.getSession(sessionId);
+    if (session?.userId === identity.userId && session.mode === 'hosted') {
+      this.finishExtensionRevocation(identity, session);
+    } else {
+      // The durable association is already revoked, even without a live session.
+      this.audit.record({
+        event: 'remote.session.revoked',
+        mode: 'hosted',
+        userId: identity.userId,
+        sessionId,
+      });
+    }
+    return true;
+  }
+
+  private finishExtensionRevocation(identity: RemoteIdentity, session: ExtensionSession): void {
+    const { sessionId } = session;
     const connection = this.connections.get(sessionId);
     this.disconnect(sessionId);
     this.router.forgetSession(sessionId);
@@ -1148,7 +1222,6 @@ export class RemoteGateway {
     } else {
       closeRevokedConnection(connection);
     }
-    return true;
   }
 
   disconnect(sessionId: string): void {

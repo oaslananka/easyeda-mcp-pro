@@ -5,9 +5,11 @@ import { createServer as createNetServer } from 'node:net';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { EnvSchema } from '../../../src/config/env.js';
+import { SERVER_VERSION } from '../../../src/config/version.js';
 import type { HostedAuth } from '../../../src/cloud/hosted-auth.js';
 import { RemoteGateway } from '../../../src/remote/gateway.js';
 import { RemoteAuditLog } from '../../../src/remote/observability.js';
+import { HostedDeviceResumeStore } from '../../../src/cloud/device-resume.js';
 import { HostedUsageStore } from '../../../src/cloud/usage.js';
 import { REMOTE_RELAY_PROTOCOL_VERSION } from '../../../src/remote/protocol.js';
 import { createHttpTransport } from '../../../src/server/transports/http.js';
@@ -39,7 +41,13 @@ function fakeProvider(origin: string): HostedAuth {
 }
 
 async function withPortal(
-  callback: (base: string, gateway: RemoteGateway, usage: HostedUsageStore) => Promise<void>,
+  callback: (
+    base: string,
+    gateway: RemoteGateway,
+    usage: HostedUsageStore,
+    devices: HostedDeviceResumeStore,
+  ) => Promise<void>,
+  useResumeStore = false,
 ): Promise<void> {
   const unused = createNetServer();
   await new Promise<void>((resolve) => unused.listen(0, '127.0.0.1', resolve));
@@ -60,7 +68,9 @@ async function withPortal(
   });
   const database = new DatabaseSync(':memory:');
   const usage = new HostedUsageStore(database);
+  const devices = new HostedDeviceResumeStore(database);
   const gateway = new RemoteGateway({
+    resumeStore: useResumeStore ? devices : undefined,
     audit: new RemoteAuditLog(200, (event) => {
       usage.record(event);
     }),
@@ -73,7 +83,7 @@ async function withPortal(
   const server = http.createServer(transport.app);
   await new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve));
   try {
-    await callback(origin, gateway, usage);
+    await callback(origin, gateway, usage, devices);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     database.close();
@@ -146,17 +156,56 @@ describe('Hosted owner tool-call usage', () => {
   });
 });
 
+describe('Hosted Cloud workspace navigation', () => {
+  it('gives signed-in users direct, accessible navigation to existing workspace tasks', async () => {
+    await withPortal(async (base) => {
+      const response = await fetch(`${base}/cloud`, { headers: { cookie: 'session=owner-a' } });
+      const html = await response.text();
+      expect(html).toContain('aria-label="Workspace navigation"');
+      for (const target of [
+        'start',
+        'extensions-title',
+        'pair-title',
+        'guided-choice',
+        'clients-title',
+        'usage-title',
+      ]) {
+        expect(html).toContain(`href="#${target}"`);
+        expect(html).toContain(`id="${target}"`);
+      }
+      expect(html).toContain('href="#cloud-root"');
+      expect(html).toContain('id="cloud-root" tabindex="-1"');
+      const signedOut = await fetch(`${base}/cloud`);
+      expect(await signedOut.text()).not.toContain('aria-label="Workspace navigation"');
+    });
+  });
+});
+
 describe('Hosted Cloud browser recovery', () => {
   async function runWorkspace(
-    fetcher: (url: string) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>,
+    fetcher: (
+      url: string,
+      options?: { method?: string; body?: string },
+    ) => Promise<{
+      ok: boolean;
+      status: number;
+      json(): Promise<unknown>;
+    }>,
   ) {
     const redirects: string[] = [];
     const clipboardWrites: string[] = [];
     const elements = new Map<string, any>();
     const intervals = new Map<number, { delay: number; callback: () => void }>();
-    const windowListeners = new Map<string, () => void>();
+    const windowListeners = new Map<string, (event?: { persisted: boolean }) => void>();
+    let reloads = 0;
     const documentListeners = new Map<string, () => void>();
     let nextTimerId = 0;
+    let clock = Date.now();
+    class WorkspaceDate extends Date {
+      static override now() {
+        return clock;
+      }
+    }
     const documentState = { hidden: false };
     function fakeElement() {
       return {
@@ -164,6 +213,14 @@ describe('Hosted Cloud browser recovery', () => {
         className: '',
         dataset: {} as Record<string, string>,
         children: [] as any[],
+        focused: false,
+        scrolled: false,
+        focus() {
+          this.focused = true;
+        },
+        scrollIntoView() {
+          this.scrolled = true;
+        },
         classList: { add() {}, remove() {} },
         attributes: {} as Record<string, string>,
         setAttribute(this: { attributes: Record<string, string> }, name: string, value: string) {
@@ -199,7 +256,9 @@ describe('Hosted Cloud browser recovery', () => {
     elements.set('extensions', fakeElement());
     elements.set('account-name', fakeElement());
     elements.set('pairing-hint', fakeElement());
+    elements.set('pairing-code', fakeElement());
     runInNewContext(CLOUD_JS, {
+      Date: WorkspaceDate,
       document: {
         get hidden() {
           return documentState.hidden;
@@ -221,9 +280,12 @@ describe('Hosted Cloud browser recovery', () => {
           search: '',
           origin: 'https://easyeda-mcp-pro.oaslananka.dev',
           assign: (url: string) => redirects.push(url),
+          reload: () => {
+            reloads += 1;
+          },
         },
         btoa: (value: string) => Buffer.from(value, 'utf8').toString('base64'),
-        addEventListener: (name: string, callback: () => void) => {
+        addEventListener: (name: string, callback: (event?: { persisted: boolean }) => void) => {
           windowListeners.set(name, callback);
         },
         removeEventListener: (name: string) => {
@@ -253,6 +315,15 @@ describe('Hosted Cloud browser recovery', () => {
       clipboardWrites,
       notice: elements.get('notice') as { textContent: string },
       elements,
+      async tickPairing(ms = 5000) {
+        clock += ms;
+        for (const timer of [...intervals.values()].filter((t) => t.delay === 1000))
+          timer.callback();
+        await new Promise<void>((resolve) => setImmediate(resolve));
+      },
+      activePairingTimers() {
+        return [...intervals.values()].filter((t) => t.delay === 1000).length;
+      },
       async tickUsage() {
         const tasks = [...intervals.values()].filter((timer) => timer.delay === 30000);
         for (const timer of tasks) timer.callback();
@@ -269,8 +340,14 @@ describe('Hosted Cloud browser recovery', () => {
         windowListeners.get('focus')?.();
         await new Promise<void>((resolve) => setImmediate(resolve));
       },
-      leave() {
-        windowListeners.get('pagehide')?.();
+      leave(persisted = false) {
+        windowListeners.get('pagehide')?.({ persisted });
+      },
+      restore(persisted: boolean) {
+        windowListeners.get('pageshow')?.({ persisted });
+      },
+      reloadCount() {
+        return reloads;
       },
       activeUsageTimers() {
         return [...intervals.values()].filter((t) => t.delay === 30000).length;
@@ -355,6 +432,62 @@ describe('Hosted Cloud browser recovery', () => {
     await result.focus();
     await result.visibilityChange();
     expect(deviceRequests).toBe(3);
+  });
+
+  it('discards cached workspace readiness and reloads on a persisted history return', async () => {
+    const result = await runWorkspace(async (url) => {
+      if (url === '/cloud/api/me')
+        return { ok: true, status: 200, json: async () => ({ user: { name: 'Owner' } }) };
+      if (url === '/cloud/api/extensions')
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            sessions: [
+              {
+                sessionId: 'device',
+                connected: true,
+                mode: 'hosted',
+                extensionVersion: '1.17.0',
+                activeProject: {
+                  projectId: 'qa-project',
+                  documentId: 'pcb-a',
+                  documentType: 'pcb',
+                },
+              },
+            ],
+            selection: { sessionId: 'device', projectId: 'qa-project', documentId: 'pcb-a' },
+          }),
+        };
+      if (url === '/cloud/api/clients')
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            clients: [{ id: 'client-1', name: 'ChatGPT', scopes: ['easyeda.read'] }],
+          }),
+        };
+      if (url === '/cloud/api/usage')
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            total: 0,
+            succeeded: 0,
+            failed: 0,
+            lastCallAt: null,
+          }),
+        };
+      throw new Error('Unexpected Cloud request: ' + url);
+    });
+    const copy = result.elements.get('copy-first-question');
+    expect(copy.disabled).toBe(false);
+    result.restore(false);
+    expect(result.reloadCount()).toBe(0);
+    result.leave(true);
+    result.restore(true);
+    expect(copy.disabled).toBe(true);
+    expect(result.reloadCount()).toBe(1);
   });
 
   it('ignores older device results that finish after a newer project selection or failed check', async () => {
@@ -629,8 +762,16 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('progress-ask').dataset.state).toBe('waiting');
     expect(result.elements.get('guided-kicker').textContent).not.toBe('DESIGN SELECTED');
 
+    const primary = result.elements.get('guided-primary-action');
+    expect(primary.textContent).toBe('Retry permission check');
+    // Failed retry must remain actionable and must not advertise readiness.
+    await primary.dispatch('click');
+    expect(primary.textContent).toBe('Retry permission check');
+    expect(primary.disabled).toBe(false);
+    expect(result.elements.get('copy-first-question').disabled).toBe(true);
     authorizationUnavailable = false;
-    await result.elements.get('refresh-clients').dispatch('click');
+    await primary.dispatch('click');
+    expect(primary.textContent).toBe('Copy first question');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
     expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
   });
@@ -694,13 +835,21 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('progress-ask').dataset.state).toBe('waiting');
     expect(result.elements.get('guided-kicker').textContent).not.toBe('DESIGN SELECTED');
 
+    const primary = result.elements.get('guided-primary-action');
+    expect(primary.textContent).toBe('Retry device connection');
+    // Failed retry must remain actionable and must not advertise readiness.
+    await primary.dispatch('click');
+    expect(primary.textContent).toBe('Retry device connection');
+    expect(primary.disabled).toBe(false);
+    expect(result.elements.get('copy-first-question').disabled).toBe(true);
     deviceUnavailable = false;
-    await result.elements.get('refresh-extensions').dispatch('click');
+    await primary.dispatch('click');
+    expect(primary.textContent).toBe('Copy first question');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
     expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
   });
 
-  it('guides new users from AI choice through device selection and a read-only first question', async () => {
+  it('guides new users from editor connection through design selection and a read-only first question', async () => {
     let sessions: any[] = [];
     let selection: any = null;
     let clients: any[] = [];
@@ -722,25 +871,31 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-device-status').textContent).toBe('Not connected');
     expect(result.elements.get('guided-title').textContent).toBe('Start using EasyEDA MCP Pro');
     expect(result.elements.get('guided-kicker').textContent).toBe('FIRST CONNECTION');
+    expect(result.elements.get('guided-choice').open).toBe(false);
+    expect(result.elements.get('pairing-setup').open).toBe(true);
+    expect(result.elements.get('progress-design')?.dataset.state).toBe('waiting');
+    const expectCurrentStep = (current: string) => {
+      for (const step of ['device', 'design', 'access', 'ask']) {
+        expect(result.elements.get('progress-' + step).attributes['aria-current']).toBe(
+          step === current ? 'step' : 'false',
+        );
+      }
+    };
+    expectCurrentStep('device');
+    const primary = result.elements.get('guided-primary-action');
+    expect(primary.textContent).toBe('Connect EasyEDA');
+    expect(primary.disabled).toBe(false);
+    result.elements.get('pairing-setup').open = false;
+    await primary.dispatch('click');
+    expect(result.elements.get('pairing-setup').open).toBe(true);
+    expect(result.elements.get('pairing-setup-summary').focused).toBe(true);
+
     expect(result.elements.get('guided-connect-link').textContent).toBe('Connect EasyEDA ↓');
     expect(result.elements.get('guided-access-status').textContent).toBe(
       'No MCP client authorized yet',
     );
     expect(result.elements.get('progress-device').dataset.state).toBe('current');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
-
-    await result.elements.get('client-cursor').dispatch('click');
-    const cursorLink = result.elements.get('open-client').href as string;
-    expect(cursorLink).toContain('cursor://anysphere.cursor-deeplink/mcp/install?');
-    const cursorConfig = new URLSearchParams(cursorLink.split('?')[1]).get('config') || '';
-    expect(JSON.parse(Buffer.from(cursorConfig, 'base64').toString())).toEqual({
-      url: 'https://easyeda-mcp-pro.oaslananka.dev/mcp',
-    });
-    expect(result.elements.get('client-cursor').attributes['aria-pressed']).toBe('true');
-    await result.elements.get('client-codex').dispatch('click');
-    expect(result.elements.get('client-config').textContent).toBe(
-      'codex mcp add easyeda-mcp-pro --url https://easyeda-mcp-pro.oaslananka.dev/mcp',
-    );
 
     sessions = [
       {
@@ -757,19 +912,45 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-title').textContent).toBe('Choose your open design');
     expect(result.elements.get('guided-kicker').textContent).toBe('SELECT A DESIGN');
     expect(result.elements.get('guided-connect-link').textContent).toBe('Choose the open design ↓');
+    expect(primary.textContent).toBe('Choose your design');
+    expect(result.elements.get('progress-device').dataset.state).toBe('done');
+    expect(result.elements.get('progress-design').dataset.state).toBe('current');
+    expectCurrentStep('design');
+    expect(result.elements.get('guided-choice').open).toBe(false);
+    await primary.dispatch('click');
+    expect(result.elements.get('extensions-title').focused).toBe(true);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
 
     selection = { sessionId: 'qa-session', projectId: 'qa', documentId: 'P1' };
     await result.elements.get('refresh-extensions').dispatch('click');
     expect(result.elements.get('guided-title').textContent).toBe('Connect your AI assistant');
     expect(result.elements.get('guided-kicker').textContent).toBe('AUTHORIZE ACCESS');
+    expect(primary.textContent).toBe('Connect your AI assistant');
+    result.elements.get('guided-choice').open = false;
+    await primary.dispatch('click');
+    expect(result.elements.get('guided-choice').open).toBe(true);
+    expect(result.elements.get('guided-choice-summary').focused).toBe(true);
     expect(result.elements.get('guided-connect-link').textContent).toBe('View selected design ↓');
     expect(result.elements.get('guided-device-status').textContent).toBe(
       'Connected · design selected',
     );
     expect(result.elements.get('progress-device').dataset.state).toBe('done');
     expect(result.elements.get('progress-access').dataset.state).toBe('current');
+    expectCurrentStep('access');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
+
+    await result.elements.get('client-cursor').dispatch('click');
+    const cursorLink = result.elements.get('open-client').href as string;
+    expect(cursorLink).toContain('cursor://anysphere.cursor-deeplink/mcp/install?');
+    const cursorConfig = new URLSearchParams(cursorLink.split('?')[1]).get('config') || '';
+    expect(JSON.parse(Buffer.from(cursorConfig, 'base64').toString())).toEqual({
+      url: 'https://easyeda-mcp-pro.oaslananka.dev/mcp',
+    });
+    expect(result.elements.get('client-cursor').attributes['aria-pressed']).toBe('true');
+    await result.elements.get('client-codex').dispatch('click');
+    expect(result.elements.get('client-config').textContent).toBe(
+      'codex mcp add easyeda-mcp-pro --url https://easyeda-mcp-pro.oaslananka.dev/mcp',
+    );
 
     clients = [{ id: 'qa-client', name: 'MCP Inspector', scopes: ['easyeda.read'] }];
     await result.elements.get('refresh-clients').dispatch('click');
@@ -781,12 +962,31 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-title').textContent).toBe('Your EasyEDA workspace');
     expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
     expect(result.elements.get('guided-connect-link').textContent).toBe('View selected design ↓');
+    expect(result.elements.get('guided-choice').open).toBe(false);
+    expect(result.elements.get('pairing-setup').open).toBe(false);
+    // Returning owners can directly open setup without disturbing selection or permission.
+    await result.elements.get('nav-ai-connections')?.dispatch('click');
+    expect(result.elements.get('guided-choice').open).toBe(true);
+    expect(result.elements.get('guided-choice-summary').focused).toBe(true);
+    await result.elements.get('nav-connect-device').dispatch('click');
+    expect(result.elements.get('pairing-setup').open).toBe(true);
+    expect(result.elements.get('pairing-setup-summary').focused).toBe(true);
+    expect(primary.textContent).toBe('Copy first question');
+    await primary.dispatch('click');
+    expect(result.clipboardWrites.at(-1)).toContain('schematic');
+    // Refreshing an unchanged ready workspace must preserve an intentional disclosure.
+    result.elements.get('guided-choice').open = true;
+    await result.elements.get('refresh-clients').dispatch('click');
+    expect(result.elements.get('guided-choice').open).toBe(true);
     expect(result.elements.get('progress-access').dataset.state).toBe('done');
     expect(result.elements.get('progress-ask').dataset.state).toBe('current');
+    expectCurrentStep('ask');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
+    result.elements.get('guided-choice').open = false;
     clients = [];
     await result.elements.get('refresh-clients').dispatch('click');
     expect(result.elements.get('guided-title').textContent).toBe('Connect your AI assistant');
+    expect(result.elements.get('guided-choice').open).toBe(true);
     expect(result.elements.get('guided-kicker').textContent).toBe('AUTHORIZE ACCESS');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
 
@@ -798,7 +998,70 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-title').textContent).toBe('Reconnect EasyEDA');
     expect(result.elements.get('guided-kicker').textContent).toBe('RECONNECT');
     expect(result.elements.get('guided-connect-link').textContent).toBe('Reconnect EasyEDA ↓');
+    expect(primary.textContent).toBe('Reconnect EasyEDA');
+    expectCurrentStep('device');
+    await primary.dispatch('click');
+    expect(result.elements.get('extensions-title').scrolled).toBe(true);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
+  });
+
+  it('selects a single named focused design from the primary action only after an explicit click', async () => {
+    const device = {
+      sessionId: 'sess_one',
+      connected: true,
+      extensionVersion: '1.24.6',
+      mode: 'hosted',
+      activeProject: {
+        projectId: 'project-one',
+        documentId: 'page-one',
+        projectName: 'ESP32 sensor',
+        documentType: 'schematic',
+      },
+    };
+    let sessions = [device, { ...device, sessionId: 'sess_two' }];
+    let selection: unknown = null;
+    const requests: unknown[] = [];
+    let finish!: () => void;
+    const barrier = new Promise<void>((resolve) => {
+      finish = resolve;
+    });
+    const result = await runWorkspace(async (url, options) => {
+      const ok = (data: unknown) => ({ ok: true, status: 200, json: async () => data });
+      if (url === '/cloud/api/me') return ok({ user: { name: 'Fixture owner' } });
+      if (url === '/cloud/api/extensions') return ok({ sessions, selection });
+      if (url === '/cloud/api/clients') return ok({ clients: [] });
+      if (url === '/cloud/api/usage')
+        return ok({ total: 0, succeeded: 0, failed: 0, lastCallAt: null });
+      if (url === '/cloud/api/selection' && options?.method === 'PUT') {
+        const intent = JSON.parse(options.body ?? '{}');
+        requests.push(intent);
+        await barrier;
+        selection = intent;
+        return ok({ selection });
+      }
+      throw new Error('Unexpected request ' + url);
+    });
+    const primary = result.elements.get('guided-primary-action');
+    expect(primary.textContent).toBe('Choose your design');
+    await primary.dispatch('click');
+    expect(requests).toEqual([]);
+    sessions = [device];
+    await result.elements.get('refresh-extensions').dispatch('click');
+    expect(primary.textContent).toBe('Use open schematic · ESP32 sensor');
+    expect(requests).toEqual([]);
+    const pending = primary.dispatch('click');
+    await primary.dispatch('click');
+    expect(requests).toEqual([
+      { sessionId: 'sess_one', projectId: 'project-one', documentId: 'page-one' },
+    ]);
+    expect(primary.disabled).toBe(true);
+    finish();
+    await pending;
+    expect(primary.textContent).toBe('Connect your AI assistant');
+    expect(primary.disabled).toBe(false);
+    expect(result.elements.get('guided-device-status').textContent).toBe(
+      'Connected · design selected',
+    );
   });
 
   it('does not tell a selected AI client it is ready when only another client has Read access', async () => {
@@ -962,7 +1225,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(count).toBe(4);
   });
 
-  it('refreshes live device state and clears a stale paired indicator while the tab is visible', async () => {
+  it('refreshes live device state independently of a previously consumed code while the tab is visible', async () => {
     let online = true;
     let sessionId = 'sess_disposable';
     let deviceRequests = 0;
@@ -1018,15 +1281,15 @@ describe('Hosted Cloud browser recovery', () => {
     expect(deviceRequests).toBe(1);
     expect(getStatus().textContent).toBe('Connected');
     // Simulate a completed prior pairing whose success message remains on screen.
-    pairing.textContent = 'Connected';
-    hint.textContent = 'Your EasyEDA device is connected.';
+    pairing.textContent = 'Code used';
+    hint.textContent = 'Check your device connection before selecting a design.';
     online = false;
     await result.tickUsage();
     expect(deviceRequests).toBe(2);
     expect(getStatus().textContent).toBe('Disconnected');
     expect(getStatus().className).toContain('off');
-    expect(pairing.textContent).toBe('Disconnected');
-    expect(hint.textContent).toContain('can reconnect automatically');
+    expect(pairing.textContent).toBe('Code used');
+    expect(hint.textContent).toContain('Check your device connection');
     expect(
       result.elements
         .get('extensions')
@@ -1044,12 +1307,97 @@ describe('Hosted Cloud browser recovery', () => {
     await result.tickUsage();
     expect(deviceRequests).toBe(3);
     expect(getStatus().textContent).toBe('Connected');
-    expect(pairing.textContent).toBe('Connected');
-    expect(hint.textContent).toContain('no new pairing code is needed');
+    expect(pairing.textContent).toBe('Code used');
+    expect(hint.textContent).toContain('Check your device connection');
     const card = result.elements.get('extensions').children[0];
     expect(card.children.some((child) => child.textContent === 'Use this PCB')).toBe(true);
     expect(card.children.some((child) => child.textContent === 'Selected PCB')).toBe(false);
   });
+
+  it.each([true, false])(
+    'keeps an unused pairing code across device renewal and unrelated pairing (initially connected=%s)',
+    async (connected) => {
+      const original = {
+        deviceId: 'd1c89cc4-3054-4f42-b691-65744a4f8a3d',
+        sessionId: 'old-session',
+        connected,
+        mode: 'hosted',
+        extensionVersion: '1.24.6',
+        activeProject: {
+          projectId: 'design',
+          documentId: 'page',
+          projectName: 'Saved schematic',
+          documentType: 'schematic',
+        },
+      };
+      let sessions = [original];
+      const requestId = '8be5d73b-c182-40f1-8ad5-9e8cc6f1b5c5';
+      let pairingStatus = 'pending';
+      const result = await runWorkspace(async (url) => {
+        if (url === '/cloud/api/me')
+          return { ok: true, status: 200, json: async () => ({ user: { name: 'Owner' } }) };
+        if (
+          url === '/cloud/api/extensions' ||
+          url === '/cloud/api/extensions?pairingRequestId=' + requestId
+        )
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ sessions, selection: null, pairingStatus }),
+          };
+        if (url === '/cloud/api/clients')
+          return { ok: true, status: 200, json: async () => ({ clients: [] }) };
+        if (url === '/cloud/api/usage')
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ total: 0, succeeded: 0, failed: 0, lastCallAt: null }),
+          };
+        if (url === '/cloud/api/pairing-code')
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ code: 'EDA-1234ABCD', requestId, expiresInSeconds: 600 }),
+          };
+        throw new Error('Unexpected request: ' + url);
+      });
+      const code = result.elements.get('pairing-code');
+      const copy = result.elements.get('copy-pairing');
+      await result.elements.get('generate-pairing').dispatch('click');
+      expect(code.textContent).toBe('EDA-1234ABCD');
+      sessions = [{ ...original, sessionId: 'rotated-session', connected: true }];
+      await result.tickPairing();
+      expect(code.textContent).toBe('EDA-1234ABCD');
+      expect(copy.hidden).toBe(false);
+      expect(result.activePairingTimers()).toBe(1);
+      await copy.dispatch('click');
+      expect(result.clipboardWrites).toEqual(['EDA-1234ABCD']);
+      expect(
+        result.elements
+          .get('extensions')
+          .children[0].children.some((child) => child.textContent === 'Use this schematic'),
+      ).toBe(true);
+      sessions = [
+        ...sessions,
+        {
+          ...original,
+          deviceId: 'c501e12a-ae8b-4d1a-9778-841eb83cf62e',
+          sessionId: 'new-session',
+          connected: true,
+        },
+      ];
+      await result.tickPairing();
+      // A different code was redeemed in another tab; this code is still valid.
+      expect(code.textContent).toBe('EDA-1234ABCD');
+      expect(copy.hidden).toBe(false);
+      expect(result.activePairingTimers()).toBe(1);
+      pairingStatus = 'used';
+      await result.tickPairing();
+      expect(code.textContent).toBe('Code used');
+      expect(copy.hidden).toBe(true);
+      expect(result.activePairingTimers()).toBe(0);
+    },
+  );
 
   it('shows an expired device as offline with an actionable reconnect hint and no stale selection', async () => {
     const result = await runWorkspace(async (url) => {
@@ -1182,62 +1530,67 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.redirects).toEqual([]);
   });
 
-  it('requires a deliberate second step to revoke a live device, and permits cancellation', async () => {
-    const removed: string[] = [];
-    let sessions = [
-      {
-        sessionId: 'live',
-        connected: true,
-        mode: 'hosted',
-        extensionVersion: '1.15.7',
-        activeProject: {
-          projectId: 'pcb',
-          documentId: 'doc',
-          projectName: 'Disposable PCB',
-          documentType: 'pcb',
+  it.each([undefined, 'd1c89cc4-3054-4f42-b691-65744a4f8a3d'])(
+    'requires explicit removal confirmation for device %s',
+    async (deviceId) => {
+      const removed: string[] = [];
+      let sessions = [
+        {
+          sessionId: 'live',
+          deviceId,
+          connected: true,
+          mode: 'hosted',
+          extensionVersion: '1.15.7',
+          activeProject: {
+            projectId: 'pcb',
+            documentId: 'doc',
+            projectName: 'Disposable PCB',
+            documentType: 'pcb',
+          },
         },
-      },
-    ];
-    const result = await runWorkspace(async (url) => {
-      if (url === '/cloud/api/me')
-        return { ok: true, status: 200, json: async () => ({ user: { name: 'Fixture Owner' } }) };
-      if (url === '/cloud/api/extensions')
-        return { ok: true, status: 200, json: async () => ({ sessions, selection: null }) };
-      if (url === '/cloud/api/clients')
-        return { ok: true, status: 200, json: async () => ({ clients: [] }) };
-      if (url === '/cloud/api/usage')
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({ total: 0, succeeded: 0, failed: 0, lastCallAt: null }),
-        };
-      if (url === '/cloud/api/extensions/live') {
-        removed.push('live');
-        sessions = [];
-        return { ok: true, status: 200, json: async () => ({ ok: true }) };
-      }
-      throw Error('Unexpected request: ' + url);
-    });
-    const list = result.elements.get('extensions');
-    const activeDevice = list.children[0];
-    const remove = activeDevice.children[2];
-    expect(remove.textContent).toBe('Remove access');
-    await remove.dispatch('click');
-    expect(removed).toEqual([]);
-    expect(remove.textContent).toBe('Confirm removal');
-    const confirmation = activeDevice.children[3];
-    expect(confirmation.hidden).toBe(false);
-    expect(confirmation.children[0].textContent).toContain('disconnect');
-    await confirmation.children[1].dispatch('click');
-    expect(remove.textContent).toBe('Remove access');
-    expect(confirmation.hidden).toBe(true);
-    expect(removed).toEqual([]);
-    await remove.dispatch('click');
-    await remove.dispatch('click');
-    expect(removed).toEqual(['live']);
-    expect(list.children[0].textContent).toContain('No devices connected');
-    expect(result.notice.textContent).toBe('Extension access removed.');
-  });
+      ];
+      const result = await runWorkspace(async (url) => {
+        if (url === '/cloud/api/me')
+          return { ok: true, status: 200, json: async () => ({ user: { name: 'Fixture Owner' } }) };
+        if (url === '/cloud/api/extensions')
+          return { ok: true, status: 200, json: async () => ({ sessions, selection: null }) };
+        if (url === '/cloud/api/clients')
+          return { ok: true, status: 200, json: async () => ({ clients: [] }) };
+        if (url === '/cloud/api/usage')
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ total: 0, succeeded: 0, failed: 0, lastCallAt: null }),
+          };
+        if (url === (deviceId ? '/cloud/api/devices/' + deviceId : '/cloud/api/extensions/live')) {
+          removed.push(deviceId ?? 'live');
+          sessions = [];
+          return { ok: true, status: 200, json: async () => ({ ok: true }) };
+        }
+        throw Error('Unexpected request: ' + url);
+      });
+      const list = result.elements.get('extensions');
+      const activeDevice = list.children[0];
+      const remove = activeDevice.children[2];
+      expect(remove.textContent).toBe('Remove access');
+      await remove.dispatch('click');
+      expect(removed).toEqual([]);
+      expect(remove.textContent).toBe('Confirm removal');
+      const confirmation = activeDevice.children[3];
+      expect(confirmation.hidden).toBe(false);
+      expect(confirmation.children[0].textContent).toContain('disconnect');
+      await confirmation.children[1].dispatch('click');
+      expect(remove.textContent).toBe('Remove access');
+      expect(confirmation.hidden).toBe(true);
+      expect(removed).toEqual([]);
+      await remove.dispatch('click');
+      if (deviceId) sessions = [{ ...sessions[0]!, sessionId: 'rotated' }];
+      await remove.dispatch('click');
+      expect(removed).toEqual([deviceId ?? 'live']);
+      expect(list.children[0].textContent).toContain('No devices connected');
+      expect(result.notice.textContent).toBe('Extension access removed.');
+    },
+  );
 
   it('shows reconnect guidance before collapsed old sessions when every device is offline', async () => {
     const result = await runWorkspace(async (url) => {
@@ -1518,6 +1871,185 @@ describe('Hosted Cloud browser recovery', () => {
   });
 });
 
+describe('Hosted Cloud provider sign-in', () => {
+  it('serializes provider launches and restores both buttons after a failed start', async () => {
+    const redirects: string[] = [];
+    const notices = { textContent: '', classList: { add() {}, remove() {} } };
+    const handlers = new Map<string, () => Promise<void>>();
+    const buttons = ['github', 'google'].map((provider) => ({
+      dataset: { provider },
+      disabled: false,
+      addEventListener(_event: string, listener: () => Promise<void>) {
+        handlers.set(provider, listener);
+      },
+    }));
+    let failFirst!: (value: unknown) => void;
+    const first = new Promise((resolve) => {
+      failFirst = resolve;
+    });
+    const calls: string[] = [];
+    runInNewContext(CLOUD_JS, {
+      document: {
+        getElementById: (id: string) =>
+          id === 'cloud-root' ? { dataset: { page: 'sign-in' } } : notices,
+        querySelectorAll: () => buttons,
+      },
+      window: {
+        location: { search: '', assign: (url: string) => redirects.push(url) },
+        addEventListener() {},
+      },
+      fetch: async (_url: string, options: { body: string }) => {
+        calls.push(JSON.parse(options.body).provider);
+        if (calls.length === 1) return first;
+        return { ok: true, json: async () => ({ url: 'https://provider.example/sign-in' }) };
+      },
+    });
+    const launch = handlers.get('github')!();
+    await handlers.get('google')!();
+    expect(calls).toEqual(['github']);
+    expect(buttons.every((button) => button.disabled)).toBe(true);
+    failFirst({ ok: false, status: 503, json: async () => ({ message: 'Try again' }) });
+    await launch;
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
+    await handlers.get('google')!();
+    expect(calls).toEqual(['github', 'google']);
+    expect(redirects).toEqual(['https://provider.example/sign-in']);
+  });
+
+  it('restores keyboard focus after a failed sign-in without stealing later focus', async () => {
+    const notices = { textContent: '', classList: { add() {}, remove() {} } };
+    const body = {};
+    const anotherControl = {};
+    let activeElement: unknown;
+    let focusCalls = 0;
+    let keepAnotherFocus = false;
+    const handlers = new Map<string, () => Promise<void>>();
+    const buttons = ['github', 'google'].map((provider) => ({
+      dataset: { provider },
+      disabled: false,
+      focus() {
+        activeElement = buttons.find((candidate) => candidate.dataset.provider === provider);
+        focusCalls++;
+      },
+      addEventListener(_event: string, listener: () => Promise<void>) {
+        handlers.set(provider, listener);
+      },
+    }));
+    activeElement = buttons[0];
+    runInNewContext(CLOUD_JS, {
+      document: {
+        body,
+        get activeElement() {
+          return activeElement;
+        },
+        getElementById: (id: string) =>
+          id === 'cloud-root' ? { dataset: { page: 'sign-in' } } : notices,
+        querySelectorAll: () => buttons,
+      },
+      window: { location: { search: '', assign() {} }, addEventListener() {} },
+      fetch: async () => {
+        // Browsers remove focus when the focused button becomes disabled.
+        activeElement = keepAnotherFocus ? anotherControl : body;
+        return { ok: false, status: 503, json: async () => ({ message: 'Try again' }) };
+      },
+    });
+
+    await handlers.get('github')!();
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
+    expect(activeElement).toBe(buttons[0]);
+    expect(focusCalls).toBe(1);
+    expect(notices.textContent).toBe('Try again');
+
+    // An owner who intentionally moves focus while waiting must retain it.
+    keepAnotherFocus = true;
+    activeElement = buttons[0];
+    await handlers.get('github')!();
+    expect(activeElement).toBe(anotherControl);
+    expect(focusCalls).toBe(1);
+  });
+});
+
+describe('Hosted Cloud consent keyboard recovery', () => {
+  it('restores the focused consent action after an error without stealing moved focus', async () => {
+    const notices = { textContent: '', classList: { add() {}, remove() {} } };
+    const body = {};
+    const anotherControl = {};
+    let activeElement: unknown;
+    let focusCalls = 0;
+    let moveFocusDuringRequest = false;
+    let selectedScopes = ['easyeda.read'];
+    let requestCount = 0;
+    const handlers = new Map<string, () => Promise<void>>();
+    const buttons = ['allow', 'deny'].map((choice) => {
+      let disabled = false;
+      return {
+        dataset: { consent: choice },
+        get disabled() {
+          return disabled;
+        },
+        set disabled(value: boolean) {
+          disabled = value;
+          // Browser semantics: disabling the focused button blurs it immediately.
+          if (value && activeElement === this) activeElement = body;
+        },
+        focus() {
+          activeElement = buttons.find((candidate) => candidate.dataset.consent === choice);
+          focusCalls++;
+        },
+        addEventListener(_event: string, listener: () => Promise<void>) {
+          handlers.set(choice, listener);
+        },
+      };
+    });
+    activeElement = buttons[0];
+    runInNewContext(CLOUD_JS, {
+      document: {
+        body,
+        get activeElement() {
+          return activeElement;
+        },
+        getElementById: (id: string) =>
+          id === 'cloud-root' ? { dataset: { page: 'consent' } } : notices,
+        querySelectorAll: (selector: string) =>
+          selector === '[data-consent]'
+            ? buttons
+            : selectedScopes.map((scope) => ({ value: scope })),
+      },
+      window: { location: { search: '?client_id=fixture', assign() {} } },
+      fetch: async () => {
+        requestCount++;
+        // Native browsers blur the focused action when disabled.
+        activeElement = moveFocusDuringRequest ? anotherControl : body;
+        return { ok: false, status: 503, json: async () => ({ message: 'Try again' }) };
+      },
+    });
+
+    await handlers.get('allow')!();
+    expect(requestCount).toBe(1);
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
+    expect(activeElement).toBe(buttons[0]);
+    expect(focusCalls).toBe(1);
+    expect(notices.textContent).toBe('Try again');
+
+    moveFocusDuringRequest = true;
+    activeElement = buttons[0];
+    await handlers.get('allow')!();
+    expect(activeElement).toBe(anotherControl);
+    expect(focusCalls).toBe(1);
+
+    // The validation-error path must also be recoverable without any POST.
+    moveFocusDuringRequest = false;
+    selectedScopes = [];
+    activeElement = buttons[0];
+    await handlers.get('allow')!();
+    expect(requestCount).toBe(2);
+    expect(notices.textContent).toContain('Select at least one permission');
+    expect(activeElement).toBe(buttons[0]);
+    expect(focusCalls).toBe(2);
+    expect(buttons.every((button) => !button.disabled)).toBe(true);
+  });
+});
+
 describe('Hosted Cloud browser portal', () => {
   it('renders discoverable GitHub and Google sign-in with strict executable asset CSP', async () => {
     await withPortal(async (base) => {
@@ -1526,7 +2058,7 @@ describe('Hosted Cloud browser portal', () => {
       expect(landing.status).toBe(200);
       expect(landing.headers.get('content-type')).toContain('text/html');
       expect(landing.headers.get('cache-control')).toContain('no-store');
-      expect(landingHtml).toContain('Connect EasyEDA Pro to your MCP client.');
+      expect(landingHtml).toContain('Connect your EasyEDA workspace.');
       expect(landingHtml).toContain('Continue with GitHub');
       expect(landingHtml).toContain('Continue with Google');
       const signedLanding = await fetch(base + '/', {
@@ -1534,7 +2066,7 @@ describe('Hosted Cloud browser portal', () => {
       });
       expect(signedLanding.status).toBe(200);
       const signedHtml = await signedLanding.text();
-      expect(signedHtml).toContain('Your devices');
+      expect(signedHtml).toContain('Your workspace');
       expect(signedHtml).toContain('id="refresh-clients"');
       for (const client of ['chatgpt', 'claude', 'cursor', 'codex', 'other']) {
         expect(signedHtml).toContain('id="client-' + client + '"');
@@ -1548,9 +2080,11 @@ describe('Hosted Cloud browser portal', () => {
       expect(signedHtml.match(/class="step-copy"/g)).toHaveLength(3);
       expect(CLOUD_CSS).toContain('grid-template-columns:26px minmax(0,1fr)');
       expect(CLOUD_CSS).toContain('.setup-steps .step-copy{min-width:0');
+      // A running pilot may lag GitHub latest. Download the extension for this server.
       expect(signedHtml).toContain(
-        'https://github.com/oaslananka/easyeda-mcp-pro/releases/latest/download/easyeda-bridge-extension.eext',
+        `https://github.com/oaslananka/easyeda-mcp-pro/releases/download/easyeda-mcp-pro-v${SERVER_VERSION}/easyeda-bridge-extension.eext`,
       );
+      expect(signedHtml).not.toContain('/releases/latest/download/easyeda-bridge-extension.eext');
 
       const login = await fetch(`${base}/sign-in`);
       const html = await login.text();
@@ -1665,6 +2199,30 @@ describe('Hosted Cloud browser portal', () => {
     });
   });
 
+  it('revokes a rotated offline device by stable identity only for its authenticated owner and origin', async () => {
+    await withPortal(async (base, _gateway, _usage, devices) => {
+      const credential = devices.issue('owner-a', 'sess_original', '1.15.6');
+      const read = await fetch(base + '/cloud/api/extensions', {
+        headers: { cookie: 'session=owner-a' },
+      });
+      const { sessions } = await read.json();
+      const deviceId = sessions[0]?.deviceId;
+      expect(deviceId).toMatch(/^[0-9a-f-]{36}$/);
+      const rotated = devices.redeem(credential, 'sess_rotated', '1.15.6')!;
+      const revoke = (cookie: string, origin = base, id = deviceId) =>
+        fetch(base + '/cloud/api/devices/' + id, { method: 'DELETE', headers: { cookie, origin } });
+      expect((await revoke('')).status).toBe(401);
+      expect((await revoke('session=owner-a', 'https://attacker.example')).status).toBe(403);
+      expect((await revoke('session=owner-b')).status).toBe(404);
+      expect((await revoke('session=owner-a', base, 'sess_rotated')).status).toBe(404);
+      expect(devices.list('owner-a')).toHaveLength(1);
+      expect((await revoke('session=owner-a')).status).toBe(204);
+      expect((await revoke('session=owner-a')).status).toBe(404);
+      expect(devices.list('owner-a')).toEqual([]);
+      expect(devices.redeem(rotated.credential, 'sess_denied', '1.15.6')).toBeUndefined();
+    }, true);
+  });
+
   it('lets only the signed-in owner list, pair and revoke their extensions, with CSRF checks', async () => {
     await withPortal(async (base, gateway) => {
       const unpaired = gateway.registerExtension({
@@ -1714,9 +2272,36 @@ describe('Hosted Cloud browser portal', () => {
 
       const codeRes = await send('/cloud/api/pairing-code', 'POST', 'session=owner-a');
       expect(codeRes.status).toBe(200);
-      const code = (await codeRes.json()) as { code: string; expiresInSeconds: number };
+      const code = (await codeRes.json()) as {
+        code: string;
+        requestId: string;
+        expiresInSeconds: number;
+      };
       expect(code.code).toMatch(/^EDA-[A-Z0-9]{8}$/);
+      expect(code.requestId).toMatch(/^[0-9a-f-]{36}$/);
       expect(code.expiresInSeconds).toBeLessThanOrEqual(600);
+      const status = async (id: string, cookie: string) =>
+        fetch(base + '/cloud/api/extensions?pairingRequestId=' + id, { headers: { cookie } });
+      const secondCode = (await (
+        await send('/cloud/api/pairing-code', 'POST', 'session=owner-a')
+      ).json()) as { code: string; requestId: string };
+      expect(secondCode.requestId).not.toBe(code.requestId);
+      await expect((await status(code.requestId, 'session=owner-a')).json()).resolves.toMatchObject(
+        { pairingStatus: 'pending' },
+      );
+      await expect((await status(code.requestId, 'session=owner-b')).json()).resolves.toMatchObject(
+        { pairingStatus: 'unavailable' },
+      );
+      expect((await status(code.requestId, '')).status).toBe(401);
+      await expect((await status('invalid', 'session=owner-a')).json()).resolves.toMatchObject({
+        pairingStatus: 'unavailable',
+      });
+      await expect(
+        (await status('00000000-0000-4000-8000-000000000000', 'session=owner-a')).json(),
+      ).resolves.toMatchObject({
+        pairingStatus: 'unavailable',
+      });
+
       expect(
         gateway.completePairing({
           identity: { userId: 'owner-b', scopes: ['easyeda.read'] },
@@ -1732,6 +2317,18 @@ describe('Hosted Cloud browser portal', () => {
         }),
       ).toBe(true);
 
+      const redeemed = await status(code.requestId, 'session=owner-a');
+      expect(redeemed.headers.get('cache-control')).toBe('no-store');
+      const redeemedData = await redeemed.json();
+      expect(redeemedData.pairingStatus).toBe('used');
+      expect(JSON.stringify(redeemedData)).not.toContain(code.code);
+      await expect(
+        (await status(secondCode.requestId, 'session=owner-a')).json(),
+      ).resolves.toMatchObject({ pairingStatus: 'pending' });
+      await expect((await status(code.requestId, 'session=owner-b')).json()).resolves.toMatchObject(
+        { pairingStatus: 'unavailable' },
+      );
+
       const owner = await fetch(`${base}/cloud/api/extensions`, {
         headers: { cookie: 'session=owner-a' },
       });
@@ -1743,7 +2340,11 @@ describe('Hosted Cloud browser portal', () => {
         fetch(`${base}/cloud/api/selection`, {
           method: 'PUT',
           headers: { cookie, origin: site, 'content-type': 'application/json' },
-          body: JSON.stringify({ sessionId: unpaired.sessionId }),
+          body: JSON.stringify({
+            sessionId: unpaired.sessionId,
+            projectId: 'board-a',
+            documentId: 'pcb-a',
+          }),
         });
       expect((await putSelection('session=owner-a', 'https://attacker.example')).status).toBe(403);
       expect((await putSelection('session=owner-b')).status).toBe(404);
@@ -1877,11 +2478,27 @@ describe('Hosted Cloud browser portal', () => {
       ).resolves.toMatchObject({ ok: false, status: 409, code: 'PROJECT_INACTIVE' });
       expect(sent).toHaveLength(0);
 
-      const response = await fetch(`${base}/cloud/api/selection`, {
-        method: 'PUT',
-        headers: { cookie: 'session=owner-a', origin: base, 'content-type': 'application/json' },
-        body: JSON.stringify({ sessionId: extension.sessionId }),
+      const select = (documentId: string) =>
+        fetch(`${base}/cloud/api/selection`, {
+          method: 'PUT',
+          headers: { cookie: 'session=owner-a', origin: base, 'content-type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: extension.sessionId,
+            projectId: 'pcb-one',
+            documentId,
+          }),
+        });
+      // The user saw the first board, but the editor switched before the click reached Cloud.
+      gateway.router.updateActiveProject(extension.sessionId, {
+        projectId: 'pcb-one',
+        documentId: 'pcb-doc-two',
+        documentType: 'pcb',
       });
+      const stale = await select('pcb-doc-one');
+      expect(stale.status).toBe(404);
+      expect(gateway.getSelectedProject(identity)).toBeUndefined();
+      expect(sent).toHaveLength(0);
+      const response = await select('pcb-doc-two');
       expect(response.status).toBe(200);
       await expect(
         gateway.routeToolRequest({
@@ -1926,10 +2543,21 @@ describe('Hosted Cloud browser portal', () => {
         body: JSON.stringify({ sessionId: 'not-a-session' }),
       });
       expect(invalidSelection.status).toBe(400);
-      const unpairedSelection = await fetch(`${base}/cloud/api/selection`, {
+      const missingDocument = await fetch(`${base}/cloud/api/selection`, {
         method: 'PUT',
         headers: { cookie: 'session=owner-a', origin: base, 'content-type': 'application/json' },
         body: JSON.stringify({ sessionId: 'sess_unknown' }),
+      });
+      expect(missingDocument.status).toBe(400);
+      await expect(missingDocument.json()).resolves.toMatchObject({ code: 'DOCUMENT_REQUIRED' });
+      const unpairedSelection = await fetch(`${base}/cloud/api/selection`, {
+        method: 'PUT',
+        headers: { cookie: 'session=owner-a', origin: base, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: 'sess_unknown',
+          projectId: 'project',
+          documentId: 'sheet',
+        }),
       });
       expect(unpairedSelection.status).toBe(404);
 

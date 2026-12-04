@@ -1,189 +1,207 @@
 /** Hosted-only, dependency-free assets. These remain embedded in the Node package build. */
 export const CLOUD_CSS = String.raw`
-:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:dark;background:#070b14;color:#f8fafc;line-height:1.55;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+:root{
+  font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color-scheme:light dark;
+  --canvas:#f3f5f8;--surface:#ffffff;--surface-muted:#f6f8fb;--ink:#14233a;
+  --muted:#526178;--accent:#234ca8;--accent-rgb:35 76 168;
+  --primary:#234ca8;--primary-hover:#183c91;--on-primary:#ffffff;
+  --edge-rgb:25 42 69;--edge:rgb(var(--edge-rgb)/.15);--success:#176b4d;
+  --success-rgb:23 107 77;--danger:#a02d39;--danger-rgb:160 45 57;
+  background:var(--canvas);color:var(--ink);line-height:1.55;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --canvas:#0d1117;--surface:#161c26;--surface-muted:#111720;--ink:#f0f4fa;
+    --muted:#b1bed0;--accent:#79b8ff;--accent-rgb:121 184 255;
+    --primary:#225cb3;--primary-hover:#1c4d98;--edge-rgb:225 234 249;
+    --success:#8bdbb4;--success-rgb:139 219 180;--danger:#ffb2ba;--danger-rgb:255 178 186
+  }
+}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse 65% 45% at 90% 0%,rgba(14,165,233,0.08),transparent 75%),radial-gradient(ellipse 55% 40% at 10% 15%,rgba(99,102,241,0.06),transparent 70%),#070b14;color:#f8fafc}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.12;background-image:radial-gradient(rgba(148,163,184,0.3) 1px,transparent 1px);background-size:24px 24px;mask-image:linear-gradient(to bottom,#000 30%,transparent 85%)}
-a{color:#38bdf8;text-decoration:none;transition:color .15s}a:hover{color:#7dd3fc}a:focus-visible,button:focus-visible{outline:2px solid #38bdf8;outline-offset:3px}button{font:inherit}
+body{margin:0;min-height:100vh;background:var(--canvas);color:var(--ink)}
+a{color:var(--accent);text-decoration:none;transition:color .15s}a:hover{color:var(--accent)}a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}button{font:inherit}
 .wrap{width:min(100% - 48px,1180px);margin:0 auto}
-.nav{min-height:80px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid rgba(255,255,255,0.06)}
-.brand{display:inline-flex;align-items:center;gap:12px;font-size:16px;font-weight:700;color:#f8fafc;letter-spacing:-.02em}.brand:hover{color:#fff}.brand-name span{color:#94a3b8;font-weight:500}
-.mark{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:#38bdf8;background:linear-gradient(145deg,rgba(14,165,233,0.15),rgba(37,99,235,0.08));border:1px solid rgba(56,189,248,0.25);box-shadow:0 0 20px rgba(14,165,233,0.15)}
-.nav-right{display:flex;align-items:center;gap:18px}.tag,.step-indicator{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#94a3b8}
-.tag{display:inline-flex;gap:8px;align-items:center;border:1px solid rgba(255,255,255,0.08);border-radius:99px;padding:6px 12px;background:rgba(255,255,255,0.03)}
-.tag-dot{width:6px;height:6px;background:#10b981;border-radius:50%;box-shadow:0 0 8px #10b981}
-.nav-link{font-size:13px;color:#94a3b8;font-weight:600;display:inline-flex;align-items:center;gap:4px}.nav-link:hover{color:#f8fafc}.nav-arrow{font-size:11px}
+.nav{min-height:80px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid rgb(var(--edge-rgb)/0.06)}
+.brand{display:inline-flex;align-items:center;gap:12px;font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.02em}.brand:hover{color:var(--ink)}.brand-name span{color:var(--muted);font-weight:500}
+.mark{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--accent);background:rgb(var(--accent-rgb)/.08);border:1px solid rgb(var(--accent-rgb)/0.25);box-shadow:none}
+.nav-right{display:flex;align-items:center;gap:18px}.tag,.step-indicator{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.tag{display:inline-flex;gap:8px;align-items:center;border:1px solid rgb(var(--edge-rgb)/0.08);border-radius:99px;padding:6px 12px;background:rgb(var(--edge-rgb)/0.03)}
+.tag-dot{width:6px;height:6px;background:var(--muted);border-radius:50%;box-shadow:none}
+.nav-link{font-size:13px;color:var(--muted);font-weight:600;display:inline-flex;align-items:center;gap:4px}.nav-link:hover{color:var(--ink)}.nav-arrow{font-size:11px}
 main{padding:54px 0 68px}
-.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:#38bdf8;font-weight:750;margin:0 0 16px}
-.hero{font-size:clamp(32px,4vw,56px);font-weight:800;letter-spacing:-.03em;line-height:1.14;margin:0 0 20px;max-width:720px;color:#f8fafc}
-.subtitle{color:#94a3b8;font-size:16px;max-width:600px;margin:0 0 32px;line-height:1.65}
-.landing-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,.8fr);gap:clamp(36px,5vw,72px);align-items:center;min-height:520px}
+.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.15em;color:var(--accent);font-weight:750;margin:0 0 16px}
+.hero{font-size:clamp(32px,4vw,56px);font-weight:720;letter-spacing:-.045em;line-height:1.12;margin:0 0 20px;max-width:720px;color:var(--ink)}
+.subtitle{color:var(--muted);font-size:16px;max-width:600px;margin:0 0 32px;line-height:1.65}
+.landing-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(330px,.8fr);gap:clamp(36px,5vw,72px);align-items:center;min-height:450px}
 .landing-intro{min-width:0}.journey{display:grid;gap:0;max-width:540px}
-.journey-step{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid rgba(255,255,255,0.06)}
-.journey-step:last-child{border-bottom:1px solid rgba(255,255,255,0.06)}
-.step-num{font-size:12px;font-weight:800;color:#38bdf8;background:rgba(56,189,248,0.1);width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(56,189,248,0.25);border-radius:10px;flex-shrink:0}
+.journey-step{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid rgb(var(--edge-rgb)/0.06)}
+.journey-step:last-child{border-bottom:1px solid rgb(var(--edge-rgb)/0.06)}
+.step-num{font-size:12px;font-weight:800;color:var(--accent);background:rgb(var(--accent-rgb)/0.1);width:36px;height:36px;display:grid;place-items:center;border:1px solid rgb(var(--accent-rgb)/0.25);border-radius:10px;flex-shrink:0}
 .journey-step strong,.journey-step small{display:block}
-.journey-step strong{font-size:14px;font-weight:700;color:#f1f5f9}
-.journey-step small{font-size:12px;color:#94a3b8;margin-top:2px}
-.auth-card,.panel{border:1px solid rgba(255,255,255,0.08);background:linear-gradient(180deg,rgba(15,23,42,0.7) 0%,rgba(10,15,30,0.85) 100%);box-shadow:0 20px 45px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.06);border-radius:20px}
+.journey-step strong{font-size:14px;font-weight:700;color:var(--ink)}
+.journey-step small{font-size:12px;color:var(--muted);margin-top:2px}
+.auth-card,.panel{border:1px solid rgb(var(--edge-rgb)/0.08);background:var(--surface);box-shadow:0 2px 8px rgb(15 23 42/.04);border-radius:14px}
 .auth-card{padding:clamp(24px,3vw,36px);position:relative;overflow:hidden}
-.auth-card:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,#38bdf8,#6366f1)}
 .auth-card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:28px}
-.auth-icon{background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.25);color:#38bdf8;width:48px;height:48px;border-radius:14px;display:grid;place-items:center}
-.auth-card h2{margin:0;font-size:26px;letter-spacing:-.025em;color:#f8fafc}
-.auth-description{color:#94a3b8;font-size:14px;margin:6px 0 24px}
+.auth-icon{background:rgb(var(--accent-rgb)/0.1);border:1px solid rgb(var(--accent-rgb)/0.25);color:var(--accent);width:48px;height:48px;border-radius:14px;display:grid;place-items:center}
+.auth-card h2{margin:0;font-size:26px;letter-spacing:-.025em;color:var(--ink)}
+.auth-description{color:var(--muted);font-size:14px;margin:6px 0 24px}
 .auth-buttons{display:grid;gap:12px}
-.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;border:1px solid transparent;border-radius:11px;padding:10px 18px;background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;font-weight:650;font-size:14px;text-decoration:none;transition:all .18s ease;box-shadow:0 2px 10px rgba(14,165,233,0.25)}
-.btn:hover{background:linear-gradient(135deg,#38bdf8,#3b82f6);transform:translateY(-1px);box-shadow:0 4px 16px rgba(14,165,233,0.35)}
+.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;border:1px solid transparent;border-radius:11px;padding:10px 18px;background:var(--primary);color:var(--on-primary);font-weight:650;font-size:14px;text-decoration:none;transition:background .15s,border-color .15s;box-shadow:none}
+.btn:hover{background:var(--primary-hover);box-shadow:none}
 .btn:active{transform:translateY(0);box-shadow:none}
-.btn.secondary{background:rgba(255,255,255,0.04);color:#f1f5f9;border-color:rgba(255,255,255,0.1);box-shadow:none}
-.btn.secondary:hover{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.18);transform:translateY(-1px)}
-.btn.subtle{background:rgba(255,255,255,0.03);color:#cbd5e1;border-color:rgba(255,255,255,0.08);box-shadow:none}
-.btn.subtle:hover{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.14);color:#f8fafc}
+.btn.secondary{background:rgb(var(--edge-rgb)/0.04);color:var(--ink);border-color:rgb(var(--edge-rgb)/0.1);box-shadow:none}
+.btn.secondary:hover{background:rgb(var(--edge-rgb)/0.08);border-color:rgb(var(--edge-rgb)/0.18);transform:translateY(-1px)}
+.btn.subtle{background:rgb(var(--edge-rgb)/0.03);color:var(--muted);border-color:rgb(var(--edge-rgb)/0.08);box-shadow:none}
+.btn.subtle:hover{background:rgb(var(--edge-rgb)/0.06);border-color:rgb(var(--edge-rgb)/0.14);color:var(--ink)}
 .btn.small{min-height:36px;padding:6px 14px;font-size:12px;border-radius:8px}
-.btn.danger{background:rgba(244,63,94,0.12);color:#fda4af;border-color:rgba(244,63,94,0.3);box-shadow:none}
-.btn.danger:hover{background:rgba(244,63,94,0.22);border-color:rgba(244,63,94,0.45);color:#fff}
+.btn.danger{background:rgb(var(--danger-rgb)/0.12);color:var(--danger);border-color:rgb(var(--danger-rgb)/0.3);box-shadow:none}
+.btn.danger:hover{background:rgb(var(--danger-rgb)/0.16);border-color:rgb(var(--danger-rgb)/0.45);color:var(--danger)}
 .btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;box-shadow:none!important}
 .provider-button{min-height:54px;display:grid;grid-template-columns:32px 1fr 18px;text-align:left;align-items:center;width:100%;padding:8px 16px}
-.provider-button .provider-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:rgba(0,0,0,0.3);color:#fff}
+.provider-button .provider-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:transparent;color:var(--ink)}
 .provider-button.secondary .provider-mark{background:transparent}
-.provider-button .button-arrow{justify-self:end;display:grid;place-items:center;color:#94a3b8}
-.auth-card-foot{display:flex;gap:12px;align-items:flex-start;border-top:1px solid rgba(255,255,255,0.06);margin-top:24px;padding-top:20px;color:#94a3b8;font-size:12px;line-height:1.6}
-.privacy-icon{flex-shrink:0;display:grid;place-items:center;width:20px;height:20px;background:rgba(16,185,129,0.15);color:#10b981;border-radius:50%;margin-top:1px}
+.provider-button .button-arrow{justify-self:end;display:grid;place-items:center;color:var(--muted)}
+.auth-card-foot{display:flex;gap:12px;align-items:flex-start;border-top:1px solid rgb(var(--edge-rgb)/0.06);margin-top:24px;padding-top:20px;color:var(--muted);font-size:12px;line-height:1.6}
+.privacy-icon{flex-shrink:0;display:grid;place-items:center;width:20px;height:20px;background:rgb(var(--success-rgb)/0.15);color:var(--success);border-radius:50%;margin-top:1px}
 .trust-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:54px;gap:18px}
-.trust-strip>div{display:flex;gap:14px;align-items:center;border:1px solid rgba(255,255,255,0.06);background:rgba(15,23,42,0.4);border-radius:14px;padding:16px 18px}
-.trust-mark{display:grid;place-items:center;border:1px solid rgba(56,189,248,0.2);background:rgba(56,189,248,0.08);color:#38bdf8;border-radius:10px;min-width:38px;height:38px}
+.trust-strip>div{display:flex;gap:14px;align-items:center;border:1px solid rgb(var(--edge-rgb)/0.06);background:var(--surface-muted);border-radius:14px;padding:16px 18px}
+.trust-mark{display:grid;place-items:center;border:1px solid rgb(var(--accent-rgb)/0.2);background:rgb(var(--accent-rgb)/0.08);color:var(--accent);border-radius:10px;min-width:38px;height:38px}
 .trust-strip strong,.trust-strip small{display:block}
-.trust-strip strong{font-size:13px;color:#f1f5f9;font-weight:700}
-.trust-strip small{font-size:12px;color:#94a3b8;line-height:1.45;margin-top:2px}
-footer{padding:28px 0 36px;display:flex;align-items:center;justify-content:space-between;gap:15px;border-top:1px solid rgba(255,255,255,0.06);font-size:12px;color:#64748b}
-footer a{color:#94a3b8}footer a:hover{color:#e2e8f0}
+.trust-strip strong{font-size:13px;color:var(--ink);font-weight:700}
+.trust-strip small{font-size:12px;color:var(--muted);line-height:1.45;margin-top:2px}
+footer{padding:28px 0 36px;display:flex;align-items:center;justify-content:space-between;gap:15px;border-top:1px solid rgb(var(--edge-rgb)/0.06);font-size:12px;color:var(--muted)}
+footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .workspace-head{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px}
-.workspace-title{font-size:clamp(30px,3.5vw,42px);line-height:1.15;letter-spacing:-.03em;margin:0 0 8px;color:#f8fafc}
-.workspace-desc{color:#94a3b8;font-size:15px;max-width:640px;margin:0;line-height:1.6}
-.account-identity{border:1px solid rgba(255,255,255,0.08);background:rgba(15,23,42,0.6);border-radius:12px;padding:10px 14px;display:flex;gap:11px;align-items:center;min-width:190px}
+.workspace-title{font-size:clamp(30px,3.5vw,42px);line-height:1.15;letter-spacing:-.03em;margin:0 0 8px;color:var(--ink)}
+.workspace-desc{color:var(--muted);font-size:15px;max-width:640px;margin:0;line-height:1.6}
+.account-identity{border:1px solid rgb(var(--edge-rgb)/0.08);background:var(--surface-muted);border-radius:12px;padding:10px 14px;display:flex;gap:11px;align-items:center;min-width:190px}
 .account-identity small,.account-identity strong{display:block}
-.account-identity small{font-size:11px;color:#64748b}
-.account-identity strong{font-size:13px;color:#f1f5f9;word-break:break-word}
-.identity-avatar{color:#38bdf8;background:rgba(56,189,248,0.1);display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1px solid rgba(56,189,248,0.2)}
+.account-identity small{font-size:11px;color:var(--muted)}
+.account-identity strong{font-size:13px;color:var(--ink);word-break:break-word}
+.identity-avatar{color:var(--accent);background:rgb(var(--accent-rgb)/0.1);display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1px solid rgb(var(--accent-rgb)/0.2)}
 .workspace-grid{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(320px,.78fr);align-items:start;gap:20px}
 .panel{padding:24px;max-width:none}
-.panel h2{font-size:18px;letter-spacing:-.02em;margin:0;line-height:1.3;color:#f8fafc;font-weight:700}
+.panel h2{font-size:18px;letter-spacing:-.02em;margin:0;line-height:1.3;color:var(--ink);font-weight:700}
 .section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.section-kicker{margin:0 0 4px;color:#38bdf8;letter-spacing:.12em;font-size:10px;font-weight:750;text-transform:uppercase}
-.section-description{color:#94a3b8;font-size:13px;line-height:1.6;margin:10px 0 20px}
-.count{display:inline-flex;vertical-align:middle;margin-left:8px;padding:2px 8px;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#cbd5e1;font-size:11px;font-weight:650;background:rgba(255,255,255,0.03)}
-.device-history{border:1px solid rgba(255,255,255,0.07);border-radius:12px;padding:8px 12px;background:rgba(10,15,28,0.5)}
-.device-history>summary{cursor:pointer;color:#94a3b8;font-weight:650;font-size:13px;padding:8px 4px;min-height:38px;display:flex;align-items:center}
-.device-history>summary:hover{color:#f1f5f9}
-.device-history>summary:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
+.section-kicker{margin:0 0 4px;color:var(--accent);letter-spacing:.12em;font-size:10px;font-weight:750;text-transform:uppercase}
+.section-description{color:var(--muted);font-size:13px;line-height:1.6;margin:10px 0 20px}
+.count{display:inline-flex;vertical-align:middle;margin-left:8px;padding:2px 8px;border:1px solid rgb(var(--edge-rgb)/0.1);border-radius:6px;color:var(--muted);font-size:11px;font-weight:650;background:rgb(var(--edge-rgb)/0.03)}
+.device-history{border:1px solid rgb(var(--edge-rgb)/0.07);border-radius:12px;padding:8px 12px;background:var(--surface-muted)}
+.device-history>summary{cursor:pointer;color:var(--muted);font-weight:650;font-size:13px;padding:8px 4px;min-height:38px;display:flex;align-items:center}
+.device-history>summary:hover{color:var(--ink)}
+.device-history>summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .device-history[open]{display:grid;gap:10px}
 .device-history .session{margin-top:4px}
-.device-history-note{color:#64748b;font-size:12px;line-height:1.5;margin:2px 4px 6px}
+.device-history-note{color:var(--muted);font-size:12px;line-height:1.5;margin:2px 4px 6px}
 .device-list{display:grid;gap:12px}
-.empty{padding:24px 20px;background:rgba(10,15,28,0.4);border:1px dashed rgba(255,255,255,0.12);border-radius:14px;color:#94a3b8;font-size:13px;line-height:1.6}
+.empty{padding:24px 20px;background:var(--surface-muted);border:1px dashed rgb(var(--edge-rgb)/0.12);border-radius:14px;color:var(--muted);font-size:13px;line-height:1.6}
 .device-list .empty{min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center}
-.session{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:rgba(10,15,28,0.6);border:1px solid rgba(255,255,255,0.07);border-radius:14px;padding:16px}
-.session strong{font-size:14px;color:#f8fafc;word-break:break-word}
-.session p{color:#94a3b8;font-size:12px;margin:4px 0}
+.session{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--surface-muted);border:1px solid rgb(var(--edge-rgb)/0.07);border-radius:14px;padding:16px}
+.session strong{font-size:14px;color:var(--ink);word-break:break-word}
+.session p{color:var(--muted);font-size:12px;margin:4px 0}
 .session>div{min-width:0}
-.session-revoke-confirm{flex:1 0 100%;border-top:1px solid rgba(255,255,255,0.06);padding-top:12px;margin-top:6px}
-.session-revoke-confirm p{margin:0 0 10px;color:#fda4af;font-size:12px;line-height:1.55}
-.client-permission{display:inline-flex;align-items:center;border:1px solid rgba(16,185,129,0.3);background:rgba(16,185,129,0.1);color:#6ee7b7;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;margin:8px 0 2px}
-.client-permission.limited{border-color:rgba(56,189,248,0.25);background:rgba(56,189,248,0.08);color:#7dd3fc}
-.session p.client-permission-help{line-height:1.55;max-width:560px;color:#94a3b8;margin-top:8px}
+.session-revoke-confirm{flex:1 0 100%;border-top:1px solid rgb(var(--edge-rgb)/0.06);padding-top:12px;margin-top:6px}
+.session-revoke-confirm p{margin:0 0 10px;color:var(--danger);font-size:12px;line-height:1.55}
+.client-permission{display:inline-flex;align-items:center;border:1px solid rgb(var(--success-rgb)/0.3);background:rgb(var(--success-rgb)/0.1);color:var(--success);border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;margin:8px 0 2px}
+.client-permission.limited{border-color:rgb(var(--accent-rgb)/0.25);background:rgb(var(--accent-rgb)/0.08);color:var(--accent)}
+.session p.client-permission-help{line-height:1.55;max-width:560px;color:var(--muted);margin-top:8px}
 .session-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .session .btn{min-height:36px;font-size:12px;padding:6px 12px}
-.status{display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:700;padding:3px 9px;border:1px solid rgba(16,185,129,0.3);border-radius:999px;background:rgba(16,185,129,0.1);color:#6ee7b7}
-.status:before{content:"";width:6px;height:6px;border-radius:50%;background:#10b981;box-shadow:0 0 6px #10b981}
-.status.off{border-color:rgba(255,255,255,0.1);background:rgba(255,255,255,0.04);color:#94a3b8}
-.status.off:before{background:#64748b;box-shadow:none}
+.status{display:inline-flex;gap:6px;align-items:center;font-size:11px;font-weight:700;padding:3px 9px;border:1px solid rgb(var(--success-rgb)/0.3);border-radius:999px;background:rgb(var(--success-rgb)/0.1);color:var(--success)}
+.status:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--success);box-shadow:none}
+.status.off{border-color:rgb(var(--edge-rgb)/0.1);background:rgb(var(--edge-rgb)/0.04);color:var(--muted)}
+.status.off:before{background:var(--muted);box-shadow:none}
 .setup-steps{display:grid;gap:0;margin:16px 0}
-.setup-steps p{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:start;gap:12px;border-bottom:1px solid rgba(255,255,255,0.05);margin:0;padding:12px 0;font-size:13px;color:#94a3b8}
-.setup-steps strong{color:#f1f5f9;font-weight:650}
-.setup-steps p>span:first-child{border:1px solid rgba(56,189,248,0.25);background:rgba(56,189,248,0.1);color:#38bdf8;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:11px}
+.setup-steps p{display:grid;grid-template-columns:26px minmax(0,1fr);align-items:start;gap:12px;border-bottom:1px solid rgb(var(--edge-rgb)/0.05);margin:0;padding:12px 0;font-size:13px;color:var(--muted)}
+.setup-steps strong{color:var(--ink);font-weight:650}
+.setup-steps p>span:first-child{border:1px solid rgb(var(--accent-rgb)/0.25);background:rgb(var(--accent-rgb)/0.1);color:var(--accent);width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-weight:800;font-size:11px}
 .setup-steps .step-copy{min-width:0;line-height:1.6;overflow-wrap:break-word}
 .setup-steps .step-copy a{font-weight:650;text-underline-offset:3px}
 .pair-button{width:100%;justify-content:space-between;padding:12px 16px;margin:6px 0 14px}
 .pairing-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
-.code{display:inline-flex;align-items:center;justify-content:center;max-width:100%;letter-spacing:.12em;font-size:22px;font-weight:800;color:#38bdf8;background:#050914;border:1px solid rgba(56,189,248,0.25);border-radius:10px;min-height:50px;padding:6px 16px;margin:0;user-select:all;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
-.muted,.meta{color:#64748b;font-size:12px}
+.code{display:inline-flex;align-items:center;justify-content:center;max-width:100%;letter-spacing:.12em;font-size:22px;font-weight:800;color:var(--accent);background:var(--surface-muted);border:1px solid rgb(var(--accent-rgb)/0.25);border-radius:10px;min-height:50px;padding:6px 16px;margin:0;user-select:all;word-break:break-all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.muted,.meta{color:var(--muted);font-size:12px}
 .pairing-panel .muted{line-height:1.6}
 .usage-panel{margin-top:20px}
 .usage-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.usage-stat{padding:16px;background:rgba(10,15,28,0.6);border:1px solid rgba(255,255,255,0.07);border-radius:12px}
-.usage-stat strong{display:block;font-size:28px;line-height:1.1;letter-spacing:-.04em;color:#f8fafc;font-variant-numeric:tabular-nums;font-weight:800}
-.usage-stat span{display:block;color:#94a3b8;font-size:12px;margin-top:6px}
+.usage-stat{padding:16px;background:var(--surface-muted);border:1px solid rgb(var(--edge-rgb)/0.07);border-radius:12px}
+.usage-stat strong{display:block;font-size:28px;line-height:1.1;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:800}
+.usage-stat span{display:block;color:var(--muted);font-size:12px;margin-top:6px}
 .usage-panel .muted{margin:12px 0 0}
 .clients-panel{margin-top:20px}
 .clients-panel .empty{padding:16px}
 .account-actions{display:flex;justify-content:flex-end;margin-top:24px}
-.notice{background:rgba(15,23,42,0.8);border:1px solid rgba(56,189,248,0.25);color:#cbd5e1;border-radius:11px;padding:12px 16px;font-size:13px}
-.notice.error{background:rgba(244,63,94,0.1);border-color:rgba(244,63,94,0.3);color:#fda4af}
-#notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:1000;background:rgba(15,23,42,0.92);backdrop-filter:blur(16px);border:1px solid rgba(56,189,248,0.35);color:#f8fafc;padding:10px 22px;border-radius:9999px;box-shadow:0 12px 36px rgba(0,0,0,0.6),0 0 24px rgba(56,189,248,0.18);font-size:13px;font-weight:550;max-width:90vw;text-align:center;pointer-events:none}
+.notice{background:var(--surface-muted);border:1px solid rgb(var(--accent-rgb)/0.25);color:var(--muted);border-radius:11px;padding:12px 16px;font-size:13px}
+.notice.error{background:rgb(var(--danger-rgb)/0.1);border-color:rgb(var(--danger-rgb)/0.3);color:var(--danger)}
+#notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:1000;background:var(--surface);border:1px solid rgb(var(--accent-rgb)/0.35);color:var(--ink);padding:10px 22px;border-radius:9999px;box-shadow:0 6px 24px rgb(15 23 42/.14);font-size:13px;font-weight:550;max-width:90vw;text-align:center;pointer-events:none}
 #notice:empty{display:none!important}
-#notice.error{border-color:rgba(244,63,94,0.45);background:rgba(36,12,22,0.94);color:#ffe4e6;box-shadow:0 12px 36px rgba(0,0,0,0.6),0 0 24px rgba(244,63,94,0.2)}
+#notice.error{border-color:rgb(var(--danger-rgb)/0.45);background:var(--surface);color:var(--danger);box-shadow:0 6px 24px rgb(15 23 42/.14)}
 .scopes{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;list-style:none;padding:0;margin:18px 0}
-.scopes li{border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px 14px;background:rgba(10,15,28,0.6);font-size:13px;transition:border-color .15s}
-.scopes li:hover{border-color:rgba(56,189,248,0.3)}
+.scopes li{border:1px solid rgb(var(--edge-rgb)/0.08);border-radius:12px;padding:12px 14px;background:var(--surface-muted);font-size:13px;transition:border-color .15s}
+.scopes li:hover{border-color:rgb(var(--accent-rgb)/0.3)}
 .scopes li strong,.scopes li small,.scopes li code{display:block}
 .scope-option{display:flex;gap:12px;align-items:flex-start;cursor:pointer;min-height:44px}
-.scope-option input{width:18px;height:18px;accent-color:#0ea5e9;flex:0 0 18px;margin:3px 0 0}
-.scope-option input:focus-visible{outline:2px solid #38bdf8;outline-offset:3px}
+.scope-option input{width:18px;height:18px;accent-color:var(--primary);flex:0 0 18px;margin:3px 0 0}
+.scope-option input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .scope-option span{min-width:0}
-.scopes li strong{color:#f8fafc;font-size:13px;font-weight:650}
-.scopes li small{color:#94a3b8;font-size:12px;line-height:1.5;margin-top:4px}
-.scopes li code{color:#64748b;font-size:10px;overflow-wrap:anywhere;margin-top:8px}
-.segment{border-top:1px solid rgba(255,255,255,0.06);margin-top:20px;padding-top:20px}
+.scopes li strong{color:var(--ink);font-size:13px;font-weight:650}
+.scopes li small{color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px}
+.scopes li code{color:var(--muted);font-size:10px;overflow-wrap:anywhere;margin-top:8px}
+.segment{border-top:1px solid rgb(var(--edge-rgb)/0.06);margin-top:20px;padding-top:20px}
 [hidden]{display:none!important}
 
 .panel{position:relative;overflow:hidden}
-.panel:before{content:"";position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(90deg,rgba(56,189,248,0.4),rgba(99,102,241,0.2),transparent 80%)}
-.client-manage{width:100%;margin-top:8px;border-top:1px solid rgba(255,255,255,0.06);padding-top:10px}
-.client-manage summary{cursor:pointer;display:inline-flex;align-items:center;color:#38bdf8;font-size:12px;font-weight:700;padding:8px 2px;min-height:38px}
-.client-manage summary:hover{color:#7dd3fc}
-.client-manage summary:focus-visible{outline:2px solid #38bdf8;outline-offset:3px}
+.client-manage{width:100%;margin-top:8px;border-top:1px solid rgb(var(--edge-rgb)/0.06);padding-top:10px}
+.client-manage summary{cursor:pointer;display:inline-flex;align-items:center;color:var(--accent);font-size:12px;font-weight:700;padding:8px 2px;min-height:38px}
+.client-manage summary:hover{color:var(--accent)}
+.client-manage summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .client-scope-grid{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
-.client-scope{border:1px solid rgba(255,255,255,0.08);color:#64748b;padding:5px 10px;border-radius:7px;font-size:12px}
-.client-scope.granted{border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.08);color:#6ee7b7}
+.client-scope{border:1px solid rgb(var(--edge-rgb)/0.08);color:var(--muted);padding:5px 10px;border-radius:7px;font-size:12px}
+.client-scope.granted{border-color:rgb(var(--success-rgb)/0.3);background:rgb(var(--success-rgb)/0.08);color:var(--success)}
 .client-manage .btn.danger{margin-top:10px}
 
 .guided-panel{padding:clamp(20px,2.5vw,30px);margin-bottom:20px}
 .guided-panel .section-heading{margin-bottom:6px}
 .guided-panel .section-description{max-width:720px;margin:0 0 18px}
+.guided-primary{margin:0 0 20px}.guided-primary .btn{min-height:44px;max-width:100%;overflow-wrap:anywhere;text-align:center}
+@media(max-width:640px){.guided-primary .btn{width:100%}}
+#extensions-title:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .guided-progress{padding:0;margin:0 0 22px;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.guided-progress li{display:flex;gap:9px;align-items:center;min-width:0;font-size:12px;color:#64748b;padding:10px;border:1px solid rgba(255,255,255,0.06);border-radius:10px;background:rgba(10,15,28,0.5)}
-.guided-progress .guided-number{flex-shrink:0;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,0.06);font-weight:800;font-size:11px}
-.guided-progress li[data-state="done"]{border-color:rgba(16,185,129,0.3);background:rgba(16,185,129,0.08);color:#6ee7b7}
-.guided-progress li[data-state="done"] .guided-number{background:rgba(16,185,129,0.2);color:#6ee7b7}
-.guided-progress li[data-state="current"]{border-color:rgba(56,189,248,0.4);background:rgba(56,189,248,0.1);color:#f8fafc}
-.guided-progress li[data-state="current"] .guided-number{background:#0ea5e9;color:#fff}
+.guided-progress li{display:flex;gap:9px;align-items:center;min-width:0;font-size:12px;color:var(--muted);padding:10px;border:1px solid rgb(var(--edge-rgb)/0.06);border-radius:10px;background:var(--surface-muted)}
+.guided-progress .guided-number{flex-shrink:0;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:rgb(var(--edge-rgb)/0.06);font-weight:800;font-size:11px}
+.guided-progress li[data-state="done"]{border-color:rgb(var(--success-rgb)/0.3);background:rgb(var(--success-rgb)/0.08);color:var(--success)}
+.guided-progress li[data-state="done"] .guided-number{background:rgb(var(--success-rgb)/0.2);color:var(--success)}
+.guided-progress li[data-state="current"]{border-color:rgb(var(--accent-rgb)/0.4);background:rgb(var(--accent-rgb)/0.1);color:var(--ink)}
+.guided-progress li[data-state="current"] .guided-number{background:var(--primary);color:#fff}
 .guided-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px}
 .guided-choice,.guided-status{min-width:0}
-.guided-choice h3{font-size:14px;margin:0 0 10px;font-weight:700;color:#f8fafc}
+.guided-choice h3{font-size:14px;margin:0 0 10px;font-weight:700;color:var(--ink)}
 .client-chooser{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.client-choice{border:1px solid rgba(255,255,255,0.08);border-radius:9px;background:rgba(255,255,255,0.03);color:#94a3b8;padding:8px 13px;min-height:40px;cursor:pointer;font-size:13px;font-weight:650;transition:all .15s}
-.client-choice:hover{border-color:rgba(255,255,255,0.16);color:#f1f5f9}
-.client-choice[aria-pressed="true"]{background:linear-gradient(135deg,#0ea5e9,#2563eb);color:#fff;border-color:transparent;box-shadow:0 2px 10px rgba(14,165,233,0.3)}
-.client-choice:focus-visible{outline:2px solid #38bdf8;outline-offset:2px}
-.guided-instructions{border:1px solid rgba(255,255,255,0.07);background:rgba(10,15,28,0.6);border-radius:12px;padding:16px;min-width:0}
-.guided-instructions strong{font-size:14px;color:#f8fafc}
-.guided-instructions p{line-height:1.55;margin:6px 0 12px;color:#94a3b8}
-.guided-config{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:#050914;color:#7dd3fc;border:1px solid rgba(56,189,248,0.2);border-radius:9px;font-size:12px;max-height:160px;overflow:auto;padding:12px;user-select:all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.client-choice{border:1px solid rgb(var(--edge-rgb)/0.08);border-radius:9px;background:rgb(var(--edge-rgb)/0.03);color:var(--muted);padding:8px 13px;min-height:40px;cursor:pointer;font-size:13px;font-weight:650;transition:background .15s,border-color .15s}
+.client-choice:hover{border-color:rgb(var(--edge-rgb)/0.16);color:var(--ink)}
+.client-choice[aria-pressed="true"]{background:var(--primary);color:var(--on-primary);border-color:transparent;box-shadow:none}
+.client-choice:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.guided-instructions{border:1px solid rgb(var(--edge-rgb)/0.07);background:var(--surface-muted);border-radius:12px;padding:16px;min-width:0}
+.guided-instructions strong{font-size:14px;color:var(--ink)}
+.guided-instructions p{line-height:1.55;margin:6px 0 12px;color:var(--muted)}
+.guided-config{display:block;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-muted);color:var(--accent);border:1px solid rgb(var(--accent-rgb)/0.2);border-radius:9px;font-size:12px;max-height:160px;overflow:auto;padding:12px;user-select:all;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .guided-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .guided-actions .btn{min-height:38px}
-.guided-status{border:1px solid rgba(255,255,255,0.07);border-radius:12px;background:rgba(10,15,28,0.6);padding:4px 16px}
-.guided-status-line{padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05);display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.guided-status{border:1px solid rgb(var(--edge-rgb)/0.07);border-radius:12px;background:var(--surface-muted);padding:4px 16px}
+.guided-status-line{padding:12px 0;border-bottom:1px solid rgb(var(--edge-rgb)/0.05);display:flex;flex-direction:column;align-items:flex-start;gap:4px}
 .guided-status-line:last-child{border-bottom:0}
-.guided-status-line>span{font-size:10px;text-transform:uppercase;color:#64748b;font-weight:750;letter-spacing:.08em}
-.guided-status-line strong{font-size:13px;color:#f8fafc}
+.guided-status-line>span{font-size:10px;text-transform:uppercase;color:var(--muted);font-weight:750;letter-spacing:.08em}
+.guided-status-line strong{font-size:13px;color:var(--ink)}
 .guided-status-line a{font-size:12px;text-underline-offset:3px}
-.guided-status-line p{margin:2px 0 6px;font-size:12px;color:#94a3b8}
-.guided-hint{margin:16px 0 0;border-top:1px solid rgba(255,255,255,0.06);padding-top:12px;color:#7dd3fc;font-size:13px}
-.consent-advanced{border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:12px 16px;margin:12px 0 18px;background:rgba(10,15,28,0.6)}
-.consent-advanced summary{cursor:pointer;min-height:28px;font-size:13px;font-weight:700;color:#38bdf8}
-.consent-advanced summary:hover{color:#7dd3fc}
-.consent-advanced summary:focus-visible{outline:2px solid #38bdf8;outline-offset:3px}
+.guided-status-line p{margin:2px 0 6px;font-size:12px;color:var(--muted)}
+.guided-hint{margin:16px 0 0;border-top:1px solid rgb(var(--edge-rgb)/0.06);padding-top:12px;color:var(--accent);font-size:13px}
+.consent-advanced{border:1px solid rgb(var(--edge-rgb)/0.08);border-radius:12px;padding:12px 16px;margin:12px 0 18px;background:var(--surface-muted)}
+.consent-advanced summary{cursor:pointer;min-height:28px;font-size:13px;font-weight:700;color:var(--accent)}
+.consent-advanced summary:hover{color:var(--accent)}
+.consent-advanced summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 @media(max-width:960px){
   .guided-grid{grid-template-columns:1fr}
@@ -228,6 +246,78 @@ footer a{color:#94a3b8}footer a:hover{color:#e2e8f0}
   .hero{font-size:clamp(26px,8.5vw,32px)}
   .auth-card,.panel{padding:16px}
 }
+
+/* A professional engineering workspace: quiet surfaces, clear action hierarchy. */
+.nav{min-height:72px;border-color:var(--edge)}
+.mark{border-radius:8px;box-shadow:none}
+.hero{max-width:650px}
+.landing-grid{grid-template-columns:minmax(0,1.3fr) minmax(320px,.7fr)}
+.auth-card{border:1px solid var(--edge);padding:32px}
+.auth-card-top{margin-bottom:16px}
+.auth-card .provider-button{background:var(--surface);border-color:var(--edge);color:var(--ink)}
+.auth-card .provider-button:hover{background:var(--surface-muted);border-color:var(--accent)}
+.auth-card .provider-mark{background:transparent;color:var(--ink)}
+.trust-strip{gap:22px;border-top:1px solid var(--edge);padding-top:20px}
+.trust-strip>div{border:0;background:transparent;border-radius:0;padding:0}
+.trust-mark{border:0;background:transparent;min-width:28px;height:32px}
+.panel,.session,.guided-status,.guided-instructions,.usage-stat{border-color:var(--edge)}
+.panel{box-shadow:none}
+.panel h2{font-weight:660}
+.section-kicker,.eyebrow{letter-spacing:.09em}
+.guided-choice>summary,.pairing-setup>summary{cursor:pointer;min-height:44px;padding:11px 0;font-weight:650;font-size:14px;color:var(--ink)}
+.guided-choice>summary:focus-visible,.pairing-setup>summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.guided-choice[open]>summary{margin-bottom:12px;border-bottom:1px solid var(--edge)}
+.pairing-setup>summary{margin-top:6px}
+.guided-panel .guided-status{background:var(--surface-muted)}
+#cloud-root[data-ready="true"] .guided-progress,#cloud-root[data-ready="true"] #copy-first-question{display:none}
+#cloud-root[data-ready="false"] .guided-last{display:none}
+#cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])){grid-template-columns:minmax(0,1fr);gap:8px}
+#cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])) .guided-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:8px 16px}
+#cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])) .guided-status-line{border:0}
+#cloud-root[data-ready="true"] .guided-grid{grid-template-columns:minmax(0,1fr)}
+#cloud-root[data-ready="true"] .guided-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:12px 16px}
+#cloud-root[data-ready="true"] .guided-status-line{border-bottom:0}
+#cloud-root[data-ready="true"] .guided-status-line+ .guided-status-line{border-left:1px solid var(--edge);padding-left:16px}
+#notice{border-radius:10px;pointer-events:auto;overflow-wrap:anywhere;max-width:min(90vw,560px)}
+@media(max-width:960px){.landing-grid{grid-template-columns:1fr}.auth-card{max-width:600px}}
+@media(max-width:640px){
+  .auth-card{padding:22px}
+  #cloud-root[data-ready="true"] .guided-status,
+  #cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])) .guided-status{grid-template-columns:1fr;gap:0}
+  #cloud-root[data-ready="true"] .guided-status-line+ .guided-status-line{border-left:0;padding-left:0;border-top:1px solid var(--edge)}
+}
+
+/* Account-only workspace shell: a task rail, not a second routing system. */
+.skip-link{position:fixed;z-index:1100;top:12px;left:12px;padding:12px 18px;border-radius:8px;background:var(--primary);color:var(--on-primary);font-weight:650;transform:translateY(-160%)}
+.skip-link:focus{transform:none;color:var(--on-primary)}
+.workspace-shell{width:min(100% - 48px,1456px);display:grid;grid-template-columns:208px minmax(0,1fr);column-gap:clamp(24px,4vw,64px);align-items:start}
+.workspace-shell>.nav{grid-column:1/-1}
+.workspace-shell>main{min-width:0;padding-top:32px}
+.workspace-shell>footer{grid-column:2}
+.workspace-nav{position:sticky;top:24px;align-self:start;margin-top:32px;padding:12px 0 20px;border-right:1px solid var(--edge);padding-right:16px;display:flex;flex-direction:column;gap:4px}
+.workspace-nav-label{font-size:11px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.workspace-nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:9px 12px;border:1px solid transparent;border-radius:9px;color:var(--muted);font-size:14px;font-weight:600;line-height:1.35}
+.workspace-nav a svg{width:19px;height:19px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.workspace-nav a:hover,.workspace-nav a:focus-visible{background:rgb(var(--accent-rgb)/.09);color:var(--ink);border-color:rgb(var(--accent-rgb)/.18)}
+.workspace-nav a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.workspace-shell [id]{scroll-margin-top:24px}
+.workspace-shell main:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.workspace-shell .workspace-title{font-size:clamp(28px,3vw,36px);letter-spacing:-.035em}
+.workspace-shell .workspace-desc{max-width:56ch}
+@media(max-width:1050px){
+  .workspace-shell{display:block;width:min(100% - 48px,1180px)}
+  .workspace-nav{position:static;margin-top:20px;border-right:0;border-bottom:1px solid var(--edge);padding:0 0 16px;flex-direction:row;flex-wrap:wrap;gap:6px}
+  .workspace-nav-label{flex-basis:100%;margin:0 0 2px 2px}
+  .workspace-nav a{font-size:13px;background:var(--surface);border-color:var(--edge)}
+  .workspace-shell>main{padding-top:24px}
+}
+@media(max-width:640px){
+  .workspace-shell{width:calc(100% - 28px)}
+  .workspace-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .workspace-nav-label{grid-column:1/-1}
+  .workspace-nav a{min-width:0;gap:8px;padding:8px}
+  .workspace-nav a svg{width:16px;height:16px}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 `;
 
@@ -269,9 +359,26 @@ export const CLOUD_JS = String.raw`
     window.location.assign(data.url);
   };
   if (page === 'sign-in') {
-    document.querySelectorAll('[data-provider]').forEach((button) => {
+    const providers = document.querySelectorAll('[data-provider]');
+    let signingIn = false;
+    const setSignInPending = (pending) => {
+      signingIn = pending;
+      providers.forEach((button) => { button.disabled = pending; });
+    };
+    // Returning via browser history must not leave the provider buttons locked.
+    window.addEventListener('pageshow', (event) => {
+      if (event.persisted) {
+        setSignInPending(false);
+        setText('notice', '');
+      }
+    });
+    providers.forEach((button) => {
       button.addEventListener('click', async () => {
-        button.disabled = true;
+        if (signingIn) return;
+        // Disabling the focused provider button drops keyboard focus to the page.
+        // Restore it after an error only if the owner has not focused another control.
+        const restoreFocusOnError = document.activeElement === button;
+        setSignInPending(true);
         setText('notice', 'Opening ' + button.dataset.provider + ' sign-in…');
         try {
           const body = { provider: button.dataset.provider };
@@ -281,7 +388,10 @@ export const CLOUD_JS = String.raw`
           showLocation(result);
         } catch (error) {
           fail(error);
-          button.disabled = false;
+          setSignInPending(false);
+          if (restoreFocusOnError && document.activeElement === document.body) {
+            button.focus({ preventScroll: true });
+          }
         }
       });
     });
@@ -289,6 +399,7 @@ export const CLOUD_JS = String.raw`
   if (page === 'consent') {
     document.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', async () => {
+        const restoreFocusOnError = document.activeElement === button;
         document.querySelectorAll('[data-consent]').forEach((b) => {b.disabled = true;});
         setText('notice', 'Processing your decision…');
         try {
@@ -309,6 +420,9 @@ export const CLOUD_JS = String.raw`
         } catch (error) {
           fail(error);
           document.querySelectorAll('[data-consent]').forEach((b) => {b.disabled = false;});
+          if (restoreFocusOnError && document.activeElement === document.body) {
+            button.focus({ preventScroll: true });
+          }
         }
       });
     });
@@ -353,6 +467,19 @@ export const CLOUD_JS = String.raw`
     let hasPreviousPairings = false;
     let hasSelectedDesign = false;
     let selectedDocumentType = null;
+    let singleDesign = null;
+    let selectionPending = false;
+    const designMatches = (selection, device) =>
+      selection?.sessionId === device.sessionId &&
+      selection.projectId === device.activeProject?.projectId &&
+      selection.documentId === device.activeProject?.documentId;
+    const singleNamedDesign = (online) => {
+      if (online.length !== 1) return null;
+      const device = online[0];
+      const project = device.activeProject;
+      return project?.projectId && project.documentId && project.projectName?.trim() &&
+        ['pcb','schematic'].includes(project.documentType) ? device : null;
+    };
     let readClientCount = 0;
     let readClientNames = [];
     // OAuth grants are authoritative; client display names are only a UI cue,
@@ -388,20 +515,85 @@ export const CLOUD_JS = String.raw`
         kicker: 'FIRST CONNECTION', title: 'Start using EasyEDA MCP Pro', phase: 'GUIDED SETUP',
       };
     };
+    let primaryPending = false;
+    const primaryAction = () => {
+      if (deviceStatusUnavailable) return { label: 'Retry device connection', kind: 'retry-device' };
+      if (!deviceLoaded) return { label: 'Checking connection…', kind: 'wait' };
+      if (!hasOnlineDevice) return hasPreviousPairings
+        ? { label: 'Reconnect EasyEDA', kind: 'devices' }
+        : { label: 'Connect EasyEDA', kind: 'pair' };
+      if (!hasSelectedDesign) {
+        if (singleDesign) {
+          const project = singleDesign.activeProject;
+          const focus = project.documentType === 'pcb' ? 'PCB' : 'schematic';
+          return { label: 'Use open ' + focus + ' · ' + project.projectName, kind: 'select', device: singleDesign };
+        }
+        return { label: 'Choose your design', kind: 'devices' };
+      }
+      if (clientStatusUnavailable) return { label: 'Retry permission check', kind: 'retry-access' };
+      if (!clientsLoaded) return { label: 'Checking permissions…', kind: 'wait' };
+      return selectedClientHasReadAccess()
+        ? { label: 'Copy first question', kind: 'copy' }
+        : { label: 'Connect your AI assistant', kind: 'assistant' };
+    };
+    const focusStep = (targetId, disclosureId) => {
+      if (disclosureId) {
+        const disclosure = get(disclosureId);
+        if (disclosure) disclosure.open = true;
+      }
+      const target = get(targetId);
+      if (target) {
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:'start',behavior:'instant'});
+      }
+    };
+    // Direct navigation also opens a collapsed setup panel for returning owners.
+    get('nav-connect-device')?.addEventListener('click', (event) => {
+      event?.preventDefault();
+      focusStep('pairing-setup-summary', 'pairing-setup');
+    });
+    get('nav-ai-connections')?.addEventListener('click', (event) => {
+      event?.preventDefault();
+      focusStep('guided-choice-summary', 'guided-choice');
+    });
+    const disclosureStates = new Map();
+    const syncDisclosure = (id, shouldOpen) => {
+      // Reconcile only state transitions, not every poll: keep the owner's
+      // intentional expand/collapse choice while the connection is unchanged.
+      if (disclosureStates.get(id) === shouldOpen) return;
+      const section = get(id);
+      if (section) section.open = shouldOpen;
+      disclosureStates.set(id, shouldOpen);
+    };
     const updateGuided = () => {
       const chosenClientName = clientOptions[selectedClient].name;
       const chosenClientHasReadAccess = selectedClientHasReadAccess();
-      const presentation = guidedPresentation(hasSelectedDesign && chosenClientHasReadAccess);
+      const ready = hasSelectedDesign && chosenClientHasReadAccess;
+      const presentation = guidedPresentation(ready);
+      if (deviceLoaded && clientsLoaded) syncDisclosure('guided-choice', hasSelectedDesign && !ready);
+      if (deviceLoaded) syncDisclosure('pairing-setup', !hasOnlineDevice && !hasPreviousPairings && !deviceStatusUnavailable);
+      root.dataset.ready = String(ready);
+      const primary = get('guided-primary-action');
+      const action = primaryAction();
+      if (primary) {
+        primary.textContent = action.label;
+        primary.disabled = primaryPending || selectionPending || action.kind === 'wait';
+      }
       setText('guided-kicker', presentation.kicker);
       setText('guided-title', presentation.title);
       setText('guided-phase', presentation.phase);
-      const deviceStage = get('progress-device');
-      const accessStage = get('progress-access');
-      const questionStage = get('progress-ask');
-      if (deviceStage) deviceStage.dataset.state = hasSelectedDesign ? 'done' : 'current';
-      if (accessStage) accessStage.dataset.state = chosenClientHasReadAccess && hasSelectedDesign ? 'done' : hasSelectedDesign ? 'current' : 'waiting';
+      const updateStage = (id, state) => {
+        const stage = get(id);
+        if (stage) {
+          stage.dataset.state = state;
+          stage.setAttribute('aria-current', state === 'current' ? 'step' : 'false');
+        }
+      };
+      updateStage('progress-device', hasOnlineDevice ? 'done' : 'current');
+      updateStage('progress-design', hasSelectedDesign ? 'done' : hasOnlineDevice ? 'current' : 'waiting');
+      updateStage('progress-access', chosenClientHasReadAccess && hasSelectedDesign ? 'done' : hasSelectedDesign ? 'current' : 'waiting');
       // The sample question still needs to be asked inside the actual MCP client.
-      if (questionStage) questionStage.dataset.state = hasSelectedDesign && chosenClientHasReadAccess ? 'current' : 'waiting';
+      updateStage('progress-ask', ready ? 'current' : 'waiting');
       setText('guided-device-status', deviceStatusUnavailable ? 'Connection unavailable · refresh to retry' :
         !deviceLoaded ? 'Checking connection…' :
         hasSelectedDesign ? 'Connected · design selected' : hasOnlineDevice ? 'Connected · choose a design below' :
@@ -428,7 +620,9 @@ export const CLOUD_JS = String.raw`
         !hasOnlineDevice && hasPreviousPairings ?
           'A saved pairing is offline. Reopen EasyEDA and let MCP Bridge reconnect; pair again only if access expired or was removed.' :
         !hasOnlineDevice ? 'Next: install the bridge once, then pair EasyEDA below.' :
-        !hasSelectedDesign ? 'Next: choose the open schematic or PCB on your device card. No new pairing needed.' :
+        !hasSelectedDesign ? (singleDesign
+          ? 'Select the named open design above. No new pairing needed.'
+          : 'Next: choose the open schematic or PCB on your device card. No new pairing needed.') :
         !readClientCount ? 'Next: add the MCP server in your AI app and approve Read access. Write and Export can be added later.' :
         !chosenClientHasReadAccess ? chosenClientName + ' is not listed as Read-authorized. Check Authorized MCP clients, or choose Other MCP app for a custom-named connector.' :
         selectedClient === 'other' ?
@@ -480,13 +674,59 @@ export const CLOUD_JS = String.raw`
       if (hasSelectedDesign && selectedClientHasReadAccess())
         void copyGuided(firstQuestionForSelectedDocument(), 'Question copied. Ask it in the selected, authorized MCP client.');
     });
+    get('guided-primary-action')?.addEventListener('click', async () => {
+      if (primaryPending || selectionPending) return;
+      const action = primaryAction();
+      if (action.kind.startsWith('retry-')) { primaryPending = true; updateGuided(); }
+      try {
+        switch (action.kind) {
+          case 'pair': focusStep('pairing-setup-summary', 'pairing-setup'); break;
+          case 'devices': focusStep('extensions-title'); break;
+          case 'select': await selectDesign(action.device); break;
+          case 'assistant': focusStep('guided-choice-summary', 'guided-choice'); break;
+          case 'retry-device':
+            try { await refreshExtensions(); } catch(error) { fail(error); }
+            break;
+          case 'retry-access':
+            try { await loadClients(); } catch(error) { fail(error); }
+            break;
+          case 'copy':
+            await copyGuided(firstQuestionForSelectedDocument(), 'Question copied. Ask it in the selected, authorized MCP client.');
+            break;
+        }
+      } finally {
+        if (primaryPending) { primaryPending = false; updateGuided(); }
+      }
+    });
     selectClient(selectedClient);
     updateGuided();
     const list = get('extensions');
     let selected = null;
-    let visibleSessionIds = new Set();
-    let hasLoadedSessionList = false;
     let previousConnectionsOpen = false;
+    const selectDesign = async (device) => {
+      if (selectionPending) return;
+      selectionPending = true;
+      updateGuided();
+      try {
+        await request('/cloud/api/selection', {
+          method: 'PUT',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({sessionId:device.sessionId,projectId:device.activeProject.projectId,documentId:device.activeProject.documentId}),
+        });
+        await refreshExtensions();
+        setText('notice', hasSelectedDesign && designMatches(selected, device)
+          ? 'Document selected. MCP calls will target this extension and its currently focused document.'
+          : 'Selection changed or could not be verified. Check the current design before using MCP.');
+      } catch(error) {
+        if (error?.status === 404) {
+          try { await refreshExtensions(); } catch { /* preserve the selection error */ }
+        }
+        fail(error);
+      } finally {
+        selectionPending = false;
+        updateGuided();
+      }
+    };
     const addSession = (s) => {
       const card = el('div','session');
       const info = el('div');
@@ -500,7 +740,7 @@ export const CLOUD_JS = String.raw`
       if (isExpired) info.appendChild(el('p','',
         'Open EasyEDA to reconnect. A remembered device can reconnect automatically while its trust remains valid. Select the document again after reconnecting; otherwise pair with a new code.'));
       card.appendChild(info);
-      if (s.connected && (s.activeProject?.projectId || s.activeProject?.projectName)) {
+      if (s.connected && s.activeProject?.projectId && s.activeProject?.documentId) {
         const isSelected = selected?.sessionId === s.sessionId &&
           selected.projectId === s.activeProject.projectId &&
           selected.documentId === s.activeProject.documentId;
@@ -510,16 +750,10 @@ export const CLOUD_JS = String.raw`
         choose.type = 'button';
         choose.disabled = isSelected;
         choose.addEventListener('click', async () => {
+          if (choose.disabled || selectionPending) return;
           choose.disabled = true;
-          try {
-            await request('/cloud/api/selection', {
-              method: 'PUT',
-              headers: {'Content-Type': 'application/json'},
-              body: JSON.stringify({sessionId:s.sessionId}),
-            });
-            await refreshExtensions();
-            setText('notice', 'Document selected. MCP calls will target this extension and its currently focused document.');
-          } catch(error) { fail(error); choose.disabled = false; }
+          await selectDesign(s);
+          choose.disabled = hasSelectedDesign && designMatches(selected, s);
         });
         card.appendChild(choose);
       }
@@ -551,7 +785,10 @@ export const CLOUD_JS = String.raw`
         revoke.disabled = true;
         keep.disabled = true;
         try {
-          await request('/cloud/api/extensions/' + encodeURIComponent(s.sessionId), { method: 'DELETE' });
+          const target = s.deviceId
+            ? '/cloud/api/devices/' + encodeURIComponent(s.deviceId)
+            : '/cloud/api/extensions/' + encodeURIComponent(s.sessionId);
+          await request(target, { method: 'DELETE' });
           await refreshExtensions();
           setText('notice','Extension access removed.');
         } catch (error) { fail(error); revoke.disabled = false; keep.disabled = false; }
@@ -563,13 +800,13 @@ export const CLOUD_JS = String.raw`
     // Multiple foreground events, polling and explicit selection can race.
     // Only the latest initiated device check may update visible trust state.
     let latestDeviceCheck = 0;
-    const refreshExtensions = async () => {
+    const refreshExtensions = async (pairingRequestId) => {
       const check = ++latestDeviceCheck;
       let data;
       try {
-        data = await request('/cloud/api/extensions');
+        data = await request('/cloud/api/extensions' + (pairingRequestId ? '?pairingRequestId=' + pairingRequestId : ''));
       } catch (error) {
-        if (check !== latestDeviceCheck) return [];
+        if (check !== latestDeviceCheck) return;
         // An old success may no longer describe the connected device. Do not
         // imply the previous selection is still ready when Cloud is unreachable.
         deviceStatusUnavailable = true;
@@ -578,23 +815,21 @@ export const CLOUD_JS = String.raw`
         hasPreviousPairings = false;
         hasSelectedDesign = false;
         selectedDocumentType = null;
+        singleDesign = null;
         selected = null;
-        visibleSessionIds = new Set();
-        hasLoadedSessionList = false;
         setText('device-count', 'Connection unavailable');
         list.replaceChildren(el('div', 'empty', 'Could not verify device connections. Select Refresh to retry.'));
         updateGuided();
         throw error;
       }
-      if (check !== latestDeviceCheck) return [];
+      if (check !== latestDeviceCheck) return;
       deviceStatusUnavailable = false;
       selected = data.selection;
-      visibleSessionIds = new Set((Array.isArray(data.sessions) ? data.sessions : []).map((session) => session.sessionId));
-      hasLoadedSessionList = true;
       // A remembered pairing is not a live connection or an authorized document.
       const sessions = Array.isArray(data.sessions) ? data.sessions : [];
       const online = sessions.filter((session) => session.connected);
       const offline = sessions.filter((session) => !session.connected);
+      singleDesign = singleNamedDesign(online);
       const selectedOnlineSession = online.find((session) =>
         selected?.sessionId === session.sessionId &&
         selected.projectId === session.activeProject?.projectId &&
@@ -606,23 +841,13 @@ export const CLOUD_JS = String.raw`
       hasSelectedDesign = selectedOnline;
       selectedDocumentType = selectedOnlineSession?.activeProject?.documentType ?? null;
       updateGuided();
-      const pairingStatus = get('pairing-code');
-      if (!online.length && pairingStatus?.textContent === 'Connected') {
-        setText('pairing-code', 'Disconnected');
-        setText('pairing-hint', 'EasyEDA is offline. An existing Cloud pairing can reconnect automatically. Generate a new code only if access was removed or pairing expired.');
-      } else if (online.length && (pairingStatus?.textContent === 'Disconnected' || pairingStatus?.textContent === 'Connected')) {
-        setText('pairing-code', 'Connected');
-        setText('pairing-hint', selectedOnline
-          ? 'Your EasyEDA device and selected design are ready for MCP calls.'
-          : 'Your EasyEDA device is connected, but MCP access needs a project selection. Choose "Use this schematic" or "Use this PCB" on its device card; no new pairing code is needed.');
-      }
       const workspaceGrid = get('workspace-grid');
       if (workspaceGrid) workspaceGrid.dataset.empty = online.length ? 'false' : 'true';
       setText('device-count', online.length + ' connected');
       list.replaceChildren();
       if (!sessions.length) {
         list.appendChild(el('div', 'empty', 'No devices connected. Select Generate pairing code in Connect EasyEDA to add your extension.'));
-        return sessions;
+        return data;
       }
       if (!online.length && offline.length > 1) {
         list.appendChild(el('div', 'empty', 'No devices online. Reopen EasyEDA to reconnect a saved pairing, then choose the active design.'));
@@ -639,7 +864,7 @@ export const CLOUD_JS = String.raw`
       } else {
         offline.forEach((session) => list.appendChild(addSession(session)));
       }
-      return sessions;
+      return data;
     };
     let usagePending = false;
     const loadUsage = async () => {
@@ -767,6 +992,7 @@ export const CLOUD_JS = String.raw`
             deviceLoaded = false;
             hasSelectedDesign = false;
             selectedDocumentType = null;
+            singleDesign = null;
             updateGuided();
           }
           void loadClients().catch(() => {
@@ -791,6 +1017,18 @@ export const CLOUD_JS = String.raw`
           document.removeEventListener('visibilitychange', refreshOnReturn);
           window.removeEventListener('focus', refreshOnReturn);
         }, { once: true });
+        // A history-cache restore keeps the old JS heap, including stopped
+        // timers and stale selections/permissions. Re-enter through the normal
+        // authenticated page load instead of trusting the restored workspace.
+        window.addEventListener('pageshow', (event) => {
+          if (!event.persisted) return;
+          deviceLoaded = false;
+          hasSelectedDesign = false;
+          selectedDocumentType = null;
+          singleDesign = null;
+          updateGuided();
+          window.location.reload();
+        });
         const pair = get('generate-pairing');
         const copy = get('copy-pairing');
         let currentCode = '';
@@ -798,25 +1036,21 @@ export const CLOUD_JS = String.raw`
         let expiryTimer = null;
         let lastPairingRefreshAt = 0;
         let pairingRefreshPending = false;
-        let sessionsBeforePairing = null;
-        const expireCode = () => {
+        let currentRequestId = '';
+        const finishCode = (label, hint) => {
           if (expiryTimer !== null) { clearInterval(expiryTimer); expiryTimer = null; }
           currentCode = '';
+          currentRequestId = '';
           codeExpiresAt = 0;
-          setText('pairing-code', 'Expired');
-          setText('pairing-hint', 'This code has expired. Generate a new code to pair your extension.');
+          setText('pairing-code', label);
+          setText('pairing-hint', hint);
           copy.disabled = true;
           copy.hidden = true;
         };
-        const markPairingComplete = () => {
-          if (expiryTimer !== null) { clearInterval(expiryTimer); expiryTimer = null; }
-          currentCode = '';
-          codeExpiresAt = 0;
-          setText('pairing-code', 'Connected');
-          setText('pairing-hint', 'Your EasyEDA device is connected. Choose its schematic or PCB to allow MCP access.');
-          copy.disabled = true;
-          copy.hidden = true;
-          setText('notice', 'EasyEDA connected. Select the schematic or PCB you want to use.');
+        const expireCode = () => finishCode('Expired', 'This code has expired. Generate a new code to pair your extension.');
+        const markCodeUsed = () => {
+          finishCode('Code used', 'Choose the intended schematic or PCB on your connected device. If it is not connected, check EasyEDA and generate a new code if needed.');
+          setText('notice', 'Pairing code used. Check your device connection before selecting a design.');
         };
         const updateExpiry = () => {
           const now = Date.now();
@@ -828,10 +1062,13 @@ export const CLOUD_JS = String.raw`
           if (now - lastPairingRefreshAt >= 5000 && !pairingRefreshPending) {
             lastPairingRefreshAt = now;
             pairingRefreshPending = true;
-            void refreshExtensions().then((sessions) => {
-              if (!currentCode || Date.now() >= codeExpiresAt) return;
-              if (sessionsBeforePairing && sessions?.some((session) => session.connected &&
-                  !sessionsBeforePairing.has(session.sessionId))) markPairingComplete();
+            const requestId = currentRequestId;
+            void refreshExtensions(requestId).then((data) => {
+              if (!currentCode || requestId !== currentRequestId || Date.now() >= codeExpiresAt) return;
+              if (data?.pairingStatus === 'used') markCodeUsed();
+              else if (data?.pairingStatus === 'unavailable') {
+                finishCode('Unavailable', 'This pairing code is no longer available. Generate a new code to connect EasyEDA.');
+              }
             }).catch(() => {
               // Manual Refresh remains available if an intermittent network request fails.
             }).finally(() => {
@@ -850,26 +1087,39 @@ export const CLOUD_JS = String.raw`
           }
         });
         pair.addEventListener('click',async () => {
+          const restoreFocusOnCompletion = document.activeElement === pair;
+          let codeGenerated = false;
           pair.disabled=true;
           try {
             const data=await post('/cloud/api/pairing-code',{});
             if (typeof data?.code !== 'string' || !/^EDA-[A-F0-9]{8}$/.test(data.code) ||
+                typeof data.requestId !== 'string' ||
+                !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(data.requestId) ||
                 !Number.isFinite(data.expiresInSeconds) || data.expiresInSeconds <= 0) {
               throw new Error('Cloud did not provide a valid pairing code.');
             }
             if (expiryTimer !== null) clearInterval(expiryTimer);
-            sessionsBeforePairing = hasLoadedSessionList ? new Set(visibleSessionIds) : null;
+            currentRequestId = data.requestId;
             currentCode = data.code;
             codeExpiresAt = Date.now() + data.expiresInSeconds * 1000;
             lastPairingRefreshAt = Date.now();
             setText('pairing-code', currentCode);
             copy.disabled = false;
             copy.hidden = false;
+            codeGenerated = true;
             updateExpiry();
             expiryTimer = setInterval(updateExpiry, 1000);
             setText('notice','Pairing code created. Use it before it expires.');
           } catch(error) { fail(error); }
-          finally { pair.disabled=false; }
+          finally {
+            pair.disabled=false;
+            // A disabled focused button loses focus in browsers. On success
+            // offer the next keyboard action; on failure allow an immediate retry.
+            // Do not steal focus if the owner chose another control meanwhile.
+            if (restoreFocusOnCompletion && document.activeElement === document.body) {
+              (codeGenerated ? copy : pair).focus({ preventScroll: true });
+            }
+          }
         });
         get('refresh-clients').addEventListener('click', async () => {
           const button = get('refresh-clients');
