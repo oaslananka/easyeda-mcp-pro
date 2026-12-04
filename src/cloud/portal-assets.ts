@@ -13,9 +13,9 @@ export const CLOUD_CSS = String.raw`
 }
 @media(prefers-color-scheme:dark){
   :root{
-    --canvas:#10151e;--surface:#19212d;--surface-muted:#131b26;--ink:#eef2f8;
-    --muted:#b0bdce;--accent:#9ebdff;--accent-rgb:158 189 255;
-    --primary:#3c65bd;--primary-hover:#3158af;--edge-rgb:225 234 249;
+    --canvas:#0d1117;--surface:#161c26;--surface-muted:#111720;--ink:#f0f4fa;
+    --muted:#b1bed0;--accent:#79b8ff;--accent-rgb:121 184 255;
+    --primary:#225cb3;--primary-hover:#1c4d98;--edge-rgb:225 234 249;
     --success:#8bdbb4;--success-rgb:139 219 180;--danger:#ffb2ba;--danger-rgb:255 178 186
   }
 }
@@ -270,6 +270,10 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .pairing-setup>summary{margin-top:6px}
 .guided-panel .guided-status{background:var(--surface-muted)}
 #cloud-root[data-ready="true"] .guided-progress,#cloud-root[data-ready="true"] #copy-first-question{display:none}
+#cloud-root[data-ready="false"] .guided-last{display:none}
+#cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])){grid-template-columns:minmax(0,1fr);gap:8px}
+#cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])) .guided-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:8px 16px}
+#cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])) .guided-status-line{border:0}
 #cloud-root[data-ready="true"] .guided-grid{grid-template-columns:minmax(0,1fr)}
 #cloud-root[data-ready="true"] .guided-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:12px 16px}
 #cloud-root[data-ready="true"] .guided-status-line{border-bottom:0}
@@ -278,10 +282,42 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 @media(max-width:960px){.landing-grid{grid-template-columns:1fr}.auth-card{max-width:600px}}
 @media(max-width:640px){
   .auth-card{padding:22px}
-  #cloud-root[data-ready="true"] .guided-status{grid-template-columns:1fr;gap:0}
+  #cloud-root[data-ready="true"] .guided-status,
+  #cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])) .guided-status{grid-template-columns:1fr;gap:0}
   #cloud-root[data-ready="true"] .guided-status-line+ .guided-status-line{border-left:0;padding-left:0;border-top:1px solid var(--edge)}
 }
 
+/* Account-only workspace shell: a task rail, not a second routing system. */
+.skip-link{position:fixed;z-index:1100;top:12px;left:12px;padding:12px 18px;border-radius:8px;background:var(--primary);color:var(--on-primary);font-weight:650;transform:translateY(-160%)}
+.skip-link:focus{transform:none;color:var(--on-primary)}
+.workspace-shell{width:min(100% - 48px,1456px);display:grid;grid-template-columns:208px minmax(0,1fr);column-gap:clamp(24px,4vw,64px);align-items:start}
+.workspace-shell>.nav{grid-column:1/-1}
+.workspace-shell>main{min-width:0;padding-top:32px}
+.workspace-shell>footer{grid-column:2}
+.workspace-nav{position:sticky;top:24px;align-self:start;margin-top:32px;padding:12px 0 20px;border-right:1px solid var(--edge);padding-right:16px;display:flex;flex-direction:column;gap:4px}
+.workspace-nav-label{font-size:11px;letter-spacing:.1em;font-weight:700;text-transform:uppercase;color:var(--muted);margin:0 0 10px 12px}
+.workspace-nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:9px 12px;border:1px solid transparent;border-radius:9px;color:var(--muted);font-size:14px;font-weight:600;line-height:1.35}
+.workspace-nav a svg{width:19px;height:19px;flex-shrink:0;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.workspace-nav a:hover,.workspace-nav a:focus-visible{background:rgb(var(--accent-rgb)/.09);color:var(--ink);border-color:rgb(var(--accent-rgb)/.18)}
+.workspace-nav a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.workspace-shell [id]{scroll-margin-top:24px}
+.workspace-shell main:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.workspace-shell .workspace-title{font-size:clamp(28px,3vw,36px);letter-spacing:-.035em}
+.workspace-shell .workspace-desc{max-width:56ch}
+@media(max-width:1050px){
+  .workspace-shell{display:block;width:min(100% - 48px,1180px)}
+  .workspace-nav{position:static;margin-top:20px;border-right:0;border-bottom:1px solid var(--edge);padding:0 0 16px;flex-direction:row;flex-wrap:wrap;gap:6px}
+  .workspace-nav-label{flex-basis:100%;margin:0 0 2px 2px}
+  .workspace-nav a{font-size:13px;background:var(--surface);border-color:var(--edge)}
+  .workspace-shell>main{padding-top:24px}
+}
+@media(max-width:640px){
+  .workspace-shell{width:calc(100% - 28px)}
+  .workspace-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .workspace-nav-label{grid-column:1/-1}
+  .workspace-nav a{min-width:0;gap:8px;padding:8px}
+  .workspace-nav a svg{width:16px;height:16px}
+}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 `;
 
@@ -511,6 +547,15 @@ export const CLOUD_JS = String.raw`
         target.scrollIntoView({block:'start',behavior:'instant'});
       }
     };
+    // Direct navigation also opens a collapsed setup panel for returning owners.
+    get('nav-connect-device')?.addEventListener('click', (event) => {
+      event?.preventDefault();
+      focusStep('pairing-setup-summary', 'pairing-setup');
+    });
+    get('nav-ai-connections')?.addEventListener('click', (event) => {
+      event?.preventDefault();
+      focusStep('guided-choice-summary', 'guided-choice');
+    });
     const disclosureStates = new Map();
     const syncDisclosure = (id, shouldOpen) => {
       // Reconcile only state transitions, not every poll: keep the owner's
@@ -525,7 +570,7 @@ export const CLOUD_JS = String.raw`
       const chosenClientHasReadAccess = selectedClientHasReadAccess();
       const ready = hasSelectedDesign && chosenClientHasReadAccess;
       const presentation = guidedPresentation(ready);
-      if (deviceLoaded && clientsLoaded) syncDisclosure('guided-choice', !ready);
+      if (deviceLoaded && clientsLoaded) syncDisclosure('guided-choice', hasSelectedDesign && !ready);
       if (deviceLoaded) syncDisclosure('pairing-setup', !hasOnlineDevice && !hasPreviousPairings && !deviceStatusUnavailable);
       root.dataset.ready = String(ready);
       const primary = get('guided-primary-action');
@@ -538,9 +583,11 @@ export const CLOUD_JS = String.raw`
       setText('guided-title', presentation.title);
       setText('guided-phase', presentation.phase);
       const deviceStage = get('progress-device');
+      const designStage = get('progress-design');
       const accessStage = get('progress-access');
       const questionStage = get('progress-ask');
-      if (deviceStage) deviceStage.dataset.state = hasSelectedDesign ? 'done' : 'current';
+      if (deviceStage) deviceStage.dataset.state = hasOnlineDevice ? 'done' : 'current';
+      if (designStage) designStage.dataset.state = hasSelectedDesign ? 'done' : hasOnlineDevice ? 'current' : 'waiting';
       if (accessStage) accessStage.dataset.state = chosenClientHasReadAccess && hasSelectedDesign ? 'done' : hasSelectedDesign ? 'current' : 'waiting';
       // The sample question still needs to be asked inside the actual MCP client.
       if (questionStage) questionStage.dataset.state = hasSelectedDesign && chosenClientHasReadAccess ? 'current' : 'waiting';

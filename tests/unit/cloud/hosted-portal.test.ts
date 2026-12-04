@@ -156,6 +156,31 @@ describe('Hosted owner tool-call usage', () => {
   });
 });
 
+describe('Hosted Cloud workspace navigation', () => {
+  it('gives signed-in users direct, accessible navigation to existing workspace tasks', async () => {
+    await withPortal(async (base) => {
+      const response = await fetch(`${base}/cloud`, { headers: { cookie: 'session=owner-a' } });
+      const html = await response.text();
+      expect(html).toContain('aria-label="Workspace navigation"');
+      for (const target of [
+        'start',
+        'extensions-title',
+        'pair-title',
+        'guided-choice',
+        'clients-title',
+        'usage-title',
+      ]) {
+        expect(html).toContain(`href="#${target}"`);
+        expect(html).toContain(`id="${target}"`);
+      }
+      expect(html).toContain('href="#cloud-root"');
+      expect(html).toContain('id="cloud-root" tabindex="-1"');
+      const signedOut = await fetch(`${base}/cloud`);
+      expect(await signedOut.text()).not.toContain('aria-label="Workspace navigation"');
+    });
+  });
+});
+
 describe('Hosted Cloud browser recovery', () => {
   async function runWorkspace(
     fetcher: (
@@ -824,7 +849,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
   });
 
-  it('guides new users from AI choice through device selection and a read-only first question', async () => {
+  it('guides new users from editor connection through design selection and a read-only first question', async () => {
     let sessions: any[] = [];
     let selection: any = null;
     let clients: any[] = [];
@@ -846,8 +871,9 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-device-status').textContent).toBe('Not connected');
     expect(result.elements.get('guided-title').textContent).toBe('Start using EasyEDA MCP Pro');
     expect(result.elements.get('guided-kicker').textContent).toBe('FIRST CONNECTION');
-    expect(result.elements.get('guided-choice').open).toBe(true);
+    expect(result.elements.get('guided-choice').open).toBe(false);
     expect(result.elements.get('pairing-setup').open).toBe(true);
+    expect(result.elements.get('progress-design')?.dataset.state).toBe('waiting');
     const primary = result.elements.get('guided-primary-action');
     expect(primary.textContent).toBe('Connect EasyEDA');
     expect(primary.disabled).toBe(false);
@@ -862,19 +888,6 @@ describe('Hosted Cloud browser recovery', () => {
     );
     expect(result.elements.get('progress-device').dataset.state).toBe('current');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
-
-    await result.elements.get('client-cursor').dispatch('click');
-    const cursorLink = result.elements.get('open-client').href as string;
-    expect(cursorLink).toContain('cursor://anysphere.cursor-deeplink/mcp/install?');
-    const cursorConfig = new URLSearchParams(cursorLink.split('?')[1]).get('config') || '';
-    expect(JSON.parse(Buffer.from(cursorConfig, 'base64').toString())).toEqual({
-      url: 'https://easyeda-mcp-pro.oaslananka.dev/mcp',
-    });
-    expect(result.elements.get('client-cursor').attributes['aria-pressed']).toBe('true');
-    await result.elements.get('client-codex').dispatch('click');
-    expect(result.elements.get('client-config').textContent).toBe(
-      'codex mcp add easyeda-mcp-pro --url https://easyeda-mcp-pro.oaslananka.dev/mcp',
-    );
 
     sessions = [
       {
@@ -892,6 +905,9 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-kicker').textContent).toBe('SELECT A DESIGN');
     expect(result.elements.get('guided-connect-link').textContent).toBe('Choose the open design ↓');
     expect(primary.textContent).toBe('Choose your design');
+    expect(result.elements.get('progress-device').dataset.state).toBe('done');
+    expect(result.elements.get('progress-design').dataset.state).toBe('current');
+    expect(result.elements.get('guided-choice').open).toBe(false);
     await primary.dispatch('click');
     expect(result.elements.get('extensions-title').focused).toBe(true);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
@@ -913,6 +929,19 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('progress-access').dataset.state).toBe('current');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
 
+    await result.elements.get('client-cursor').dispatch('click');
+    const cursorLink = result.elements.get('open-client').href as string;
+    expect(cursorLink).toContain('cursor://anysphere.cursor-deeplink/mcp/install?');
+    const cursorConfig = new URLSearchParams(cursorLink.split('?')[1]).get('config') || '';
+    expect(JSON.parse(Buffer.from(cursorConfig, 'base64').toString())).toEqual({
+      url: 'https://easyeda-mcp-pro.oaslananka.dev/mcp',
+    });
+    expect(result.elements.get('client-cursor').attributes['aria-pressed']).toBe('true');
+    await result.elements.get('client-codex').dispatch('click');
+    expect(result.elements.get('client-config').textContent).toBe(
+      'codex mcp add easyeda-mcp-pro --url https://easyeda-mcp-pro.oaslananka.dev/mcp',
+    );
+
     clients = [{ id: 'qa-client', name: 'MCP Inspector', scopes: ['easyeda.read'] }];
     await result.elements.get('refresh-clients').dispatch('click');
     expect(result.elements.get('progress-access').dataset.state).toBe('current');
@@ -925,6 +954,13 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-connect-link').textContent).toBe('View selected design ↓');
     expect(result.elements.get('guided-choice').open).toBe(false);
     expect(result.elements.get('pairing-setup').open).toBe(false);
+    // Returning owners can directly open setup without disturbing selection or permission.
+    await result.elements.get('nav-ai-connections')?.dispatch('click');
+    expect(result.elements.get('guided-choice').open).toBe(true);
+    expect(result.elements.get('guided-choice-summary').focused).toBe(true);
+    await result.elements.get('nav-connect-device').dispatch('click');
+    expect(result.elements.get('pairing-setup').open).toBe(true);
+    expect(result.elements.get('pairing-setup-summary').focused).toBe(true);
     expect(primary.textContent).toBe('Copy first question');
     await primary.dispatch('click');
     expect(result.clipboardWrites.at(-1)).toContain('schematic');

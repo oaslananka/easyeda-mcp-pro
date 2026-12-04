@@ -40,13 +40,24 @@ function asyncRoute(handler: (req: Request, res: Response) => Promise<void>): Re
   };
 }
 
+const workspaceNavigation = `<nav class="workspace-nav" aria-label="Workspace navigation">
+<p class="workspace-nav-label">Workspace</p>
+<a href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
+<a href="#extensions-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>EasyEDA devices</a>
+<a id="nav-connect-device" href="#pair-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>Connect a device</a>
+<a id="nav-ai-connections" href="#guided-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>AI connections</a>
+<a href="#clients-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>AI permissions</a>
+<a href="#usage-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V4m7 15v-7"/></svg>Usage</a>
+</nav>`;
+
 function page(title: string, body: string, state: 'sign-in' | 'consent' | 'account'): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
 <title>${escaped(title)} · EasyEDA MCP Pro Cloud</title><link rel="stylesheet" href="/assets/easyeda-cloud.css?v=${cssVersion}"></head>
-<body><div class="wrap">
+<body><a class="skip-link" href="#cloud-root">Skip to main content</a><div class="wrap${state === 'account' ? ' workspace-shell' : ''}">
 <header class="nav"><a class="brand" href="/" aria-label="EasyEDA MCP Pro Cloud"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke="currentColor" stroke-width="1.8" fill="rgba(14, 165, 233, 0.15)"/><path d="M7 8h6M7 12h4M7 16h7M17 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="8" r="1.5" fill="currentColor"/><circle cx="17" cy="16" r="1.5" fill="currentColor"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/><circle cx="11" cy="12" r="1.5" fill="currentColor"/></svg></span><span class="brand-name">EasyEDA <span>MCP Pro</span></span></a><div class="nav-right"><span class="tag"><span class="tag-dot" aria-hidden="true"></span>Cloud preview</span><a class="nav-link" href="https://github.com/oaslananka/easyeda-mcp-pro">GitHub <span class="nav-arrow" aria-hidden="true">↗</span></a></div></header>
-<main id="cloud-root" data-page="${state}">${body}<p class="muted" id="notice" role="status" aria-live="polite"></p></main>
+${state === 'account' ? workspaceNavigation : ''}
+<main id="cloud-root" tabindex="-1" data-page="${state}">${body}<p class="muted" id="notice" role="status" aria-live="polite"></p></main>
 <footer><span>EasyEDA MCP Pro Cloud · Preview</span><span>Your designs stay on your device. <a href="https://github.com/oaslananka/easyeda-mcp-pro">Use Local MCP without an account ↗</a></span></footer></div>
 <script defer src="/assets/easyeda-cloud.js?v=${jsVersion}"></script></body></html>`;
 }
@@ -95,13 +106,13 @@ const account = (): string =>
 <p class="section-description">Connect your editor and your AI assistant. The workspace shows what needs attention.</p>
 <div class="guided-primary"><button class="btn" id="guided-primary-action" type="button" disabled>Checking connection…</button></div>
 <ol class="guided-progress" aria-label="Connection progress">
-<li id="progress-client" data-state="done"><span class="guided-number">1</span><span>Choose AI app</span></li>
-<li id="progress-device" data-state="current"><span class="guided-number">2</span><span>Connect EasyEDA</span></li>
-<li id="progress-access" data-state="waiting"><span class="guided-number">3</span><span>Approve access</span></li>
+<li id="progress-device" data-state="current"><span class="guided-number">1</span><span>Connect EasyEDA</span></li>
+<li id="progress-design" data-state="waiting"><span class="guided-number">2</span><span>Select a design</span></li>
+<li id="progress-access" data-state="waiting"><span class="guided-number">3</span><span>Connect AI</span></li>
 <li id="progress-ask" data-state="waiting"><span class="guided-number">4</span><span>Ask a question</span></li>
 </ol>
 <div class="guided-grid">
-<details id="guided-choice" class="guided-choice" open>
+<details id="guided-choice" class="guided-choice">
 <summary id="guided-choice-summary">AI assistant setup</summary>
 <h3>Which AI assistant do you use?</h3>
 <div class="client-chooser" role="group" aria-label="Choose your AI assistant">
@@ -127,7 +138,7 @@ const account = (): string =>
 <div class="guided-status-line guided-last"><span>First question</span><p class="muted" id="guided-first-question-text">Inspect the selected EasyEDA design and summarize what can be verified. Do not change anything.</p><button class="btn subtle small" id="copy-first-question" type="button" disabled>Copy first question</button></div>
 </div>
 </div>
-<p id="guided-hint" class="guided-hint" role="status" aria-live="polite">Choose your AI app, then connect EasyEDA below.</p>
+<p id="guided-hint" class="guided-hint" role="status" aria-live="polite">Connect your editor first, then select the design you want to use.</p>
 </section>
 <div class="workspace-grid" id="workspace-grid">
 <section class="panel device-panel" aria-labelledby="extensions-title">
