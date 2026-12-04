@@ -582,15 +582,18 @@ export const CLOUD_JS = String.raw`
       setText('guided-kicker', presentation.kicker);
       setText('guided-title', presentation.title);
       setText('guided-phase', presentation.phase);
-      const deviceStage = get('progress-device');
-      const designStage = get('progress-design');
-      const accessStage = get('progress-access');
-      const questionStage = get('progress-ask');
-      if (deviceStage) deviceStage.dataset.state = hasOnlineDevice ? 'done' : 'current';
-      if (designStage) designStage.dataset.state = hasSelectedDesign ? 'done' : hasOnlineDevice ? 'current' : 'waiting';
-      if (accessStage) accessStage.dataset.state = chosenClientHasReadAccess && hasSelectedDesign ? 'done' : hasSelectedDesign ? 'current' : 'waiting';
+      const updateStage = (id, state) => {
+        const stage = get(id);
+        if (stage) {
+          stage.dataset.state = state;
+          stage.setAttribute('aria-current', state === 'current' ? 'step' : 'false');
+        }
+      };
+      updateStage('progress-device', hasOnlineDevice ? 'done' : 'current');
+      updateStage('progress-design', hasSelectedDesign ? 'done' : hasOnlineDevice ? 'current' : 'waiting');
+      updateStage('progress-access', chosenClientHasReadAccess && hasSelectedDesign ? 'done' : hasSelectedDesign ? 'current' : 'waiting');
       // The sample question still needs to be asked inside the actual MCP client.
-      if (questionStage) questionStage.dataset.state = hasSelectedDesign && chosenClientHasReadAccess ? 'current' : 'waiting';
+      updateStage('progress-ask', ready ? 'current' : 'waiting');
       setText('guided-device-status', deviceStatusUnavailable ? 'Connection unavailable · refresh to retry' :
         !deviceLoaded ? 'Checking connection…' :
         hasSelectedDesign ? 'Connected · design selected' : hasOnlineDevice ? 'Connected · choose a design below' :

@@ -874,6 +874,14 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-choice').open).toBe(false);
     expect(result.elements.get('pairing-setup').open).toBe(true);
     expect(result.elements.get('progress-design')?.dataset.state).toBe('waiting');
+    const expectCurrentStep = (current: string) => {
+      for (const step of ['device', 'design', 'access', 'ask']) {
+        expect(result.elements.get('progress-' + step).attributes['aria-current']).toBe(
+          step === current ? 'step' : 'false',
+        );
+      }
+    };
+    expectCurrentStep('device');
     const primary = result.elements.get('guided-primary-action');
     expect(primary.textContent).toBe('Connect EasyEDA');
     expect(primary.disabled).toBe(false);
@@ -907,6 +915,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(primary.textContent).toBe('Choose your design');
     expect(result.elements.get('progress-device').dataset.state).toBe('done');
     expect(result.elements.get('progress-design').dataset.state).toBe('current');
+    expectCurrentStep('design');
     expect(result.elements.get('guided-choice').open).toBe(false);
     await primary.dispatch('click');
     expect(result.elements.get('extensions-title').focused).toBe(true);
@@ -927,6 +936,7 @@ describe('Hosted Cloud browser recovery', () => {
     );
     expect(result.elements.get('progress-device').dataset.state).toBe('done');
     expect(result.elements.get('progress-access').dataset.state).toBe('current');
+    expectCurrentStep('access');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
 
     await result.elements.get('client-cursor').dispatch('click');
@@ -970,6 +980,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-choice').open).toBe(true);
     expect(result.elements.get('progress-access').dataset.state).toBe('done');
     expect(result.elements.get('progress-ask').dataset.state).toBe('current');
+    expectCurrentStep('ask');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
     result.elements.get('guided-choice').open = false;
     clients = [];
@@ -988,6 +999,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-kicker').textContent).toBe('RECONNECT');
     expect(result.elements.get('guided-connect-link').textContent).toBe('Reconnect EasyEDA ↓');
     expect(primary.textContent).toBe('Reconnect EasyEDA');
+    expectCurrentStep('device');
     await primary.dispatch('click');
     expect(result.elements.get('extensions-title').scrolled).toBe(true);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);

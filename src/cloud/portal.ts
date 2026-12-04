@@ -106,7 +106,7 @@ const account = (): string =>
 <p class="section-description">Connect your editor and your AI assistant. The workspace shows what needs attention.</p>
 <div class="guided-primary"><button class="btn" id="guided-primary-action" type="button" disabled>Checking connection…</button></div>
 <ol class="guided-progress" aria-label="Connection progress">
-<li id="progress-device" data-state="current"><span class="guided-number">1</span><span>Connect EasyEDA</span></li>
+<li id="progress-device" data-state="current" aria-current="step"><span class="guided-number">1</span><span>Connect EasyEDA</span></li>
 <li id="progress-design" data-state="waiting"><span class="guided-number">2</span><span>Select a design</span></li>
 <li id="progress-access" data-state="waiting"><span class="guided-number">3</span><span>Connect AI</span></li>
 <li id="progress-ask" data-state="waiting"><span class="guided-number">4</span><span>Ask a question</span></li>
