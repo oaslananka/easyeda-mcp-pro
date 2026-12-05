@@ -93,19 +93,21 @@ describe('remote approval policy', () => {
     });
 
     expect(
-      store.findPending({
+      store.findRetryable({
         userId: 'user_1',
         sessionId: 'sess_1',
         toolName: 'easyeda_schematic_add_text',
+        riskLevel: 'write',
         inputHash: 'hash_exact',
         now: new Date('2026-07-03T00:01:00.000Z'),
       }),
     ).toMatchObject({ approvalId: 'pending_exact' });
     expect(
-      store.findPending({
+      store.findRetryable({
         userId: 'user_1',
         sessionId: 'sess_1',
         toolName: 'easyeda_schematic_add_text',
+        riskLevel: 'write',
         inputHash: 'hash_expired',
         now: new Date('2026-07-03T00:01:00.000Z'),
       }),

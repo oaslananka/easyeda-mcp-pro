@@ -175,6 +175,7 @@ export class RemoteRelayClient {
   private sessionRenewalTimer: RuntimeTimerHandle | null = null;
   private lastHeartbeatSweepAtMs: number | null = null;
   private readonly pendingApprovalIds = new Set<string>();
+  private readonly inFlightToolRequests = new WeakMap<WebSocket, number>();
 
   constructor(private readonly options: RemoteRelayClientOptions) {}
 
@@ -357,14 +358,26 @@ export class RemoteRelayClient {
     if (!Number.isFinite(remainingMs) || remainingMs <= 0) return;
     // This timer only closes the old socket. The existing reconnect path
     // must present a current owner-bound credential and clear old selection.
-    const delay = Math.max(1_000, remainingMs - SESSION_RECONNECT_MARGIN_MS);
+    const delay = Math.min(remainingMs, Math.max(1_000, remainingMs - SESSION_RECONNECT_MARGIN_MS));
     const socket = this.socket;
+    if (!socket) return;
+    this.scheduleRenewalAttempt(socket, expiresAt, delay);
+  }
+
+  private scheduleRenewalAttempt(socket: WebSocket, expiresAt: number, delay: number): void {
     this.sessionRenewalTimer = this.options.timers.setTimeout(() => {
       this.sessionRenewalTimer = null;
       if (socket !== this.socket || this.status.state !== 'paired') return;
+      // A proactive rotation should not discard a native response that can still
+      // arrive within the original session lifetime. Never extend that lifetime.
+      const remaining = expiresAt - Date.now();
+      if ((this.inFlightToolRequests.get(socket) ?? 0) > 0 && remaining > 0) {
+        this.scheduleRenewalAttempt(socket, expiresAt, Math.min(1_000, remaining));
+        return;
+      }
       this.options.log('Cloud relay session nearing expiry; renewing device session');
       try {
-        socket?.close();
+        socket.close();
       } catch (error) {
         this.options.log('Cloud relay renewal socket close failed', error);
         this.scheduleReconnect('Cloud relay session expired');
@@ -435,9 +448,12 @@ export class RemoteRelayClient {
       return;
     }
     if (message.type === 'heartbeat') {
-      // The gateway acknowledges extension-originated heartbeats: do not echo
-      // its reply, which would create an infinite WebSocket message loop.
-      this.status = { ...this.status, lastHeartbeatAt: nowIso() };
+      // Native SYS_WebSocket may reflect our own heartbeat. Only a server
+      // acknowledgement (including the legacy source-less form) proves liveness.
+      // Never echo the acknowledgement back to the gateway.
+      if (message.source !== 'extension') {
+        this.status = { ...this.status, lastHeartbeatAt: nowIso() };
+      }
       return;
     }
     if (message.type === 'approval_request') {
@@ -445,7 +461,18 @@ export class RemoteRelayClient {
       return;
     }
     if (message.type === 'tool_request') {
-      void this.handleToolRequest(socket, message);
+      void this.trackToolRequest(socket, message);
+    }
+  }
+
+  private async trackToolRequest(socket: WebSocket, message: RemoteEnvelope): Promise<void> {
+    this.inFlightToolRequests.set(socket, (this.inFlightToolRequests.get(socket) ?? 0) + 1);
+    try {
+      await this.handleToolRequest(socket, message);
+    } finally {
+      const remaining = (this.inFlightToolRequests.get(socket) ?? 1) - 1;
+      if (remaining === 0) this.inFlightToolRequests.delete(socket);
+      else this.inFlightToolRequests.set(socket, remaining);
     }
   }
 

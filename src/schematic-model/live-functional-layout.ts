@@ -36,7 +36,8 @@ function record(value: unknown): Record<string, unknown> {
 
 /**
  * Only the standard A4 frame below has been verified in the native editor
- * (3.2.209, #1219). Its dimensions are exposed as wrapped title-block values;
+ * (3.2.209, #1219; 4.1.105, #850/#1223). Its dimensions are exposed as wrapped
+ * title-block values (strings in V3, numbers in V4);
  * the bottom-left origin and right-bottom title block are visually verified,
  * not explicit origin metadata. Do not infer the axis from component positions:
  * out-of-page components are possible. Unrecognized frames fail closed.

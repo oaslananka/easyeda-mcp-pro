@@ -213,9 +213,32 @@ export function createProjectOperations({
     if (!teams) return { status: 'team_scope_unavailable', projects: [], complete: false };
     const scoped = await getScopedIds(teams);
     if (scoped.status !== 'ok') return { status: scoped.status, projects: [], complete: false };
-    const projects = await projectSummaries(scoped.ids, id(active?.uuid));
+    const activeId = id(active?.uuid);
+    const projects = await projectSummaries(scoped.ids, activeId);
     if (!projects) return { status: 'project_details_unavailable', projects: [], complete: false };
-    return { status: 'ok', projects, complete: true, activeProjectId: id(active?.uuid) ?? null };
+    if (activeId && !scoped.ids.has(activeId)) {
+      // V4 folder projects can be active without appearing in the team UUID inventory.
+      // Re-read the current editor identity; never look up arbitrary unscoped project IDs.
+      const confirmed = await current();
+      if (id(confirmed?.uuid) !== activeId)
+        return { status: 'active_project_changed', projects: [], complete: false };
+      return {
+        status: 'active_project_outside_scope',
+        complete: false,
+        activeProjectId: activeId,
+        projects: [
+          ...projects.slice(0, MAX_PROJECTS - 1),
+          // The native name can be a local filesystem path, not a display name.
+          {
+            projectId: activeId,
+            name: id(confirmed?.friendlyName) ?? activeId,
+            active: true,
+            open: true,
+          },
+        ],
+      };
+    }
+    return { status: 'ok', projects, complete: true, activeProjectId: activeId ?? null };
   }
 
   // waitForReady/getReadyState are BETA and require newer EasyEDA (4.1.79+).

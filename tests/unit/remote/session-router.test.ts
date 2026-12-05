@@ -34,6 +34,32 @@ describe('RemoteSessionRouter', () => {
     );
   });
 
+  it('tracks only the exact owner-bound request for the original code lifetime', () => {
+    const { router, advance } = makeRouter();
+    const session = router.registerSession({
+      connectionId: 'conn_1',
+      mode: 'hosted',
+      extensionVersion: '0.17.1',
+    });
+    const first = router.createPairingRequest('owner-a');
+    const second = router.createPairingRequest('owner-a');
+    expect(first.requestId).not.toBe(second.requestId);
+    expect(router.getPairingRequestStatus('owner-a', first.requestId)).toBe('pending');
+    expect(router.getPairingRequestStatus('owner-b', first.requestId)).toBe('unavailable');
+    expect(router.getPairingRequestStatus('owner-a', 'unknown')).toBe('unavailable');
+    expect(router.completePairingByCode(first.requestId, session.sessionId)).toBe(false);
+    expect(router.completePairingByCode(second.code, session.sessionId)).toBe(true);
+    expect(router.getPairingRequestStatus('owner-a', first.requestId)).toBe('pending');
+    expect(router.getPairingRequestStatus('owner-a', second.requestId)).toBe('used');
+    router.disconnect(session.sessionId);
+    expect(router.getPairingRequestStatus('owner-a', second.requestId)).toBe('used');
+    advance(600_000);
+    expect(router.getPairingRequestStatus('owner-a', first.requestId)).toBe('unavailable');
+    expect(router.getPairingRequestStatus('owner-a', second.requestId)).toBe('unavailable');
+    router.createPairingRequest('owner-a');
+    expect(router.getPairingRequestStatus('owner-a', first.requestId)).toBe('unavailable');
+  });
+
   it('rejects cross-user pairing attempts', () => {
     const { router } = makeRouter();
     const session = router.registerSession({

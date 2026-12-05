@@ -985,6 +985,45 @@ describe('Project-session native consent', () => {
     ).resolves.toMatchObject({ ok: false, code: 'APPROVAL_NOT_APPROVED' });
   });
 
+  it('returns the existing approved retry ID without requesting another native confirmation', async () => {
+    const { gateway, session, approvals } = connected();
+    const request = {
+      identity,
+      sessionId: session.sessionId,
+      riskLevel: 'write' as const,
+      toolName: 'easyeda_schematic_add_text',
+      input: { text: 'first' },
+      sessionApprovalEligible: true,
+    };
+    const initial = await gateway.authorizeToolInvocation(request);
+    if (initial.ok || !initial.approvalId) throw new Error('Missing native approval');
+    expect(
+      gateway.resolveApprovalFromExtension({
+        sessionId: session.sessionId,
+        approvalId: initial.approvalId,
+        result: 'approved',
+      }),
+    ).toBe(true);
+    // Some clients retry the original call without carrying remoteApprovalId.
+    // Recover the same approval reference; never execute without the ID.
+    const retry = await gateway.authorizeToolInvocation(request);
+    expect(retry).toMatchObject({
+      ok: false,
+      code: 'APPROVAL_REQUIRED',
+      approvalId: initial.approvalId,
+    });
+    expect(approvals).toHaveLength(1);
+    const authorized = await gateway.authorizeToolInvocation({
+      ...request,
+      approvalId: initial.approvalId,
+    });
+    expect(authorized).toMatchObject({ ok: true });
+    if (authorized.ok) gateway.revokeInvocationGrant(authorized.grantId);
+    await expect(
+      gateway.authorizeToolInvocation({ ...request, approvalId: initial.approvalId }),
+    ).resolves.toMatchObject({ ok: false, code: 'APPROVAL_NOT_APPROVED' });
+  });
+
   it('never bypasses a server-elevated destructive risk through a forged session eligibility flag', async () => {
     const { gateway, session } = connected();
     const first = {

@@ -82,6 +82,15 @@ and stop retrying. Revocation remains authoritative even when the old
 socket cannot receive the notification; subsequent resume is rejected.
 Messages for another session ID must not change the current connection.
 
+For Hosted Cloud, the signed-in owner dashboard uses the existing stable
+device association ID for **Remove access** when available. A reconnect
+can rotate the relay session ID while the confirmation is open; revocation
+must atomically target the same owner-bound association and invalidate its
+current session, including when the device is offline. The stable ID is
+not an authentication credential or a routing target. Project selection,
+OAuth scopes and native approvals remain bound to their existing session
+and identity checks. Older session-based removal requests remain supported.
+
 ## Approval handshake
 
 Risky operations are approved at the complete MCP tool-invocation boundary, not separately
@@ -150,6 +159,12 @@ Distinct native socket IDs are allocated per retry; a 12-second open
 deadline and the normal heartbeat watchdog close stalled sockets.
 A missing/denied native transport is an actionable setup error that does
 not repeatedly reconnect or silently downgrade to cleartext.
+
+Proactive session renewal gives an in-flight native tool response time to
+finish within the existing session lifetime. The extension rechecks at bounded
+intervals and closes no later than the scheduled expiry; this does not extend
+a credential, restore document selection, or retry a possibly applied write.
+An interrupted mutation still requires independent read-back before retry.
 
 Pairing codes are single-use. A dropped connection cannot reuse the same
 code to regain owner access; the extension reports a clear re-pair action

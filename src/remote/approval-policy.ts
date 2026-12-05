@@ -108,12 +108,15 @@ export class ApprovalStore {
     return this.approvals.get(approvalId);
   }
 
-  findPending(input: {
+  /** Locate an exact, unconsumed approval reference; lookup never grants execution. */
+  findRetryable(input: {
     userId: string;
     clientId?: string;
     activeProject?: ActiveProject;
     sessionId: string;
     toolName: string;
+    riskLevel: RemoteRiskLevel;
+    allowsProjectSession?: boolean;
     inputHash: string;
     now?: Date;
   }): ApprovalRecord | undefined {
@@ -123,7 +126,12 @@ export class ApprovalStore {
         this.approvals.delete(approvalId);
         continue;
       }
-      if (sameApprovalContext(record, input) && record.decision === undefined) {
+      if (
+        sameApprovalContext(record, input) &&
+        record.riskLevel === input.riskLevel &&
+        Boolean(record.allowsProjectSession) === Boolean(input.allowsProjectSession) &&
+        (record.decision === undefined || record.decision === 'approved')
+      ) {
         return record;
       }
     }
