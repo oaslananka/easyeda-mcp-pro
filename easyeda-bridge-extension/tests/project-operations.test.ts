@@ -224,6 +224,91 @@ describe('project lifecycle safety', () => {
     expect(callFirst).toHaveBeenCalledWith(['dmt_Project.getAllProjectsUuid'], 'team-a');
   });
 
+  it.each([
+    ['named local project', 'Local board', 'Local board'],
+    ['missing friendly name', undefined, 'local-project'],
+  ])(
+    'includes a verified active folder project in an incomplete list: %s',
+    async (_label, friendlyName, expectedName) => {
+      const callFirst = vi.fn(async (paths: readonly string[], ...args: unknown[]) => {
+        switch (paths[0]) {
+          case 'dmt_Project.getCurrentProjectInfo':
+            return { uuid: 'local-project', name: '/private/folder/project', friendlyName };
+          case 'dmt_Team.getAllTeamsInfo':
+            return [{ uuid: 'team-a' }];
+          case 'dmt_Project.getAllProjectsUuid':
+            return ['p1'];
+          case 'dmt_Project.getProjectInfo':
+            return { uuid: args[0], friendlyName: 'Alpha' };
+          default:
+            throw Error('unexpected native call: ' + paths[0]);
+        }
+      });
+      const operations = createProjectOperations({ callFirst });
+      await expect(operations.list({})).resolves.toEqual({
+        status: 'active_project_outside_scope',
+        complete: false,
+        activeProjectId: 'local-project',
+        projects: [
+          { projectId: 'p1', name: 'Alpha', active: false, open: null },
+          { projectId: 'local-project', name: expectedName, active: true, open: true },
+        ],
+      });
+      expect(callFirst).not.toHaveBeenCalledWith(['dmt_Project.getProjectInfo'], 'local-project');
+    },
+  );
+
+  it('does not report a stale out-of-scope active project after the editor changes focus', async () => {
+    let activeReads = 0;
+    const callFirst = vi.fn(async (paths: readonly string[], ...args: unknown[]) => {
+      switch (paths[0]) {
+        case 'dmt_Project.getCurrentProjectInfo':
+          return { uuid: ++activeReads === 1 ? 'local-a' : 'local-b', friendlyName: 'Local' };
+        case 'dmt_Team.getAllTeamsInfo':
+          return [{ uuid: 'team-a' }];
+        case 'dmt_Project.getAllProjectsUuid':
+          return ['p1'];
+        case 'dmt_Project.getProjectInfo':
+          return { uuid: args[0], friendlyName: 'Alpha' };
+        default:
+          throw Error('unexpected native call: ' + paths[0]);
+      }
+    });
+    await expect(createProjectOperations({ callFirst }).list({})).resolves.toEqual({
+      status: 'active_project_changed',
+      complete: false,
+      projects: [],
+    });
+  });
+
+  it('keeps the verified active row within the existing project-list bound', async () => {
+    const callFirst = vi.fn(async (paths: readonly string[], ...args: unknown[]) => {
+      switch (paths[0]) {
+        case 'dmt_Project.getCurrentProjectInfo':
+          return { uuid: 'local-project', friendlyName: 'Local' };
+        case 'dmt_Team.getAllTeamsInfo':
+          return [{ uuid: 'team-a' }];
+        case 'dmt_Project.getAllProjectsUuid':
+          return Array.from({ length: 250 }, (_, i) => `p${i}`);
+        case 'dmt_Project.getProjectInfo':
+          return { uuid: args[0] };
+        default:
+          throw Error('unexpected native call: ' + paths[0]);
+      }
+    });
+    const result = (await createProjectOperations({ callFirst }).list({})) as {
+      status: string;
+      complete: boolean;
+      projects: Array<{ projectId: string; active: boolean }>;
+    };
+    expect(result.status).toBe('active_project_outside_scope');
+    expect(result.complete).toBe(false);
+    expect(result.projects).toHaveLength(250);
+    expect(result.projects.filter((row) => row.active)).toEqual([
+      { projectId: 'local-project', name: 'Local', active: true, open: true },
+    ]);
+  });
+
   it('does not open a different project without explicit confirmation', async () => {
     const { operations, callFirst } = fixture({
       tabs: [{ tabId: 'start', title: 'Start Page', data: { doctype: 'start' } }],
