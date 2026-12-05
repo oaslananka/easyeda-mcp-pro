@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.24.8](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.7...easyeda-mcp-pro-v1.24.8) (2026-12-05)
+
+
+### Bug Fixes
+
+* **bridge:** support EasyEDA Pro 4.1.126 ([#1237](https://github.com/oaslananka/easyeda-mcp-pro/issues/1237)) ([3709dab](https://github.com/oaslananka/easyeda-mcp-pro/commit/3709dabb29b512a193f7c28875295cf7a8e590f4))
+* **security:** pin patched Alpine BusyBox packages ([#1234](https://github.com/oaslananka/easyeda-mcp-pro/issues/1234)) ([64a47b0](https://github.com/oaslananka/easyeda-mcp-pro/commit/64a47b08547ac7dbdd6f9030d63fa77a296708b9))
+
 ## [1.24.7](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.6...easyeda-mcp-pro-v1.24.7) (2026-12-02)
 
 
