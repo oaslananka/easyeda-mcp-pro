@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "kind": "exact-candidate-native-readonly-smoke",
+  "recordedAtUtc": "2026-12-05T18:44:25.707Z",
+  "testedSourceCommit": "3b335933874870aa3da98f42c376dcfe47ccad7c",
+  "equivalentProtectedMainCommit": "bc13bb7c202c9f54557d38f7cc395806b03f263f",
+  "sourceTree": "b7a565b0d7b1ee1957f60e200e89f08147263573",
+  "compatibilitySensitiveTrees": {
+    "easyeda-bridge-extension/src": "2c8ed38766fbb35286f094a2778b788bbea29077",
+    "src/bridge": "f43cbbe82d20135c085bea6c1f748285e46dce1f",
+    "src/remote": "b6025cebcbe7b9be9c45c235f8c09e51d0584f6f",
+    "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+    "src/tools": "54d74c098e6631ceaafccea4930d00a949b17069",
+    "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+  },
+  "environment": {
+    "operatingSystem": "Ubuntu 26.04.1 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-44-generic",
+    "nodeVersion": "24.23.0",
+    "pnpm": "11.29.0"
+  },
+  "editor": {
+    "version": "4.1.105.0339a6cd",
+    "versionProvenance": "Official application CLI doctor version, licensed visible editor and live bridge report 4.1.105.",
+    "electronVersion": "not independently recorded",
+    "electronVersionProvenance": "Electron version not independently measured during this run.",
+    "chromiumVersion": "not independently recorded",
+    "chromiumVersionProvenance": "Chromium version not independently measured during this run."
+  },
+  "extension": {
+    "installedPackageVersion": "1.24.8",
+    "loaderReportedVersion": "1.24.8",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "2a1dbe73076c707d",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d17fcx85adxcb8f",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "b6339580f0835ae5687e6e2fdcac5f9df671250545054b261d9d8e622bbe59ab",
+    "packageSizeBytes": 255345
+  },
+  "fixture": {
+    "project": "Owner-authorized isolated Half Offline disposable folder project",
+    "schematic": "Schematic1 / P1 focused in the editor; exact current project UUID independently confirmed before and after smoke.",
+    "disposable": true,
+    "readOnly": true
+  },
+  "artifactIdentity": {
+    "installedExportMatchesSource": true
+  },
+  "localBridge": {
+    "identity": {
+      "editor": "4.1.105",
+      "extension": "1.24.8",
+      "loader": "1.24.8",
+      "registry": "2a1dbe73076c707d",
+      "registryMismatch": false,
+      "role": "owner"
+    },
+    "loader": {
+      "loaderVersion": "1.24.8",
+      "bridgeVersion": "1.0.0",
+      "activeDispatcher": "baked",
+      "buildId": "d17fcx85adxcb8f",
+      "bakedBuildId": "d17fcx85adxcb8f",
+      "methodCount": 88,
+      "methodListHash": "2a1dbe73076c707d",
+      "hotSwapCompiled": false,
+      "hotSwapEnabled": false
+    },
+    "observations": [
+      {
+        "status": "active_project_outside_scope",
+        "complete": false,
+        "count": 6,
+        "activeIdMatches": true,
+        "fixtureListedExactlyOnce": true,
+        "fixtureFriendlyNameMatches": true,
+        "activeOpen": true,
+        "othersOpenUnknown": true
+      },
+      {
+        "status": "active_project_outside_scope",
+        "complete": false,
+        "count": 6,
+        "activeIdMatches": true,
+        "fixtureListedExactlyOnce": true,
+        "fixtureFriendlyNameMatches": true,
+        "activeOpen": true,
+        "othersOpenUnknown": true
+      }
+    ],
+    "fixtureConfirmedByOfficialCli": true
+  },
+  "repositorySmoke": {
+    "status": "passed",
+    "generatedAt": "2026-12-05T18:44:25.707Z",
+    "easyedaVersion": "4.1.105",
+    "bridgeVersion": "1.24.8",
+    "methodRegistryHash": "2a1dbe73076c707d",
+    "writeEnabled": false,
+    "checks": [
+      {
+        "id": "system_status",
+        "title": "Read EasyEDA bridge system status",
+        "kind": "system",
+        "method": "system.getStatus",
+        "status": "passed",
+        "durationMs": 15,
+        "mutates": false
+      },
+      {
+        "id": "api_inventory",
+        "title": "Read EasyEDA runtime API inventory",
+        "kind": "system",
+        "method": "system.apiInventory",
+        "status": "passed",
+        "durationMs": 8,
+        "mutates": false
+      },
+      {
+        "id": "schematic_nets",
+        "title": "List schematic nets",
+        "kind": "schematic",
+        "method": "schematic.listNets",
+        "status": "passed",
+        "durationMs": 58,
+        "mutates": false
+      },
+      {
+        "id": "schematic_components",
+        "title": "List schematic components",
+        "kind": "schematic",
+        "method": "schematic.listComponents",
+        "status": "passed",
+        "durationMs": 38,
+        "mutates": false
+      },
+      {
+        "id": "bom_generate",
+        "title": "Generate BOM snapshot",
+        "kind": "bom",
+        "method": "bom.generate",
+        "status": "passed",
+        "durationMs": 30,
+        "mutates": false
+      },
+      {
+        "id": "erc_check",
+        "title": "Run ERC check",
+        "kind": "design",
+        "method": "design.erc",
+        "status": "passed",
+        "durationMs": 321,
+        "mutates": false
+      }
+    ]
+  },
+  "cleanup": {
+    "clientsClosed": true,
+    "isolatedEditorStopped": true,
+    "remainingBridgeListeners": 0,
+    "designWrites": false,
+    "fixtureFileHashesUnchanged": 5,
+    "previousV3ExtensionBackupPreserved": true
+  },
+  "rawReportDigests": {
+    "algorithm": "sha256",
+    "identity": "ba47b596600309bf2ad1db80dd1d2d960218dccdf2f2bcccef2f574f29f31258",
+    "repositorySmoke": "8d97de09257f5e78c4f994096e58a7c8cfa51eab1022c3065f9f203297f77d31"
+  },
+  "publicEvidence": [
+    "https://github.com/oaslananka/easyeda-mcp-pro/pull/1228#issuecomment-7443402447",
+    "https://github.com/oaslananka/easyeda-mcp-pro/pull/1228#issuecomment-7445234412"
+  ],
+  "knownLimitations": [
+    "Exact pre-bump 1.24.8 candidate tested, with identical full source tree on protected main after squash; not an installed 1.25.0 package. Stable minor promotion still requires the executable release gates.",
+    "Native project.list verifies the active folder exactly once in a bounded partial list (complete=false); this is not a complete team or cloud inventory. Other projects retain unknown open state.",
+    "Repository smoke PASS means six structured read-only native responses, not electrical correctness, complete BOM or ERC cleanliness. No writes, rollback, save/export persistence, PCB geometry or full workflow acceptance in this run.",
+    "This run is on 4.1.105, not 4.1.126; no Hosted Cloud, provider callbacks, independent-account isolation, origin or historical credential remediation, or production deployment acceptance.",
+    "Electron and Chromium versions not independently measured."
+  ]
+}
