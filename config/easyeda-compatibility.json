@@ -4,6 +4,124 @@
   "reviewPolicyDays": 90,
   "records": [
     {
+      "id": "easyeda-pro-4-1-105-ubuntu-26-04-x64-2026-12-05-3b335933-readonly",
+      "status": "live-validated",
+      "validatedAt": "2026-12-05T18:44:25.707Z",
+      "reviewBy": "2027-03-05",
+      "environment": {
+        "operatingSystem": "Ubuntu 26.04.1 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-44-generic",
+        "nodeVersion": "24.23.0"
+      },
+      "easyedaPro": {
+        "version": "4.1.105.0339a6cd",
+        "versionProvenance": "Official application CLI doctor version, licensed visible editor and live bridge report 4.1.105.",
+        "electronVersion": "not independently recorded",
+        "electronVersionProvenance": "Electron version not independently measured during this run.",
+        "chromiumVersion": "not independently recorded",
+        "chromiumVersionProvenance": "Chromium version not independently measured during this run."
+      },
+      "server": {
+        "validationPackageVersion": "1.24.8",
+        "releaseContainingFixes": "1.24.8",
+        "commit": "3b335933874870aa3da98f42c376dcfe47ccad7c",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "2c8ed38766fbb35286f094a2778b788bbea29077",
+            "src/bridge": "f43cbbe82d20135c085bea6c1f748285e46dce1f",
+            "src/remote": "b6025cebcbe7b9be9c45c235f8c09e51d0584f6f",
+            "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+            "src/tools": "54d74c098e6631ceaafccea4930d00a949b17069",
+            "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.24.8",
+        "loaderReportedVersion": "1.24.8",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "2a1dbe73076c707d",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d17fcx85adxcb8f",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "b6339580f0835ae5687e6e2fdcac5f9df671250545054b261d9d8e622bbe59ab",
+        "packageSizeBytes": 255345
+      },
+      "fixture": {
+        "project": "Owner-authorized isolated Half Offline disposable folder project",
+        "schematic": "Schematic1 / P1 focused in the editor; exact current project UUID independently confirmed before and after smoke.",
+        "disposable": true,
+        "readOnly": true
+      },
+      "capabilities": [
+        {
+          "id": "v1250-linux-local-identity",
+          "name": "Exact production bridge identity after normal restart",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Installed/re-exported EEXT byte-identical to exact-source package; baked dispatcher, loader, extension, 88-method registry and owner bridge match.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3b335933-readonly-smoke.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1228#issuecomment-7443402447"
+          ]
+        },
+        {
+          "id": "v1250-linux-local-repository-smoke",
+          "name": "Documented native read-only smoke",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "6/6 structured responses: system status, API inventory, schematic nets and components, BOM and ERC.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3b335933-readonly-smoke.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1228#issuecomment-7443402447"
+          ]
+        },
+        {
+          "id": "v1250-linux-local-fixture-integrity",
+          "name": "Disposable project identity and unchanged files",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Official CLI verified exact current project before and after; all five fixture files SHA-256 unchanged after editor shutdown.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3b335933-readonly-smoke.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1228#issuecomment-7443402447"
+          ]
+        },
+        {
+          "id": "v1250-linux-local-project-list",
+          "name": "Scoped active folder project listing",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Two native reads returned the verified active folder exactly once with friendly name, active/open=true; other rows open state unknown, status=active_project_outside_scope, complete=false, six rows.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3b335933-readonly-smoke.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1228#issuecomment-7443402447"
+          ]
+        },
+        {
+          "id": "v1250-linux-local-hosted",
+          "name": "Hosted Cloud and provider acceptance",
+          "evidenceLevel": "live",
+          "status": "limited",
+          "summary": "Local-only test; no Hosted or independent real-user acceptance.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-05-ubuntu-26-04-easyeda-4.1.105-3b335933-readonly-smoke.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/issues/850"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "Exact pre-bump 1.24.8 candidate tested, with identical full source tree on protected main after squash; not an installed 1.25.0 package. Stable minor promotion still requires the executable release gates.",
+        "Native project.list verifies the active folder exactly once in a bounded partial list (complete=false); this is not a complete team or cloud inventory. Other projects retain unknown open state.",
+        "Repository smoke PASS means six structured read-only native responses, not electrical correctness, complete BOM or ERC cleanliness. No writes, rollback, save/export persistence, PCB geometry or full workflow acceptance in this run.",
+        "This run is on 4.1.105, not 4.1.126; no Hosted Cloud, provider callbacks, independent-account isolation, origin or historical credential remediation, or production deployment acceptance.",
+        "Electron and Chromium versions not independently measured."
+      ]
+    },
+    {
       "id": "easyeda-pro-4-1-105-ubuntu-26-04-x64-2026-12-05-3709dabb-readonly",
       "status": "live-validated",
       "validatedAt": "2026-12-05T15:17:45.551Z",
