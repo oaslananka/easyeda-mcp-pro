@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.25.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.8...easyeda-mcp-pro-v1.25.0) (2026-12-06)
+
+
+### Features
+
+* **cloud:** streamline onboarding and workspace presentation ([#1228](https://github.com/oaslananka/easyeda-mcp-pro/issues/1228)) ([bc13bb7](https://github.com/oaslananka/easyeda-mcp-pro/commit/bc13bb7c202c9f54557d38f7cc395806b03f263f))
+
 ## [1.24.8](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.7...easyeda-mcp-pro-v1.24.8) (2026-12-05)
 
 
