@@ -43,7 +43,10 @@ const packageInput = z.object({
     .describe('Manufacturer whose BOM and placement column layout the package follows.'),
   packageName: z
     .string()
-    .regex(/^[A-Za-z0-9](?:[A-Za-z0-9._-]{0,62}[A-Za-z0-9])?$/)
+    .max(64)
+    .regex(/^[A-Za-z0-9._-]+$/)
+    .regex(/^[A-Za-z0-9]/)
+    .regex(/[A-Za-z0-9]$/)
     .optional()
     .describe('Folder name directly inside ARTIFACT_DIR. Defaults to the project id.'),
   includeAssembly: z
@@ -266,14 +269,16 @@ function resolvePackageDir(ctx: ToolContext, input: PackageInput): string | unde
  * written last, so a folder without a manifest is an incomplete package.
  */
 function writePackage(dir: string, collected: Collected, report: ExportManifestReport): void {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- resolvePackageDir proved this folder is inside ARTIFACT_DIR.
   fs.mkdirSync(dir, { recursive: true });
   for (const name of PACKAGE_FILES) fs.rmSync(path.join(dir, name), { force: true });
-  for (const file of collected.files) fs.writeFileSync(path.join(dir, file.fileName), file.buffer);
-  fs.writeFileSync(
-    path.join(dir, MANIFEST_FILE),
-    JSON.stringify(report.manifest, null, 2) + '\n',
-    'utf8',
-  );
+  for (const file of collected.files) {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- Fixed package file name inside the verified folder, never a client-supplied path.
+    fs.writeFileSync(path.join(dir, file.fileName), file.buffer);
+  }
+  const manifestText = JSON.stringify(report.manifest, null, 2) + '\n';
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Fixed manifest file name inside the verified folder.
+  fs.writeFileSync(path.join(dir, MANIFEST_FILE), manifestText, 'utf8');
 }
 
 function packageWarnings(collected: Collected): string[] {

@@ -150,7 +150,10 @@ describe('easyeda_export_fabrication_package', () => {
     for (const packageName of ['..', '../out', 'a/b', 'a\\b', 'C:out', '.hidden', 'name.', '']) {
       expect(schema.safeParse({ ...base, packageName }).success, packageName).toBe(false);
     }
-    expect(schema.safeParse({ ...base, packageName: 'rev-A_1.0' }).success).toBe(true);
+    expect(schema.safeParse({ ...base, packageName: 'a'.repeat(65) }).success).toBe(false);
+    for (const packageName of ['rev-A_1.0', 'a', 'a'.repeat(64)]) {
+      expect(schema.safeParse({ ...base, packageName }).success, packageName).toBe(true);
+    }
   });
 
   it('writes the Gerber archive, JLCPCB BOM, placement file and manifest into one folder', async () => {
@@ -322,6 +325,9 @@ describe('easyeda_export_fabrication_package', () => {
   it.each([
     { label: 'no payload', reply: {} },
     { label: 'malformed base64', reply: { base64: 'not base64!' } },
+    { label: 'base64 of a broken length', reply: { base64: 'UEsDB' } },
+    { label: 'base64 with padding in the middle', reply: { base64: 'UE=DBBQA' } },
+    { label: 'base64 with too much padding', reply: { base64: 'U===' } },
     { label: 'a non-archive', reply: { base64: Buffer.from('G04 plain*').toString('base64') } },
   ])('refuses $label as the Gerber archive and stops before later exports', async ({ reply }) => {
     replies['board.exportGerbers'] = reply;

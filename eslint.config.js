@@ -137,9 +137,10 @@ export default tseslint.config(
   },
   {
     // Codacy flags legitimate variable paths even when the root is selected
-    // exclusively from the OS account, never from MCP request parameters.
+    // exclusively from the OS account, never from MCP request parameters, or
+    // is a fixed file name inside a folder already proven to be in ARTIFACT_DIR.
     // Keep this rule live locally so exceptions require line-specific review.
-    files: ['src/bridge/native-zone-host-writer.ts'],
+    files: ['src/bridge/native-zone-host-writer.ts', 'src/tools/L1_fabrication_package.ts'],
     plugins: { security },
     rules: { 'security/detect-non-literal-fs-filename': 'error' },
   },

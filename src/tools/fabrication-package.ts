@@ -35,7 +35,7 @@ const PLACEMENT_COLUMNS: ReadonlyArray<{ label: string; key: string }> = [
   { label: 'Rotation', key: 'rotation' },
 ];
 
-const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+const BASE64_PATTERN = /^[A-Za-z0-9+/]+={0,2}$/;
 const OUTLINE_ENTRY = /outline|\.gko$|\.gm1$/i;
 const DRILL_ENTRY = /drill|\.drl$|\.xln$/i;
 
@@ -50,7 +50,7 @@ export function isFailure(value: unknown): value is Failure {
 /** Bytes of a bridge `{ base64 }` reply, or undefined when it is missing, empty or malformed. */
 export function decodeBinaryReply(reply: unknown): Buffer | undefined {
   const base64 = (reply as { base64?: unknown } | null)?.base64;
-  if (typeof base64 !== 'string' || base64.length === 0 || !BASE64_PATTERN.test(base64)) {
+  if (typeof base64 !== 'string' || base64.length % 4 !== 0 || !BASE64_PATTERN.test(base64)) {
     return undefined;
   }
   return Buffer.from(base64, 'base64');
@@ -90,10 +90,10 @@ export function parseCsv(text: string): string[][] {
   let quoted = false;
   const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   for (let i = 0; i < source.length; i += 1) {
-    const ch = source[i];
+    const ch = source.charAt(i);
     if (quoted) {
       if (ch !== '"') field += ch;
-      else if (source[i + 1] === '"') {
+      else if (source.charAt(i + 1) === '"') {
         field += '"';
         i += 1;
       } else quoted = false;
@@ -128,7 +128,7 @@ function splitDesignators(cell: string): string[] {
     .split(',')
     .map((designator) => designator.trim())
     .filter(Boolean)
-    .sort(DESIGNATOR_ORDER.compare);
+    .sort((left, right) => DESIGNATOR_ORDER.compare(left, right));
 }
 
 function duplicates(values: string[]): string[] {
@@ -164,8 +164,9 @@ export function inspectPlacementFile(reply: unknown): PlacementFile | Failure {
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
   }
-  const [header, ...records] = rows;
-  if (!header || records.length === 0) {
+  const header = rows.at(0);
+  const records = rows.slice(1);
+  if (header === undefined || records.length === 0) {
     return { error: 'Pick-and-place file has no component rows.' };
   }
   const keys = header.map(headerKey);
@@ -177,7 +178,7 @@ export function inspectPlacementFile(reply: unknown): PlacementFile | Failure {
     return { error: `Pick-and-place file lacks required columns: ${missing.join(', ')}.` };
   }
   const designatorIndex = columnIndex('designator');
-  const designators = records.map((cells) => (cells[designatorIndex] ?? '').trim());
+  const designators = records.map((cells) => (cells.at(designatorIndex) ?? '').trim());
   if (designators.some((designator) => designator === '')) {
     return { error: 'Pick-and-place file has a row without a designator.' };
   }
