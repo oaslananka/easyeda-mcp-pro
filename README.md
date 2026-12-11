@@ -110,10 +110,10 @@ Counts below are generated from the active registry, not copied from a release c
 | Profile        | Registered tools |
 | -------------- | ---------------: |
 | `core`         |               84 |
-| `pro`          |              116 |
-| `full`         |              133 |
-| `dev`          |              138 |
-| `experimental` |              141 |
+| `pro`          |              118 |
+| `full`         |              135 |
+| `dev`          |              140 |
+| `experimental` |              143 |
 
 <!-- capability-counts:end -->
 

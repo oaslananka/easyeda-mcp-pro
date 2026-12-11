@@ -67,12 +67,14 @@ These tools are profile-gated. Set the `TOOL_PROFILE` environment variable to en
 | `easyeda_pcb_export_route_context`                 | `pro`          | `low`    | Export the board as a Specctra DSN file (PCB_ManufactureData.getDsnFile) — an open, vendor-neutral format supported by external autorouters such as FreeRouting. Re-import the routed result through EasyEDA Pro's own SES/DSN import, not through this server.                                                               |
 | `easyeda_pcb_fills`                                | `core`         | `low`    | List native PCB Fill primitives separately from copper pours/zones, including net/layer, fill mode, line width, lock state, and a bounded normalized polygon representation. Netless fills are returned explicitly with netless=true. Read-only; no Fill mutation is exposed.                                                 |
 | `easyeda_pcb_floorplan`                            | `full`         | `high`   | Translate CircuitIR physical constraints (keepouts, top/bottom side, connector-edge, thermal spacing) into a component group placement plan, then optionally apply it. CircuitIR devices carry no physical dimensions, so widths/heights must be supplied per device (confirmWrite required).                                 |
+| `easyeda_pcb_import_dxf_outline`                   | `pro`          | `high`   | Draw the closed contours of an ASCII DXF inside ARTIFACT_DIR as the board outline and its cutouts on the focused PCB when it has none, then verify the measured size. Requires confirmWrite and expectedPcbUuid; refuses open or unsupported geometry and rolls back on mismatch.                                             |
 | `easyeda_pcb_import_from_schematic`                | `pro`          | `high`   | Import schematic changes into the focused PCB of the active project without the confirmation dialog (PCB_Document.importChanges with force). Run DRC afterwards: new nets arrive unrouted.                                                                                                                                    |
 | `easyeda_pcb_modify_component`                     | `full`         | `medium` | Preview or apply a PCB component transform for top/bottom side, native X/Y coordinates in mils, and rotation in degrees. Apply requires confirmation, captures a transaction snapshot, verifies fresh native read-back, and restores on mismatch. EasyEDA Pro has no independent component mirror field.                      |
 | `easyeda_pcb_place_batch`                          | `full`         | `high`   | Compact placement results for up to 64 existing PCB components. Each apply executes the existing transactional component transform and checks native read-back. Stops at the first failure; previous successful placements are NOT rolled back as a group. Use smaller batches as needed.                                     |
 | `easyeda_pcb_place_component`                      | `full`         | `high`   | Direct PCB component creation is unavailable because the verified EasyEDA runtime does not complete PCB_PrimitiveComponent.create(). This tool fails closed. Place the part in the schematic, sync to PCB, confirm the native dialog, then reposition it with easyeda_pcb_modify_component.                                   |
 | `easyeda_pcb_place_component_group`                | `full`         | `high`   | Create a high-level, constraint-checked placement plan for a group of components and optionally apply it after explicit confirmation.                                                                                                                                                                                         |
 | `easyeda_pcb_pours`                                | `core`         | `low`    | Read native copper Pour boundaries and associated Poured fills: IDs, net, layer, count and bounded unique fill record IDs when available. Distinguishes missing, unsupported and mismatched beta API results from verified associations. Requires exact focused project and PCB. Read-only; no rebuild, create, or edit.      |
+| `easyeda_pcb_preview_dxf_outline`                  | `pro`          | `low`    | Read an ASCII DXF inside ARTIFACT_DIR and report what it would become as a board outline: unit, layers, size, the outline and its cutouts, and anything that blocks the import. Reads the file only; EasyEDA is not contacted and no design is changed.                                                                       |
 | `easyeda_pcb_production_review`                    | `core`         | `medium` | Review PCB DFM/DFA/DFT findings with optional caller-declared manufacturer process limits. Missing native measurements remain UNKNOWN; no fabrication approval or ordering action.                                                                                                                                            |
 | `easyeda_pcb_rebuild_copper`                       | `full`         | `high`   | Rebuild existing copper with beta native API and Poured read-back. Requires confirmWrite; not transactional. Undefined after PCB edits? See per-pour recovery hint; save and reopen the PCB tab, verify IDs/geometry, never bypass reconciliation lock. PlaneZone unsupported.                                                |
 | `easyeda_pcb_regions`                              | `core`         | `low`    | List native PCB Region primitives separately from copper pours/zones, including layer, region rule types/name, line width, lock state, and a bounded normalized polygon representation. Read-only; no Region mutation is exposed.                                                                                             |
@@ -2244,6 +2246,57 @@ Returns a JSON object matching the schema:
 
 ---
 
+## `easyeda_pcb_import_dxf_outline`
+
+**Profile:** `pro` | **Risk Level:** `high`
+
+> Draw the closed contours of an ASCII DXF inside ARTIFACT_DIR as the board outline and its cutouts on the focused PCB when it has none, then verify the measured size. Requires confirmWrite and expectedPcbUuid; refuses open or unsupported geometry and rolls back on mismatch.
+
+### Input Parameters
+
+| Parameter                   | Type                                      | Required | Description                                                                           |
+| --------------------------- | ----------------------------------------- | -------- | ------------------------------------------------------------------------------------- |
+| `projectId`                 | `string`                                  | Yes      | EasyEDA project UUID of the focused PCB (not its display name).                       |
+| `expectedPcbUuid`           | `string`                                  | Yes      | Focused PCB document UUID; the write is refused on any other focused document.        |
+| `dxfPath`                   | `string`                                  | Yes      | ASCII DXF file inside ARTIFACT_DIR, as a path relative to it.                         |
+| `layers`                    | `string[] (optional)`                     | No       | DXF layer names to read as board outline. Defaults to every layer.                    |
+| `unit`                      | `'auto'` \| `'mm'` \| `'inch'` \| `'mil'` | Yes      | Drawing unit. auto uses the DXF header and falls back to mm.                          |
+| `joinToleranceMm`           | `number`                                  | Yes      | Largest gap between two segment ends that still counts as joined, in mm.              |
+| `expectedFileSha256`        | `string (optional)`                       | No       | file_sha256 from the preview; the import is refused if the file changed since.        |
+| `placement`                 | `'dxf_origin'` \| `'lower_left'`          | Yes      | Which point lands on xMm and yMm: the DXF origin or the outline lower-left corner.    |
+| `xMm`                       | `number`                                  | Yes      | Canvas X of that point, in mm.                                                        |
+| `yMm`                       | `number`                                  | Yes      | Canvas Y of that point, in mm, Y up as the canvas shows.                              |
+| `lineWidthMm`               | `number`                                  | Yes      |                                                                                       |
+| `confirmWrite`              | `'true'`                                  | Yes      | Must be the literal boolean true (not the string "true") to allow this write.         |
+| `expectedSchematicPageUuid` | `string (optional)`                       | No       | Expected focused schematic page UUID; reject a different focused page before a write. |
+
+### Output Format
+
+Returns a JSON object matching the schema:
+
+```ts
+{
+  success: boolean;
+  status: string;
+  projectId: string;
+  pcbId: string;
+  file_sha256: string (optional);
+  primitiveIds: string[] (optional);
+  contourCount: number (optional);
+  expectedWidthMm: number (optional);
+  expectedHeightMm: number (optional);
+  measuredWidthMm: number (optional);
+  measuredHeightMm: number (optional);
+  rolledBack: boolean (optional);
+  leftoverPrimitiveIds: string[] (optional);
+  issues: object[] (optional);
+  error: string (optional);
+  targetDocument: object (optional);
+}
+```
+
+---
+
 ## `easyeda_pcb_import_from_schematic`
 
 **Profile:** `pro` | **Risk Level:** `high`
@@ -2471,6 +2524,44 @@ Returns a JSON object matching the schema:
   total: number;
   not_available: boolean (optional);
   error: string (optional);
+}
+```
+
+---
+
+## `easyeda_pcb_preview_dxf_outline`
+
+**Profile:** `pro` | **Risk Level:** `low`
+
+> Read an ASCII DXF inside ARTIFACT_DIR and report what it would become as a board outline: unit, layers, size, the outline and its cutouts, and anything that blocks the import. Reads the file only; EasyEDA is not contacted and no design is changed.
+
+### Input Parameters
+
+| Parameter         | Type                                      | Required | Description                                                              |
+| ----------------- | ----------------------------------------- | -------- | ------------------------------------------------------------------------ |
+| `dxfPath`         | `string`                                  | Yes      | ASCII DXF file inside ARTIFACT_DIR, as a path relative to it.            |
+| `layers`          | `string[] (optional)`                     | No       | DXF layer names to read as board outline. Defaults to every layer.       |
+| `unit`            | `'auto'` \| `'mm'` \| `'inch'` \| `'mil'` | Yes      | Drawing unit. auto uses the DXF header and falls back to mm.             |
+| `joinToleranceMm` | `number`                                  | Yes      | Largest gap between two segment ends that still counts as joined, in mm. |
+
+### Output Format
+
+Returns a JSON object matching the schema:
+
+```ts
+{
+  status: 'ready' | 'blocked' | 'file_unavailable' | 'hosted_unsupported';
+  file_name: string (optional);
+  file_sha256: string (optional);
+  unit: string (optional);
+  unit_source: 'requested' | 'header' | 'assumed' (optional);
+  layers: object[] (optional);
+  width_mm: number (optional);
+  height_mm: number (optional);
+  contours: object[] (optional);
+  skipped_entities: object[] (optional);
+  issues: object[];
+  design_changed: 'false';
 }
 ```
 
