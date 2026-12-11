@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.25.0...easyeda-mcp-pro-v1.26.0) (2026-12-11)
+
+
+### Features
+
+* **export:** add one-folder fabrication package for JLCPCB ([#1243](https://github.com/oaslananka/easyeda-mcp-pro/issues/1243)) ([c825285](https://github.com/oaslananka/easyeda-mcp-pro/commit/c825285466e192c0d21c5041ffc9d6036b0bfc6c))
+
 ## [1.25.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.8...easyeda-mcp-pro-v1.25.0) (2026-12-06)
 
 
