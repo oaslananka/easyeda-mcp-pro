@@ -1310,4 +1310,4 @@ function registerExportTools(
   });
 }
 
-export { registerExportTools };
+export { normalizePickPlacePayload, registerExportTools };

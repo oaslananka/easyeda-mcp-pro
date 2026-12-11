@@ -35,6 +35,7 @@ These tools are profile-gated. Set the `TOOL_PROFILE` environment variable to en
 | `easyeda_erc_run`                                  | `core`         | `medium` | Run native schematic ERC and supplement aggregate counts with inferred_floating_pins. Requires a focused schematic. Explicit focused is supported; page/all_pages fail closed on EasyEDA Pro 3.2.149. Native counts remain authoritative; unavailable focus returns not_available.                                            |
 | `easyeda_export_3d`                                | `pro`          | `low`    | Export the focused PCB as STEP or OBJ (PCB_ManufactureData.get3DFile, beta) for mechanical integration. Only component models imported as STEP appear; others can be boxed by height.                                                                                                                                         |
 | `easyeda_export_design_file`                       | `experimental` | `low`    | Experimental: export IPC-2581C, IPC-D-356A, PCB info, test points or PADS (PCB focused) or schematic SVG (schematic focused) via beta EasyEDA APIs. Payloads are format-checked; file delivery writes to the server ARTIFACT_DIR, inline (Cloud) returns up to 1 MiB.                                                         |
+| `easyeda_export_fabrication_package`               | `pro`          | `medium` | Export the focused PCB as one folder inside ARTIFACT_DIR: the Gerber archive plus, for assembly, a JLCPCB-layout BOM and the placement file, with a checksummed manifest. Requires expectedPcbUuid and writes nothing unless every part is valid. No order is placed.                                                         |
 | `easyeda_export_gerbers`                           | `core`         | `medium` | Export PCB design to Gerber files for PCB fabrication.                                                                                                                                                                                                                                                                        |
 | `easyeda_export_netlist`                           | `pro`          | `low`    | Export the schematic netlist in a specified EDA tool format (PADS, Allegro, or Altium).                                                                                                                                                                                                                                       |
 | `easyeda_export_odb`                               | `experimental` | `low`    | Experimental ODB++ archive export using EasyEDA Pro BETA API. Returns an archive for inspection, not verified fabrication data. Do not use in production.                                                                                                                                                                     |
@@ -1095,6 +1096,52 @@ Returns a JSON object matching the schema:
   exported: boolean;
   not_available: boolean(optional);
   error: string(optional);
+}
+```
+
+---
+
+## `easyeda_export_fabrication_package`
+
+**Profile:** `pro` | **Risk Level:** `medium`
+
+> Export the focused PCB as one folder inside ARTIFACT_DIR: the Gerber archive plus, for assembly, a JLCPCB-layout BOM and the placement file, with a checksummed manifest. Requires expectedPcbUuid and writes nothing unless every part is valid. No order is placed.
+
+### Input Parameters
+
+| Parameter         | Type                  | Required | Description                                                                       |
+| ----------------- | --------------------- | -------- | --------------------------------------------------------------------------------- |
+| `projectId`       | `string`              | Yes      | EasyEDA project UUID of the focused PCB.                                          |
+| `expectedPcbUuid` | `string`              | Yes      | Focused PCB document UUID; the export is refused on any other focused document.   |
+| `target`          | `'jlcpcb'`            | Yes      | Manufacturer whose BOM and placement column layout the package follows.           |
+| `packageName`     | `string (optional)`   | No       | Folder name directly inside ARTIFACT_DIR. Defaults to the project id.             |
+| `includeAssembly` | `boolean`             | Yes      | Also export the BOM and placement file needed for an assembly order.              |
+| `consistencyMode` | `'block'` \| `'warn'` | Yes      | block writes nothing when the manifest checks fail; warn writes and reports them. |
+
+### Output Format
+
+Returns a JSON object matching the schema:
+
+```ts
+{
+  project_id: string;
+  exported: boolean;
+  status: 'exported' | 'exported_with_issues' | 'blocked_by_manifest' | 'export_failed' | 'target_unverified' | 'hosted_unsupported' | 'write_failed';
+  failed_step: 'target' | 'gerbers' | 'pick_place' | 'bom' (optional);
+  pcb_uuid: string (optional);
+  board: object (optional);
+  package_dir: string (optional);
+  manifest_path: string (optional);
+  files: object[] (optional);
+  gerbers: object (optional);
+  bom: object (optional);
+  placement: object (optional);
+  manifest_valid: boolean (optional);
+  issues: object[] (optional);
+  warnings: string[] (optional);
+  manual_review_required: 'true';
+  fabrication_approval: 'false';
+  error: string (optional);
 }
 ```
 
