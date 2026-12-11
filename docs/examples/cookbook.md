@@ -258,3 +258,38 @@ of load from a 5V input.
 - `easyeda_simulate_operating_point` / `easyeda_simulate_transient` are available directly
   for more general circuit checks (RC networks, diode/LED current limiting, etc.) beyond
   the power-rail workflow's built-in hook.
+
+## 11. Board outline from a DXF file
+
+**Goal:** Use a mechanical drawing as the board outline, including its mounting holes and
+cutouts, before any component is placed.
+
+**Prompt:**
+
+```text
+Use enclosure.dxf from the artifact folder as the board outline of this PCB. Show me what it
+contains first, then draw it with its lower-left corner at the origin.
+```
+
+**Tool sequence:**
+
+1. `easyeda_pcb_preview_dxf_outline` with `dxfPath` — reads the file only and reports the unit,
+   the layers, the size, the outline and each cutout, plus anything that blocks the import
+2. Show the preview and ask which layers belong to the board; pass them as `layers` if the file
+   also holds other drawings
+3. `easyeda_pcb_import_dxf_outline` with the same `dxfPath` and `layers`, the `file_sha256` from
+   the preview as `expectedFileSha256`, `expectedPcbUuid`, and `confirmWrite: true`
+4. `easyeda_board_dimensions` to confirm the measured size before placing components
+
+**Safety checkpoints:**
+
+- The file must be an ASCII DXF inside `ARTIFACT_DIR`; a path outside that folder is refused.
+- Only closed contours made of lines, arcs, circles and polylines are drawn. Splines, ellipses,
+  blocks and open contours block the import instead of being approximated or dropped.
+- The largest closed contour is the board; every other one is a cutout of any shape (round hole,
+  rectangle, slot, irregular polygon). A cutout that crosses the outline, lies outside it, or
+  overlaps another cutout blocks the import.
+- A DXF without a unit header is read as millimetres; `unit_source: "assumed"` says so. Check the
+  reported size against the mechanical drawing before importing.
+- The import refuses a PCB that already has an outline, verifies the measured size afterwards
+  and removes what it drew when the size does not match.

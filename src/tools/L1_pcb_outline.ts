@@ -30,6 +30,8 @@ const outlineInput = z.object({
 });
 
 type OutlineInput = z.infer<typeof outlineInput>;
+/** The focused PCB a guarded outline operation is bound to. */
+type OutlineTarget = Pick<OutlineInput, 'projectId' | 'expectedPcbUuid'>;
 
 const outlineOutput = z.object({
   success: z.boolean(),
@@ -109,7 +111,7 @@ function rectangleSource(
  * Delete what this call created, then confirm by re-reading the board: a native delete that does
  * not throw is not evidence that the outline is gone. Returns the ids that may remain.
  */
-async function rollback(ctx: ToolContext, ids: string[], input: OutlineInput): Promise<string[]> {
+async function rollback(ctx: ToolContext, ids: string[], input: OutlineTarget): Promise<string[]> {
   if (ids.length === 0) return [];
   try {
     await ctx.bridge.call('pcb.deleteComponent', {
@@ -126,7 +128,7 @@ async function rollback(ctx: ToolContext, ids: string[], input: OutlineInput): P
 
 type OutlineBase = Pick<OutlineOutput, 'projectId' | 'pcbId'>;
 
-async function readDimensions(ctx: ToolContext, input: OutlineInput): Promise<DimensionsReadback> {
+async function readDimensions(ctx: ToolContext, input: OutlineTarget): Promise<DimensionsReadback> {
   const result = await ctx.bridge.call('board.getDimensions', {
     projectId: input.projectId,
     expectedPcbUuid: input.expectedPcbUuid,
@@ -223,7 +225,7 @@ function matchesRequest(after: DimensionsReadback, input: OutlineInput): boolean
 /** A guarded PCB read: the extension rejects it unless the expected PCB and project are focused. */
 async function confirmTarget(
   ctx: ToolContext,
-  input: OutlineInput,
+  input: OutlineTarget,
 ): Promise<{ status: string; error: string } | undefined> {
   try {
     // The tool sends expectedProjectUuid itself, so the registry does not check this capability.
@@ -356,3 +358,15 @@ export function registerPcbOutlineTools(registry: ToolRegistry): void {
       setBoardOutline(ctx, outlineInput.parse(params)),
   });
 }
+
+export {
+  BOARD_OUTLINE_LAYER,
+  confirmTarget,
+  errorText,
+  isTargetRefusal,
+  outlinePresence,
+  primitiveIdOf,
+  readDimensions,
+  rollback,
+};
+export type { DimensionsReadback, OutlineTarget };
