@@ -18,6 +18,28 @@ Both tools are high-risk write-capable tools, but they support a preview-first w
 - Constraint errors block apply before any bridge call.
 - Every output includes a transaction id, operations, issues, and a human-readable summary.
 
+## Placement context
+
+`easyeda_pcb_placement_context` (profile `pro`, read-only) returns in one call what a placer needs to reason about the focused PCB:
+
+- every component with its origin, rotation, side, body bounding box and pads (position and net);
+- the nets, as lists of component pads;
+- the board outline position, with its corner points for a rectangle or a straight-edged polygon;
+- optionally, the native ratlines with both ends named as `designator.pad` and their lengths.
+
+Coordinates are EasyEDA's native PCB frame: mil, X to the right, Y up, rotation counter-clockwise. This is the frame `easyeda_pcb_modify_component` and `easyeda_pcb_place_batch` write in, so a position computed from the context can be applied without conversion. It works on a freshly imported board, where the components still sit outside the outline, as well as on a placed one.
+
+The read is fail-closed:
+
+- `expectedPcbUuid` is required and every bridge call carries it, so a focus change is refused by the extension.
+- A component without a bounding box or with an unreadable pad fails the whole read; there is no partial context.
+- The PCB and its component count are checked again at the end; a change returns `changed_during_read`.
+- The outline position is `verified` only when its size matches the independent `board.getDimensions` read. Otherwise it is `unverified` and no component is reported as inside or outside it.
+- `inside_outline` compares bounding boxes: exact for a rectangular outline, only a necessary condition for other shapes.
+- Ratlines need EasyEDA Pro 4.1.93 or later. When they cannot be read the context is still returned, with `ratlines.status: "unavailable"`.
+
+The body bounding box is the box of all primitives of the footprint, which includes its silkscreen; it is not a courtyard. The tool measures and reports; it does not judge whether a placement is good.
+
 ## Component group placement
 
 `easyeda_pcb_place_component_group` places multiple components on a grid starting from an anchor point.
