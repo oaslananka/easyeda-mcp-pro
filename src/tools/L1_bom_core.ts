@@ -480,4 +480,5 @@ function registerBomCoreTools(
   });
 }
 
-export { registerBomCoreTools };
+export { csvBomCell, normalizeBomExportEntries, registerBomCoreTools };
+export type { BomExportEntry };

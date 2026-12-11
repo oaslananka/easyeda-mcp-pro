@@ -78,3 +78,18 @@ Once checks pass, export the production deliverables:
 - **Gerbers**: Call `easyeda_export_gerbers` to generate the copper, solder mask, and silkscreen layers.
 - **Centroids**: Call `easyeda_export_pick_place` to generate the pick-and-place placement map (required for assembly).
 - **PDF**: Call `easyeda_export_pdf` to export documentation plots.
+
+### One folder for a manufacturer upload
+
+With the PCB focused, the Pro-profile `easyeda_export_fabrication_package` tool writes the Gerber
+archive, a BOM in the JLCPCB column layout, the placement file and a checksummed `manifest.json`
+into one folder inside `ARTIFACT_DIR`. It requires `projectId` and `expectedPcbUuid`, verifies the
+focused PCB before and after the exports, and writes nothing unless every part is valid.
+
+- `includeAssembly: false` exports only the Gerber archive for a bare-board order.
+- A placed designator that is missing from the BOM blocks the package. After reviewing the listed
+  designators, `consistencyMode: "warn"` writes the package and reports the issue instead.
+- BOM rows without a part number are listed in `designators_without_part_number`; none is guessed.
+
+The folder is evidence for human review. The tool places no order, and a valid manifest is **not**
+fabrication approval.

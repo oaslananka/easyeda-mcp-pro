@@ -43,15 +43,15 @@ describe('PROFILE_DEFINITIONS', () => {
   });
 
   it('should have accurate approxToolCount for pro', () => {
-    expect(PROFILE_DEFINITIONS.pro.approxToolCount).toBe('115');
+    expect(PROFILE_DEFINITIONS.pro.approxToolCount).toBe('116');
   });
 
   it('should have accurate approxToolCount for full', () => {
-    expect(PROFILE_DEFINITIONS.full.approxToolCount).toBe('132');
+    expect(PROFILE_DEFINITIONS.full.approxToolCount).toBe('133');
   });
 
   it('should have accurate approxToolCount for dev and experimental', () => {
-    expect(PROFILE_DEFINITIONS.dev.approxToolCount).toBe('137');
-    expect(PROFILE_DEFINITIONS.experimental.approxToolCount).toBe('140');
+    expect(PROFILE_DEFINITIONS.dev.approxToolCount).toBe('138');
+    expect(PROFILE_DEFINITIONS.experimental.approxToolCount).toBe('141');
   });
 });
