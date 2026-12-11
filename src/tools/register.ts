@@ -11,6 +11,7 @@ import { registerDrcErcTools } from './L1_drc_erc.js';
 import { registerPcb3dPreviewTool } from './L1_pcb_3d_preview.js';
 import { registerExportTools } from './L1_export.js';
 import { registerFabricationPackageTools } from './L1_fabrication_package.js';
+import { registerPcbPlacementContextTools } from './L1_pcb_placement_context.js';
 import { registerExtensionRpcTools } from './L1_extension_rpc.js';
 import { registerPcbConstraintTools } from './L1_pcb_constraints.js';
 import { registerProjectLifecycleTools } from './L1_project_lifecycle.js';
@@ -48,6 +49,7 @@ export function registerBuiltinTools(registry: ToolRegistry, config: EnvConfig):
   registerPcbRouteReviewTools(registry, config);
   registerPcbWriteTools(registry, config);
   registerPcbOutlineTools(registry);
+  registerPcbPlacementContextTools(registry);
   registerExportTools(registry, config);
   registerFabricationPackageTools(registry);
   registerExtensionRpcTools(registry, config);
