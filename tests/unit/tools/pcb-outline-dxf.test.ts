@@ -209,6 +209,20 @@ describe('DXF board outline tools', () => {
       });
     });
 
+    it('refuses files above the byte limit before parsing', async () => {
+      fs.writeFileSync(path.join(artifactDir, 'large.dxf'), Buffer.alloc(5 * 1024 * 1024 + 1));
+      expect(await preview.handler(context, { dxfPath: 'large.dxf' })).toMatchObject({
+        status: 'file_unavailable',
+      });
+    });
+
+    it('refuses a directory with a DXF extension', async () => {
+      fs.mkdirSync(path.join(artifactDir, 'folder.dxf'));
+      expect(await preview.handler(context, { dxfPath: 'folder.dxf' })).toMatchObject({
+        status: 'file_unavailable',
+      });
+    });
+
     it('refuses text that is not DXF', async () => {
       fs.writeFileSync(path.join(artifactDir, 'broken.dxf'), 'not a drawing');
       expect(await preview.handler(context, { dxfPath: 'broken.dxf' })).toMatchObject({

@@ -20,6 +20,7 @@ export interface OutlineIssue {
     | 'open_contour'
     | 'ambiguous_contour'
     | 'degenerate_contour'
+    | 'geometry_too_complex'
     | 'multiple_outlines'
     | 'cutout_outside_outline'
     | 'overlapping_cutouts';
@@ -53,6 +54,10 @@ export type PolygonSource = Array<string | number>;
 
 const MM_PER_MIL = 0.0254;
 const TWO_PI = Math.PI * 2;
+// Contour joining and intersection checks are quadratic. Bound the actual
+// flattened geometry, not just the size of the ASCII input.
+const MAX_GEOMETRY_POINTS = 4096;
+const FLATTEN_STEP = Math.PI / 36;
 
 /** $INSUNITS values this converter accepts, as millimetres per drawing unit. */
 const INSUNITS_MM = new Map<number, { unit: string; mmPerUnit: number }>([
@@ -232,14 +237,14 @@ function nextLink(remaining: Chain[], end: DxfPoint, tolerance: number): number 
       matches.push(index);
     }
   });
-  const [only, ...others] = matches;
+  const only = matches.at(0);
   if (only === undefined) {
     return {
       code: 'open_contour',
       message: `The DXF contour is open: nothing continues from ${describe(end)}.`,
     };
   }
-  if (others.length > 0) {
+  if (matches.length > 1) {
     return {
       code: 'ambiguous_contour',
       message: `More than two DXF segments meet at ${describe(end)}; the contour is ambiguous.`,
@@ -303,9 +308,6 @@ function area(bounds: Bounds): number {
   return (bounds.maxX - bounds.minX) * (bounds.maxY - bounds.minY);
 }
 
-/** Longest arc step, in radians, when a contour is flattened for the containment checks. */
-const FLATTEN_STEP = Math.PI / 36;
-
 function arcSamples(start: DxfPoint, end: DxfPoint, bulge: number): DxfPoint[] {
   const arc = arcGeometry(start, end, bulge);
   const steps = Math.max(1, Math.ceil(Math.abs(arc.sweep) / FLATTEN_STEP));
@@ -328,8 +330,8 @@ function flatten(contour: Contour): DxfPoint[] {
     }));
   }
   return contour.points.flatMap((point, index) => {
-    const bulge = contour.bulges[index] ?? 0;
-    const next = contour.points[(index + 1) % contour.points.length];
+    const bulge = contour.bulges.at(index) ?? 0;
+    const next = contour.points.at((index + 1) % contour.points.length);
     return bulge !== 0 && next ? [point, ...arcSamples(point, next, bulge)] : [point];
   });
 }
@@ -393,9 +395,34 @@ function cutoutsOverlap(a: DxfPoint[], b: DxfPoint[]): boolean {
  * Every cutout has to be an opening of its own inside the board. A shape that crosses the
  * outline, lies beyond it, or overlaps another cutout would not be cut as it was drawn.
  */
+function polygonIsInvalid(polygon: DxfPoint[]): boolean {
+  if (polygon.length < 3) return true;
+  if (polygon.some(({ x, y }) => !Number.isFinite(x) || !Number.isFinite(y))) return true;
+  let signedArea = 0;
+  for (let i = 0; i < polygon.length; i += 1) {
+    const a = polygon.at(i) as DxfPoint;
+    const b = polygon.at((i + 1) % polygon.length) as DxfPoint;
+    if (near(a, b, 0)) return true;
+    signedArea += a.x * b.y - b.x * a.y;
+    for (let j = i + 2; j < polygon.length; j += 1) {
+      if (i === 0 && j === polygon.length - 1) continue;
+      const c = polygon.at(j) as DxfPoint;
+      const d = polygon.at((j + 1) % polygon.length) as DxfPoint;
+      if (segmentsMeet(a, b, c, d)) return true;
+    }
+  }
+  return !Number.isFinite(signedArea) || signedArea === 0;
+}
+
 function cutoutIssue(outline: Contour, cutouts: Contour[]): OutlineIssue | undefined {
   const board = flatten(outline);
   const shapes = cutouts.map((cutout) => ({ bounds: cutout.bounds, polygon: flatten(cutout) }));
+  if (polygonIsInvalid(board) || shapes.some(({ polygon }) => polygonIsInvalid(polygon))) {
+    return {
+      code: 'degenerate_contour',
+      message: 'A closed DXF contour has invalid, zero-area or self-intersecting geometry.',
+    };
+  }
   const stray = shapes.some(
     ({ polygon }) => polygonsMeet(board, polygon) || !isInside(polygon[0] as DxfPoint, board),
   );
@@ -425,7 +452,8 @@ function cutoutIssue(outline: Contour, cutouts: Contour[]): OutlineIssue | undef
 
 function classify(contours: Contour[]): OutlinePlan | OutlineIssue {
   const sorted = [...contours].sort((a, b) => area(b.bounds) - area(a.bounds));
-  const [outline, ...cutouts] = sorted;
+  const outline = sorted.at(0);
+  const cutouts = sorted.slice(1);
   if (!outline) {
     return { code: 'no_geometry', message: 'The selected DXF layers hold no outline geometry.' };
   }
@@ -459,15 +487,32 @@ export function planOutline(drawing: DxfDrawing, options: PlanOptions): OutlineP
     };
   }
 
+  const paths = drawing.paths.filter((path) => wanted(path.layer));
+  const circles = drawing.circles.filter((circle) => wanted(circle.layer));
+  const pointBudget = paths.reduce(
+    (sum, path) =>
+      sum +
+      path.points.length +
+      path.bulges.reduce(
+        (arcPoints, bulge) =>
+          arcPoints + Math.max(0, Math.ceil(Math.abs(4 * Math.atan(bulge)) / FLATTEN_STEP) - 1),
+        0,
+      ),
+    circles.length * Math.round(TWO_PI / FLATTEN_STEP),
+  );
+  if (pointBudget > MAX_GEOMETRY_POINTS) {
+    return {
+      code: 'geometry_too_complex',
+      message: 'The selected DXF geometry exceeds the 4096-point contour validation budget.',
+    };
+  }
+
   const tolerance = options.joinToleranceMm;
-  const chains = drawing.paths
-    .filter((path) => wanted(path.layer))
+  const chains = paths
     .map((path) => ({ path, chain: toChain(path, options.mmPerUnit) }))
     .filter(({ chain }) => !isZeroLength(chain, tolerance));
 
-  const contours: Contour[] = drawing.circles
-    .filter((circle) => wanted(circle.layer))
-    .map((circle) => circleContour(circle, options.mmPerUnit));
+  const contours: Contour[] = circles.map((circle) => circleContour(circle, options.mmPerUnit));
   for (const { path, chain } of chains) {
     if (!path.closed) continue;
     const contour = closedContour(withoutRepeatedEnd(chain, tolerance));

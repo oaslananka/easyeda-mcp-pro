@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { TextDecoder } from 'node:util';
 import { z } from 'zod';
 import {
   boundsSize,
@@ -172,6 +173,43 @@ function isInside(parent: string, child: string): boolean {
 }
 
 /**
+ * Open the checked canonical path once, bound reads, and reject non-regular
+ * or changed files. The artifact directory is still a trusted local workspace.
+ */
+function readBoundedDxf(target: string): Buffer {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Caller verifies the canonical path is inside ARTIFACT_DIR.
+  const fd = fs.openSync(
+    target,
+    fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0) | (fs.constants.O_NOFOLLOW ?? 0),
+  );
+  try {
+    const before = fs.fstatSync(fd);
+    if (!before.isFile() || before.size > MAX_DXF_BYTES) {
+      throw new Error('DXF must be a regular file of at most 5 MiB.');
+    }
+    const buffer = Buffer.alloc(before.size + 1);
+    let offset = 0;
+    while (offset < buffer.length) {
+      const count = fs.readSync(fd, buffer, offset, buffer.length - offset, null);
+      if (count === 0) break;
+      offset += count;
+    }
+    const after = fs.fstatSync(fd);
+    if (
+      offset !== before.size ||
+      after.size !== before.size ||
+      after.mtimeMs !== before.mtimeMs ||
+      after.ctimeMs !== before.ctimeMs
+    ) {
+      throw new Error('DXF changed while being read.');
+    }
+    return buffer.subarray(0, offset);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/**
  * Read the DXF from inside ARTIFACT_DIR only. The real path is checked as well, so a link placed
  * in that folder cannot point the read at another location.
  */
@@ -191,18 +229,15 @@ function loadDxf(ctx: ToolContext, input: SourceInput): LoadedDxf | Blocked {
     };
   }
   try {
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- The configured folder and a path proven above to be lexically inside it.
-    if (!isInside(fs.realpathSync(artifactDir), fs.realpathSync(target))) {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- Configured local artifact directory.
+    const root = fs.realpathSync(artifactDir);
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- Lexically confined above; canonical result checked below.
+    const resolved = fs.realpathSync(target);
+    if (!isInside(root, resolved)) {
       return { status: 'file_unavailable', error: 'dxfPath resolves outside ARTIFACT_DIR.' };
     }
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- target resolves inside ARTIFACT_DIR, checked by real path above.
-    const stat = fs.statSync(target);
-    if (!stat.isFile() || stat.size > MAX_DXF_BYTES) {
-      return { status: 'file_unavailable', error: 'dxfPath is not a DXF file of at most 5 MiB.' };
-    }
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- target resolves inside ARTIFACT_DIR, checked by real path above.
-    const buffer = fs.readFileSync(target);
-    const drawing = readDxf(buffer.toString('utf8'));
+    const buffer = readBoundedDxf(resolved);
+    const drawing = readDxf(new TextDecoder('utf-8', { fatal: true }).decode(buffer));
     if (isDxfFailure(drawing)) return { status: 'blocked', error: drawing.error };
     return {
       fileName: path.basename(target),

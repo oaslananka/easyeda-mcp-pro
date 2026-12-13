@@ -477,6 +477,33 @@ describe('planOutline', () => {
     expect(issueOf(dxf(entities))).toBe(code);
   });
 
+  it.each([
+    [
+      'self-intersection',
+      [
+        [0, 0],
+        [10, 10],
+        [0, 10],
+        [10, 0],
+      ],
+    ],
+    [
+      'zero area',
+      [
+        [0, 0],
+        [5, 0],
+        [10, 0],
+      ],
+    ],
+  ] satisfies Array<[string, Array<[number, number]>]>)('refuses %s', (_, vertices) => {
+    expect(issueOf(dxf([lwPolyline(vertices)]))).toBe('degenerate_contour');
+  });
+
+  it('refuses excessive contour geometry before pairwise validation', () => {
+    const holes = Array.from({ length: 60 }, (_, index) => circle(index + 1, 1, 0.1));
+    expect(issueOf(dxf([...LOOSE_RECTANGLE, ...holes]))).toBe('geometry_too_complex');
+  });
+
   describe('cutout placement', () => {
     // 100 x 60 board with its upper right corner cut off from (100, 45) to (85, 60).
     const board = lwPolyline([

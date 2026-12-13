@@ -283,7 +283,9 @@ contains first, then draw it with its lower-left corner at the origin.
 
 **Safety checkpoints:**
 
-- The file must be an ASCII DXF inside `ARTIFACT_DIR`; a path outside that folder is refused.
+- The file must be an ASCII DXF of at most 5 MiB inside `ARTIFACT_DIR`; a path outside that folder is refused.
+- Degenerate or self-intersecting contours are refused. Geometry validation is bounded to 4,096
+  points, including sampled arc and circle points; simplify complex drawings before import.
 - Only closed contours made of lines, arcs, circles and polylines are drawn. Splines, ellipses,
   blocks and open contours block the import instead of being approximated or dropped.
 - The largest closed contour is the board; every other one is a cutout of any shape (round hole,
