@@ -107,27 +107,27 @@ Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-13-7b8d7dd-native`
 
 ### Runtime identity
 
-| Field                                    | Exact value                                                        |
-| ---------------------------------------- | ------------------------------------------------------------------ |
-| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                 |
-| Electron                                 | `not independently recorded`                                       |
-| Chromium                                 | `not independently recorded` (Not measured during this run.)       |
-| Operating system                         | Ubuntu 26.04.1 LTS                                                 |
-| Kernel                                   | `7.0.0-48-generic`                                                 |
-| Architecture                             | `x86_64`                                                           |
-| Node.js used by validation server        | `24.23.0`                                                          |
-| Validation package version               | `1.26.0`                                                           |
-| Fix version represented by evidence      | `1.26.0`                                                           |
-| Compatibility-sensitive base commit      | `7b8d7dd3bc1346660af9d293ec3059b4ec6d1a0d`                         |
-| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
-| Installed extension package metadata     | `1.26.0`                                                           |
-| Live-validated extension package SHA-256 | `503c4e8fc073c8b1d17b32e25f238b3fb982cb63925a751de63a0ae52366b006` |
-| Live-validated extension package size    | `256301 bytes`                                                     |
-| Loader-reported version                  | `1.26.0`                                                           |
-| Bridge contract                          | `1.0.0`                                                            |
-| Dispatcher                               | `baked`                                                            |
-| Method registry hash                     | `4ae75b786795fddb`                                                 |
-| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+| Field                                    | Exact value                                                                                    |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                                             |
+| Electron                                 | `not independently recorded`                                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured during this run.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                                             |
+| Architecture                             | `x86_64`                                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                                      |
+| Validation package version               | `1.26.0`                                                                                       |
+| Fix version represented by evidence      | `1.26.0`                                                                                       |
+| Compatibility-sensitive base commit      | `7b8d7dd3bc1346660af9d293ec3059b4ec6d1a0d`                                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                       |
+| Installed extension package metadata     | `1.26.0`                                                                                       |
+| Live-validated extension package SHA-256 | `503c4e8fc073c8b1d17b32e25f238b3fb982cb63925a751de63a0ae52366b006`                             |
+| Live-validated extension package size    | `256301 bytes`                                                                                 |
+| Loader-reported version                  | `1.26.0`                                                                                       |
+| Bridge contract                          | `1.0.0`                                                                                        |
+| Dispatcher                               | `baked`                                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                              |
 
 The installed extension package and loader both reported version `1.26.0` during this validation.
 

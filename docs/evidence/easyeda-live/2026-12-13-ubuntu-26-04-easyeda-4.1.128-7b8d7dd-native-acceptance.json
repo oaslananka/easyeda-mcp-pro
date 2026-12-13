@@ -23,9 +23,9 @@
     "version": "4.1.128.eafc08c8",
     "versionProvenance": "Official application CLI doctor and live bridge report 4.1.128.",
     "electronVersion": "not independently recorded",
-    "electronVersionProvenance": "Not measured during this run.",
+    "electronVersionProvenance": "Runtime version was not independently measured during this run.",
     "chromiumVersion": "not independently recorded",
-    "chromiumVersionProvenance": "Not measured during this run."
+    "chromiumVersionProvenance": "Runtime version was not independently measured during this run."
   },
   "extension": {
     "installedPackageVersion": "1.26.0",
