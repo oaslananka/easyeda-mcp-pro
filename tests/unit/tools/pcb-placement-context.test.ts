@@ -392,6 +392,15 @@ describe('easyeda_pcb_placement_context', () => {
     expect(result.ratlines).toEqual({ status: 'unavailable' });
   });
 
+  it('stops immediately when ratline pagination repeats a cursor', async () => {
+    overrides.set('PCB_Document.getRatlines', {
+      result: { items: [], hasMore: true, nextCursor: 'again' },
+    });
+    const result = await run();
+    expect(result.ratlines).toEqual({ status: 'unavailable' });
+    expect(paths().filter((path) => path === 'PCB_Document.getRatlines')).toHaveLength(2);
+  });
+
   it('discards the context when the component count changed during the read', async () => {
     overrides.set('pcb.listComponents', (call: Call, seen: number) => ({
       total: seen === 0 ? 2 : 3,

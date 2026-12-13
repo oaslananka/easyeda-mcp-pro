@@ -306,25 +306,26 @@ async function readRatlines(
   input: ContextInput,
   components: ContextComponent[],
 ): Promise<ContextRatlines> {
-  try {
-    const items: unknown[] = [];
-    let cursor: string | undefined;
-    for (let page = 0; page < MAX_RATLINE_PAGES; page += 1) {
-      const parsed = ratlinePageSchema.safeParse(
-        await nativeRead(ctx, input, 'PCB_Document.getRatlines', [
-          cursor === undefined ? { limit: RATLINE_PAGE } : { limit: RATLINE_PAGE, cursor },
-        ]),
-      );
-      if (!parsed.success) return { status: 'unavailable' };
-      items.push(...parsed.data.items);
-      if (!parsed.data.hasMore) return contextRatlines(items, components);
-      if (!parsed.data.nextCursor) return { status: 'unavailable' };
-      cursor = parsed.data.nextCursor;
+  const items: unknown[] = [];
+  const seenCursors = new Set<string>();
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_RATLINE_PAGES; page += 1) {
+    // Older runtimes may not expose this optional getter. A rejected read is unavailable,
+    // while the final guarded target check still runs before returning the context.
+    const reply = await nativeRead(ctx, input, 'PCB_Document.getRatlines', [
+      cursor === undefined ? { limit: RATLINE_PAGE } : { limit: RATLINE_PAGE, cursor },
+    ]).catch(() => undefined);
+    const parsed = ratlinePageSchema.safeParse(reply);
+    if (!parsed.success) return { status: 'unavailable' };
+    items.push(...parsed.data.items);
+    if (!parsed.data.hasMore) return contextRatlines(items, components);
+    if (!parsed.data.nextCursor || seenCursors.has(parsed.data.nextCursor)) {
+      return { status: 'unavailable' };
     }
-    return { status: 'unavailable' };
-  } catch {
-    return { status: 'unavailable' };
+    cursor = parsed.data.nextCursor;
+    seenCursors.add(cursor);
   }
+  return { status: 'unavailable' };
 }
 
 async function readContext(ctx: ToolContext, input: ContextInput): Promise<ContextOutput> {
