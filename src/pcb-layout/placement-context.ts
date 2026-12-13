@@ -282,10 +282,28 @@ function readPath(source: readonly unknown[]): OutlinePath | undefined {
   return { shape: curved ? 'complex' : 'polygon', points };
 }
 
+/** Native full circle: ['CIRCLE', centerX, centerY, radius] in mil. */
+function readCircle(source: readonly unknown[]): OutlinePath | undefined {
+  const center = pointAt(source, 1);
+  const radius = coordinate(source[3]);
+  if (source.length !== 4 || !center || radius === undefined || radius <= 0) return undefined;
+  const [x, y] = center;
+  const points: Point[] = [
+    [x - radius, y],
+    [x + radius, y],
+    [x, y - radius],
+    [x, y + radius],
+  ];
+  if (points.some((point) => point.some((v) => coordinate(v) === undefined))) return undefined;
+  return { shape: 'complex', points };
+}
+
 /** One native polygon source, or undefined when any part of it is not understood. */
 export function readOutlinePath(source: unknown): OutlinePath | undefined {
   if (!Array.isArray(source)) return undefined;
-  return source[0] === 'R' ? readRectangle(source) : readPath(source);
+  if (source[0] === 'R') return readRectangle(source);
+  if (source[0] === 'CIRCLE') return readCircle(source);
+  return readPath(source);
 }
 
 function sameSize(bounds: Bounds, dimensions: BoardDimensions): boolean {

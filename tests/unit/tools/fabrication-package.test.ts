@@ -11,6 +11,7 @@ import {
   isFailure,
   parseCsv,
   renderJlcpcbBom,
+  readNativePcbBom,
 } from '../../../src/tools/fabrication-package.js';
 
 const TOOL = 'easyeda_export_fabrication_package';
@@ -81,6 +82,41 @@ const BOM = [
   { reference: 'C1', value: '100nF', footprint: 'C0402', lcsc: 'C1525', quantity: 1 },
 ];
 
+const PCB_BOM_HEADER =
+  'No.\tQuantity\tComment\tDesignator\tFootprint\tValue\tManufacturer Part\tManufacturer\tSupplier Part\tSupplier';
+
+function nativeBomText(rows: string[]): { base64: string } {
+  return {
+    base64: Buffer.from('\uFEFF' + [PCB_BOM_HEADER, ...rows].join('\n') + '\n', 'utf16le').toString(
+      'base64',
+    ),
+  };
+}
+function nativeBom(entries: typeof BOM): { base64: string; bomDesignators: string[] } {
+  const payload = nativeBomText(
+    entries.map((e, i) =>
+      [
+        String(i + 1),
+        String(e.quantity),
+        e.value,
+        e.reference,
+        e.footprint,
+        e.value,
+        '',
+        '',
+        e.lcsc,
+        'LCSC',
+      ]
+        .map((c) => '"' + c.replaceAll('"', '""') + '"')
+        .join('\t'),
+    ),
+  );
+  return {
+    ...payload,
+    bomDesignators: entries.flatMap((e) => e.reference.split(',').map((ref) => ref.trim())),
+  };
+}
+
 function sha256(buffer: Buffer): string {
   return createHash('sha256').update(buffer).digest('hex');
 }
@@ -108,7 +144,7 @@ describe('easyeda_export_fabrication_package', () => {
       'board.getDimensions': TARGET,
       'board.exportGerbers': { base64: GERBERS.toString('base64'), fileName: 'gerbers.zip' },
       'export.pickPlace': PLACEMENT,
-      'bom.generate': BOM,
+      'pcb.exportBom': nativeBom(BOM),
     };
     bridgeCall = vi.fn(async (method: string) => {
       const reply = replies[method];
@@ -242,7 +278,7 @@ describe('easyeda_export_fabrication_package', () => {
       'board.getDimensions',
       'board.exportGerbers',
       'export.pickPlace',
-      'bom.generate',
+      'pcb.exportBom',
       'board.getDimensions',
     ]);
   });
@@ -366,24 +402,28 @@ describe('easyeda_export_fabrication_package', () => {
   });
 
   it('names the BOM step when the bridge cannot read the BOM and writes nothing', async () => {
-    replies['bom.generate'] = new Error('CONTEXT_UNAVAILABLE: no schematic document');
+    replies['pcb.exportBom'] = new Error('CONTEXT_UNAVAILABLE: no PCB document');
     const result = await run();
 
     expect(result).toMatchObject({
       exported: false,
       status: 'export_failed',
       failed_step: 'bom',
-      error: 'CONTEXT_UNAVAILABLE: no schematic document',
+      error: 'CONTEXT_UNAVAILABLE: no PCB document',
     });
     expect(fs.readdirSync(artifactDir)).toEqual([]);
   });
 
   it.each([
-    { label: 'an empty BOM', reply: [], error: /no rows/ },
-    { label: 'rows of the wrong shape', reply: [{ value: '10k' }], error: /expected shape/ },
-    { label: 'a non-array reply', reply: { entryCount: 2 }, error: /expected shape/ },
+    { label: 'an empty BOM', reply: nativeBom([]), error: /no rows/ },
+    {
+      label: 'rows of the wrong shape',
+      reply: nativeBomText(['1\t2\t10k']),
+      error: /row does not match/,
+    },
+    { label: 'a non-file reply', reply: { entryCount: 2 }, error: /invalid PCB BOM/ },
   ])('refuses $label', async ({ reply, error }) => {
-    replies['bom.generate'] = reply;
+    replies['pcb.exportBom'] = reply;
     const result = await run();
 
     expect(result).toMatchObject({ exported: false, failed_step: 'bom' });
@@ -391,8 +431,18 @@ describe('easyeda_export_fabrication_package', () => {
     expect(fs.readdirSync(artifactDir)).toEqual([]);
   });
 
+  it('rejects a BOM file inconsistent with verified native membership', async () => {
+    replies['pcb.exportBom'] = { ...nativeBom(BOM), bomDesignators: ['R1'] };
+    expect(await run()).toMatchObject({
+      exported: false,
+      failed_step: 'bom',
+      error: expect.stringMatching(/membership/),
+    });
+    expect(fs.readdirSync(artifactDir)).toEqual([]);
+  });
+
   it('blocks a package whose placed designators are missing from the BOM', async () => {
-    replies['bom.generate'] = [BOM[0]];
+    replies['pcb.exportBom'] = nativeBom([BOM[0]]);
     const result = await run();
 
     expect(result).toMatchObject({
@@ -414,7 +464,7 @@ describe('easyeda_export_fabrication_package', () => {
   });
 
   it('writes the same mismatch in warn mode and reports it as an unresolved issue', async () => {
-    replies['bom.generate'] = [BOM[0]];
+    replies['pcb.exportBom'] = nativeBom([BOM[0]]);
     const result = await run({ consistencyMode: 'warn' });
 
     expect(result).toMatchObject({
@@ -427,7 +477,7 @@ describe('easyeda_export_fabrication_package', () => {
   });
 
   it('reports BOM rows without a part number instead of inventing one', async () => {
-    replies['bom.generate'] = [{ ...BOM[0], lcsc: '  ' }, BOM[1]];
+    replies['pcb.exportBom'] = nativeBom([{ ...BOM[0], lcsc: '  ' }, BOM[1]]);
     const result = await run();
 
     expect(result).toMatchObject({ exported: true, status: 'exported' });
@@ -452,7 +502,7 @@ describe('easyeda_export_fabrication_package', () => {
   });
 
   it('neutralizes spreadsheet formulas in BOM cells', async () => {
-    replies['bom.generate'] = [{ ...BOM[0], value: '=HYPERLINK("x")' }, BOM[1]];
+    replies['pcb.exportBom'] = nativeBom([{ ...BOM[0], value: '=HYPERLINK("x")' }, BOM[1]]);
     await run();
 
     expect(fs.readFileSync(path.join(packageDir(), 'bom.csv'), 'utf8')).toContain(
@@ -526,6 +576,11 @@ describe('fabrication package helpers', () => {
     expect(() => parseCsv('a,b\n"open,c')).toThrow(/unterminated quoted field/);
   });
 
+  it('rejects malformed quote transitions rather than silently merging cells', () => {
+    expect(() => parseCsv('a,b\n"x"extra,y')).toThrow(/Unexpected text/);
+    expect(() => parseCsv('a,b\nx"y,z')).toThrow(/Unexpected quote/);
+  });
+
   it('accepts placement headers that carry a unit suffix', () => {
     const result = inspectPlacementFile(
       placementReply('Designator,Mid X(mm),Mid Y(mm),Layer,Rotation\nU1,1,2,T,0\n'),
@@ -588,5 +643,31 @@ describe('fabrication package helpers', () => {
     if (isFailure(bom)) throw new Error(bom.error);
     expect(bom.designators).toEqual(['D3', 'R1', 'R2', 'R10']);
     expect(bom.buffer.toString('utf8')).toContain('"10k","D3,R1,R2,R10","R0603","C1"');
+  });
+});
+
+describe('native PCB BOM', () => {
+  it('reads the live 4.1.128 UTF-16LE TSV shape and never invents missing part numbers', () => {
+    const result = readNativePcbBom(nativeBomText(['1\t2\tR0603\tR1,R2\tR0603\t\t\t\t\t']));
+    expect(result).toEqual([
+      {
+        reference: 'R1,R2',
+        value: 'R0603',
+        footprint: 'R0603',
+        lcsc: '',
+        quantity: 2,
+        manufacturer: '',
+        mpn: '',
+      },
+    ]);
+  });
+  it('rejects mismatched native quantities', () => {
+    expect(readNativePcbBom(nativeBomText(['1\t3\tR0603\tR1,R2\tR0603\t\t\t\t\t']))).toMatchObject({
+      error: expect.stringMatching(/quantity/),
+    });
+  });
+  it('does not mislabel another supplier part as LCSC', () => {
+    const result = readNativePcbBom(nativeBomText(['1\t1\t10k\tR1\tR0603\t10k\t\t\tC123\tOther']));
+    expect(result).toEqual([expect.objectContaining({ lcsc: '' })]);
   });
 });

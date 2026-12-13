@@ -7,6 +7,9 @@ import {
 import type { DispatcherToolkit } from '../src/toolkit.js';
 
 function makeDispatcher(focusedUuid: string, type = 3) {
+  const getBomFile = vi.fn(async () => new Blob(['pcb bom'], { type: 'text/csv' }));
+  const getGerberFile = vi.fn(async () => new Blob(['gerber']));
+  const getPickAndPlaceFile = vi.fn(async () => new Blob(['placement']));
   const mutateTrack = vi.fn(async () => ({ getState_PrimitiveId: () => 'new-track' }));
   const deleteLine = vi.fn(async () => true);
   const autoRouting = vi.fn(async () => ({ success: true }));
@@ -30,6 +33,10 @@ function makeDispatcher(focusedUuid: string, type = 3) {
     DMT_Schematic: {
       getCurrentSchematicPageInfo: async () => ({ uuid: focusedUuid, name: 'Schematic page' }),
     },
+    PCB_ManufactureData: { getBomFile, getGerberFile, getPickAndPlaceFile },
+    PCB_PrimitiveComponent: {
+      getAll: async () => [{ getState_AddIntoBom: () => true, getState_Designator: () => 'R1' }],
+    },
     PCB_PrimitiveLine: { create: mutateTrack, delete: deleteLine },
     PCB_Document: { autoRouting },
     SCH_PrimitiveComponent: { modify: modifySchematic },
@@ -47,6 +54,9 @@ function makeDispatcher(focusedUuid: string, type = 3) {
   };
   return {
     dispatcher: createDispatcher(toolkit),
+    getBomFile,
+    getGerberFile,
+    getPickAndPlaceFile,
     mutateTrack,
     deleteLine,
     autoRouting,
@@ -299,6 +309,35 @@ describe('target document guard #946', () => {
         expectedProjectUuid: 'project-1',
       }),
     ).rejects.toMatchObject({ code: 'TARGET_DOCUMENT_MISMATCH' });
+  });
+
+  it.each([
+    ['pcb.exportBom', 'getBomFile'],
+    ['board.exportGerbers', 'getGerberFile'],
+    ['export.pickPlace', 'getPickAndPlaceFile'],
+  ] as const)('guards %s before and after native export', async (method, nativeMethod) => {
+    const runtime = makeDispatcher('board-copy');
+    const params = {
+      projectId: 'project-1',
+      expectedProjectUuid: 'project-1',
+      expectedPcbUuid: 'board-copy',
+    };
+    await expect(
+      runtime.dispatcher.dispatch(method, { ...params, expectedPcbUuid: 'other-board' }),
+    ).rejects.toMatchObject({ code: 'TARGET_DOCUMENT_MISMATCH' });
+    expect(runtime[nativeMethod]).not.toHaveBeenCalled();
+    runtime[nativeMethod].mockImplementationOnce(async () => {
+      runtime.getCurrentDocumentInfo.mockResolvedValue({
+        uuid: 'other-board',
+        documentType: 3,
+        parentProjectUuid: 'project-1',
+      });
+      return new Blob(['changed target']);
+    });
+    await expect(runtime.dispatcher.dispatch(method, params)).rejects.toMatchObject({
+      code: method === 'pcb.exportBom' ? 'CONTEXT_UNAVAILABLE' : 'TARGET_CONTEXT_CHANGED',
+    });
+    expect(runtime[nativeMethod]).toHaveBeenCalledOnce();
   });
 
   it('rejects dimension evidence when focus changes during the native read', async () => {

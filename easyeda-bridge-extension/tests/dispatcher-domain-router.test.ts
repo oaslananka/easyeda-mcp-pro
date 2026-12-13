@@ -62,6 +62,10 @@ function createDependencies() {
         method: 'gerbers',
         params,
       })),
+      exportPcbBom: vi.fn(async (params: Record<string, unknown>) => ({
+        method: 'pcb-bom',
+        params,
+      })),
       exportRouteContext: vi.fn(async (params: Record<string, unknown>) => ({
         method: 'route',
         params,
@@ -309,6 +313,7 @@ const expectedMethods = [
   'pcb.addVia',
   'pcb.addZone',
   'pcb.deleteComponent',
+  'pcb.exportBom',
   'pcb.exportRouteContext',
   'pcb.importFromSchematic',
   'pcb.listComponentPadConnections',
@@ -523,6 +528,10 @@ describe('createDispatcherDomainRouter', () => {
     await expect(router.tryDispatch('board.exportGerbers', params)).resolves.toMatchObject({
       handled: true,
       value: { method: 'gerbers', params },
+    });
+    await expect(router.tryDispatch('pcb.exportBom', params)).resolves.toMatchObject({
+      handled: true,
+      value: { method: 'pcb-bom', params },
     });
     await expect(router.tryDispatch('pcb.exportRouteContext', params)).resolves.toMatchObject({
       handled: true,

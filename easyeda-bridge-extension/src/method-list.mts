@@ -37,6 +37,7 @@ export const METHOD_LIST: readonly string[] = [
   'pcb.addVia',
   'pcb.addZone',
   'pcb.deleteComponent',
+  'pcb.exportBom',
   'pcb.exportRouteContext',
   'pcb.importFromSchematic',
   'pcb.listComponentPadConnections',

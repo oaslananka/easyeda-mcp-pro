@@ -49,6 +49,47 @@ describe('export operations', () => {
     },
   );
 
+  it('exports a native PCB BOM with explicit project and PCB expectations', async () => {
+    const { operations, callFirst, readProjectScoped, normalizeBinaryResult } = makeOperations();
+    const blob = new Blob(['native PCB BOM'], { type: 'text/csv' });
+    const components = [
+      { getState_AddIntoBom: () => true, getState_Designator: () => 'R1' },
+      { getState_AddIntoBom: () => false, getState_Designator: () => 'R2' },
+    ];
+    callFirst
+      .mockImplementationOnce(async () => components as unknown as string)
+      .mockImplementationOnce(async () => blob as unknown as string)
+      .mockImplementationOnce(async () => components as unknown as string);
+    const target = { projectId: 'p', expectedPcbUuid: 'pcb', expectedProjectUuid: 'p' };
+    await expect(operations.exportPcbBom(target)).resolves.toMatchObject({
+      bomDesignators: ['R1'],
+    });
+    expect(readProjectScoped).toHaveBeenCalledWith('p', expect.any(Function), 3);
+    expect(callFirst).toHaveBeenCalledWith(['PCB_ManufactureData.getBomFile'], 'p', 'csv');
+    expect(normalizeBinaryResult).toHaveBeenCalledWith(blob, 'pcb-bom.csv');
+  });
+
+  it('rejects a PCB BOM when membership changes during the native export', async () => {
+    const { operations, callFirst } = makeOperations();
+    const component = (ref: string, included: boolean) => ({
+      getState_AddIntoBom: () => included,
+      getState_Designator: () => ref,
+    });
+    callFirst
+      .mockImplementationOnce(async () => [component('R1', true)] as unknown as string)
+      .mockImplementationOnce(async () => new Blob(['native BOM']) as unknown as string)
+      .mockImplementationOnce(async () => [component('R1', false)] as unknown as string);
+    await expect(
+      operations.exportPcbBom({ projectId: 'p', expectedPcbUuid: 'pcb', expectedProjectUuid: 'p' }),
+    ).rejects.toThrow(/membership changed/);
+  });
+
+  it('refuses a PCB BOM request without an exact document expectation', async () => {
+    const { operations, callFirst } = makeOperations();
+    await expect(operations.exportPcbBom({ projectId: 'p' })).rejects.toThrow(/exact focused PCB/);
+    expect(callFirst).not.toHaveBeenCalled();
+  });
+
   it('exports route context with only a string file name', async () => {
     const { callFirst, operations } = makeOperations();
 

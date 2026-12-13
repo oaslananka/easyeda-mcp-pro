@@ -72,6 +72,7 @@ export const EasyedaApiMethodSchema = z.enum([
   'pcb.modifyComponent',
   'pcb.rebuildCopper',
   'pcb.zonePreflight',
+  'pcb.exportBom',
   'pcb.exportRouteContext',
   'pcb.listComponentPadConnections',
   'pcb.listComponents',
