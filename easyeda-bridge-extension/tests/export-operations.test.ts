@@ -90,6 +90,57 @@ describe('export operations', () => {
     expect(callFirst).not.toHaveBeenCalled();
   });
 
+  const bomTarget = { projectId: 'p', expectedPcbUuid: 'pcb', expectedProjectUuid: 'p' };
+
+  it.each([
+    { inventory: null, message: /membership is unavailable/ },
+    { inventory: Array.from({ length: 10001 }, () => ({})), message: /component limit/ },
+    { inventory: [null], message: /getters unavailable/ },
+    { inventory: [{ getState_AddIntoBom: () => true }], message: /getters unavailable/ },
+    {
+      inventory: [{ getState_AddIntoBom: () => undefined, getState_Designator: () => 'R1' }],
+      message: /membership is unknown/,
+    },
+    {
+      inventory: [{ getState_AddIntoBom: () => true, getState_Designator: () => '' }],
+      message: /designator unavailable/,
+    },
+    {
+      inventory: [{ getState_AddIntoBom: () => true, getState_Designator: () => 12 }],
+      message: /designator unavailable/,
+    },
+  ])('rejects invalid native PCB BOM inventory: $message', async ({ inventory, message }) => {
+    const { operations, callFirst } = makeOperations();
+    callFirst.mockImplementationOnce(async () => inventory as unknown as string);
+    await expect(operations.exportPcbBom(bomTarget)).rejects.toThrow(message);
+    expect(callFirst).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    null,
+    new Blob(['x']),
+    new Blob([new Uint8Array(1024 * 1024 + 1)]),
+    { size: NaN, arrayBuffer: async () => new ArrayBuffer(20) },
+  ])('rejects unavailable or oversized native BOM payload', async (payload) => {
+    const { operations, callFirst, normalizeBinaryResult } = makeOperations();
+    callFirst
+      .mockImplementationOnce(async () => [] as unknown as string)
+      .mockImplementationOnce(async () => payload as unknown as string);
+    await expect(operations.exportPcbBom(bomTarget)).rejects.toThrow(
+      /native PCB BOM file unavailable/i,
+    );
+    expect(normalizeBinaryResult).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { ...bomTarget, expectedPcbUuid: ' ' },
+    { ...bomTarget, expectedProjectUuid: 'other' },
+  ])('refuses invalid PCB BOM target identity: %j', async (target) => {
+    const { operations, callFirst } = makeOperations();
+    await expect(operations.exportPcbBom(target)).rejects.toThrow(/exact focused PCB/);
+    expect(callFirst).not.toHaveBeenCalled();
+  });
+
   it('exports route context with only a string file name', async () => {
     const { callFirst, operations } = makeOperations();
 
