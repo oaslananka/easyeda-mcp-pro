@@ -114,10 +114,10 @@ Tools are organized into hierarchical profiles: `core` < `pro` < `full` < `dev` 
 | Profile        | Registered tools |
 | -------------- | ---------------: |
 | `core`         |               84 |
-| `pro`          |              118 |
-| `full`         |              135 |
-| `dev`          |              140 |
-| `experimental` |              143 |
+| `pro`          |              119 |
+| `full`         |              136 |
+| `dev`          |              141 |
+| `experimental` |              144 |
 
 <!-- capability-counts:end -->
 
