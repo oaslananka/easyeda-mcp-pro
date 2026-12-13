@@ -1169,6 +1169,7 @@ describe('ToolRegistry', () => {
         'easyeda_pcb_autoroute',
         'easyeda_pcb_delete_component',
         'easyeda_pcb_floorplan',
+        'easyeda_pcb_import_dxf_outline',
         'easyeda_pcb_import_from_schematic',
         'easyeda_pcb_place_batch',
         'easyeda_pcb_place_component',
