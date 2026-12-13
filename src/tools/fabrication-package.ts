@@ -82,38 +82,59 @@ export function inspectGerberArchive(reply: unknown): GerberArchive | Failure {
   };
 }
 
-/** Parse comma-separated text with quoted fields, doubled quotes and embedded newlines. */
-export function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
+/** Read a single quoted field, allowing doubled quotes and embedded newlines. */
+function readQuotedField(source: string, start: number): { field: string; next: number } {
   let field = '';
-  let quoted = false;
-  const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-  for (let i = 0; i < source.length; i += 1) {
+  for (let i = start + 1; i < source.length; i += 1) {
     const ch = source.charAt(i);
-    if (quoted) {
-      if (ch !== '"') field += ch;
-      else if (source.charAt(i + 1) === '"') {
-        field += '"';
-        i += 1;
-      } else quoted = false;
-    } else if (ch === '"') {
-      quoted = true;
-    } else if (ch === ',') {
-      row.push(field);
-      field = '';
-    } else if (ch === '\r' || ch === '\n') {
-      rows.push([...row, field]);
-      row = [];
-      field = '';
-      if (ch === '\r' && source[i + 1] === '\n') i += 1;
-    } else {
+    if (ch !== '"') {
       field += ch;
+    } else if (source.charAt(i + 1) === '"') {
+      field += '"';
+      i += 1;
+    } else {
+      return { field, next: i + 1 };
     }
   }
-  if (quoted) throw new Error('Placement file contains an unterminated quoted field.');
-  if (field || row.length) rows.push([...row, field]);
-  return rows.filter((cells) => cells.some((cell) => cell.trim() !== ''));
+  throw new Error('Table contains an unterminated quoted field.');
+}
+
+function readTableField(source: string, start: number, separator: string) {
+  if (source.charAt(start) === '"') {
+    const result = readQuotedField(source, start);
+    const end = source.charAt(result.next);
+    if (end && end !== separator && end !== '\r' && end !== '\n') {
+      throw new Error('Unexpected text after a quoted table field.');
+    }
+    return result;
+  }
+  let next = start;
+  while (next < source.length && ![separator, '\r', '\n'].includes(source.charAt(next))) {
+    if (source.charAt(next) === '"') throw new Error('Unexpected quote in a table field.');
+    next += 1;
+  }
+  return { field: source.slice(start, next), next };
+}
+
+/** Parse comma- or tab-separated text with quoted fields and embedded newlines. */
+export function parseCsv(text: string, separator: ',' | '\t' = ','): string[][] {
+  const source = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let start = 0;
+  while (start <= source.length) {
+    const { field, next } = readTableField(source, start, separator);
+    row.push(field);
+    const end = source.charAt(next);
+    if (end === separator) {
+      start = next + 1;
+      continue;
+    }
+    if (row.some((cell) => cell.trim() !== '')) rows.push(row);
+    row = [];
+    start = next + (end === '\r' && source.charAt(next + 1) === '\n' ? 2 : 1);
+  }
+  return rows;
 }
 
 function headerKey(header: string): string {
@@ -187,6 +208,81 @@ export function inspectPlacementFile(reply: unknown): PlacementFile | Failure {
     return { error: `Pick-and-place file repeats designators: ${repeated.join(', ')}.` };
   }
   return { buffer, componentCount: records.length, designators };
+}
+
+const REQUIRED_PCB_BOM_COLUMNS = [
+  'quantity',
+  'comment',
+  'designator',
+  'footprint',
+  'supplierpart',
+  'supplier',
+];
+
+function nativeBomHeaderValid(header: string[]): boolean {
+  return REQUIRED_PCB_BOM_COLUMNS.every((key) => header.filter((h) => h === key).length === 1);
+}
+
+function nativeBomRow(header: string[], row: string[]): BomExportEntry | Failure {
+  if (row.length !== header.length) return { error: 'PCB BOM row does not match its header.' };
+  const cell = (key: string) => (row[header.indexOf(key)] ?? '').trim();
+  const designators = splitDesignators(cell('designator'));
+  const quantity = Number(cell('quantity'));
+  if (
+    !/^[1-9][0-9]*$/.test(cell('quantity')) ||
+    !Number.isSafeInteger(quantity) ||
+    designators.length !== quantity
+  ) {
+    return { error: 'PCB BOM quantity does not match designators.' };
+  }
+  const part = cell('supplierpart');
+  const lcsc =
+    /^LCSC$/i.test(cell('supplier')) && /^C[0-9]+$/i.test(part) ? part.toUpperCase() : '';
+  return {
+    reference: designators.join(','),
+    value: cell('comment') || cell('value'),
+    footprint: cell('footprint'),
+    lcsc,
+    quantity,
+    manufacturer: cell('manufacturer'),
+    mpn: cell('manufacturerpart'),
+  };
+}
+
+function readNativeBomRows(rows: string[][]): BomExportEntry[] | Failure {
+  const header = rows[0]?.map(headerKey) ?? [];
+  if (!nativeBomHeaderValid(header)) {
+    return { error: 'PCB BOM lacks the expected unique native columns.' };
+  }
+  if (rows.length <= 1) return { error: 'BOM has no rows.' };
+  if (rows.length > 10001) return { error: 'PCB BOM exceeds the row limit.' };
+  const entries: BomExportEntry[] = [];
+  for (const row of rows.slice(1)) {
+    const entry = nativeBomRow(header, row);
+    if (isFailure(entry)) return entry;
+    entries.push(entry);
+  }
+  return entries;
+}
+
+/**
+ * EasyEDA PCB_ManufactureData.getBomFile(..., 'csv') returns a UTF-16LE TSV
+ * (observed in native 4.1.128). Require the known columns; do not guess
+ * supplier identity or accept inconsistent quantities.
+ */
+export function readNativePcbBom(reply: unknown): BomExportEntry[] | Failure {
+  const base64 = (reply as { base64?: unknown } | null)?.base64;
+  if (typeof base64 !== 'string' || base64.length > Math.ceil((1024 * 1024) / 3) * 4) {
+    return { error: 'Bridge returned an empty or invalid PCB BOM file.' };
+  }
+  const buffer = decodeBinaryReply(reply);
+  const text = buffer && buffer.length <= 1024 * 1024 ? decodeText(buffer) : undefined;
+  if (!text) return { error: 'Bridge returned an empty or invalid PCB BOM file.' };
+  try {
+    return readNativeBomRows(parseCsv(text, '\t'));
+  } catch {
+    return { error: 'PCB BOM contains an invalid quoted field.' };
+  }
 }
 
 export interface JlcpcbBom {

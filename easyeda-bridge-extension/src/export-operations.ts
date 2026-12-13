@@ -1,6 +1,7 @@
 import type { ApiRuntime, BridgeErrorFactory } from './api-runtime.js';
 import { isBlobLike, type BinaryResultNormalizer } from './binary-result.js';
 import type { PcbReadOperations } from './pcb-read-operations.js';
+import { isRecord } from './utils.js';
 
 export interface ExportOperationDependencies {
   callFirst: ApiRuntime['callFirst'];
@@ -11,6 +12,7 @@ export interface ExportOperationDependencies {
 
 export interface ExportOperations {
   exportGerbers(params: Record<string, unknown>): Promise<unknown>;
+  exportPcbBom(params: Record<string, unknown>): Promise<unknown>;
   exportRouteContext(params: Record<string, unknown>): Promise<unknown>;
   exportPickPlace(params: Record<string, unknown>): Promise<unknown>;
   exportPdf(params: Record<string, unknown>): Promise<unknown>;
@@ -122,6 +124,73 @@ export function createExportOperations({
       [p + 'getGerberFile'],
       'gerbers.zip',
       requireProjectId(params, 'Gerber export'),
+    );
+  }
+
+  async function readBomDesignators(): Promise<string[]> {
+    const components = await callFirst(['PCB_PrimitiveComponent.getAll']);
+    if (!Array.isArray(components) || components.length > 10000) {
+      throw new Error('PCB BOM membership is unavailable or exceeds the component limit.');
+    }
+    const designators: string[] = [];
+    for (const component of components) {
+      if (
+        typeof component?.getState_AddIntoBom !== 'function' ||
+        typeof component?.getState_Designator !== 'function'
+      ) {
+        throw new Error('Native PCB BOM membership getters unavailable.');
+      }
+      const included = await component.getState_AddIntoBom();
+      if (typeof included !== 'boolean') throw new Error('Native PCB BOM membership is unknown.');
+      if (!included) continue;
+      const ref = await component.getState_Designator();
+      if (typeof ref !== 'string' || !ref.trim())
+        throw new Error('PCB BOM component designator unavailable.');
+      designators.push(ref.trim());
+    }
+    return designators.sort();
+  }
+
+  async function exportPcbBom(params: Record<string, unknown>): Promise<unknown> {
+    const projectId = requireProjectId(params, 'PCB BOM export');
+    if (
+      typeof params.expectedPcbUuid !== 'string' ||
+      !params.expectedPcbUuid.trim() ||
+      params.expectedProjectUuid !== projectId
+    ) {
+      throw createBridgeError(
+        'INVALID_PARAMS',
+        'PCB BOM export requires the exact focused PCB and owning project.',
+        'Supply expectedPcbUuid and expectedProjectUuid.',
+      );
+    }
+    return readProjectScoped(
+      projectId,
+      async () => {
+        const before = await readBomDesignators();
+        // 4.1.128 returns an empty table for the explicit English Add into BOM filter,
+        // despite enabled components. Use native defaults, then verify membership.
+        const result = await callFirst([p + 'getBomFile'], projectId, 'csv');
+        if (
+          !isBlobLike(result) ||
+          !Number.isSafeInteger(result.size) ||
+          result.size < 3 ||
+          result.size > 1024 * 1024
+        ) {
+          throw createBridgeError(
+            'EXPORT_NOT_AVAILABLE',
+            'Native PCB BOM file unavailable.',
+            'Check PCB contents and EasyEDA version.',
+          );
+        }
+        const payload = await normalizeBinaryResult(result, 'pcb-bom.csv');
+        const after = await readBomDesignators();
+        if (!isRecord(payload) || JSON.stringify(before) !== JSON.stringify(after)) {
+          throw new Error('PCB BOM membership changed during export or payload was unavailable.');
+        }
+        return { ...payload, bomDesignators: after };
+      },
+      PCB_DOCUMENT,
     );
   }
 
@@ -373,6 +442,7 @@ export function createExportOperations({
     preview3d,
     export3d,
     exportGerbers,
+    exportPcbBom,
     exportRouteContext,
     exportPickPlace,
     exportPdf,

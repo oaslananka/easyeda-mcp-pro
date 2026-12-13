@@ -106,6 +106,7 @@ export function createDispatcherDomainRouter(
     'pcb.addVia': (params) => dependencies.pcbWriteOperations.addVia(params),
     'pcb.addZone': (params) => dependencies.pcbMutationOperations.addZone(params),
     'pcb.deleteComponent': (params) => dependencies.pcbMutationOperations.deleteComponents(params),
+    'pcb.exportBom': (params) => dependencies.exportOperations.exportPcbBom(params),
     'pcb.exportRouteContext': (params) => dependencies.exportOperations.exportRouteContext(params),
     'pcb.listComponentPadConnections': (params) =>
       dependencies.pcbReadOperations.listComponentPadConnections(

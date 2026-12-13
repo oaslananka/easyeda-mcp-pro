@@ -18,6 +18,7 @@ import {
   isFailure,
   placementPackageFile,
   renderJlcpcbBom,
+  readNativePcbBom,
   sha256,
   type Failure,
   type GerberArchive,
@@ -25,7 +26,6 @@ import {
   type PackageFile,
   type PlacementFile,
 } from './fabrication-package.js';
-import { normalizeBomExportEntries } from './L1_bom_core.js';
 import { normalizePickPlacePayload } from './L1_export.js';
 import { type ToolRegistry } from './registry.js';
 import type { ToolContext } from './types.js';
@@ -174,11 +174,21 @@ async function runStep<T>(step: Step, work: () => Promise<T | Failure>): Promise
 }
 
 function readBom(raw: unknown): JlcpcbBom | Failure {
-  try {
-    return renderJlcpcbBom(normalizeBomExportEntries(raw));
-  } catch {
-    return { error: 'Bridge returned BOM rows that do not match the expected shape.' };
+  const entries = readNativePcbBom(raw);
+  if (isFailure(entries)) return entries;
+  const bom = renderJlcpcbBom(entries);
+  if (isFailure(bom)) return bom;
+  const members = z
+    .array(z.string().trim().min(1))
+    .max(10000)
+    .safeParse((raw as { bomDesignators?: unknown } | null)?.bomDesignators);
+  if (
+    !members.success ||
+    JSON.stringify([...members.data].sort()) !== JSON.stringify([...bom.designators].sort())
+  ) {
+    return { error: 'PCB BOM rows do not match verified native BOM membership.' };
   }
+  return bom;
 }
 
 /**
@@ -209,9 +219,10 @@ async function collectExports(
   ctx: ToolContext,
   input: PackageInput,
 ): Promise<Exports | StepFailure> {
-  const { projectId } = input;
+  const { projectId, expectedPcbUuid } = input;
+  const guard = { projectId, expectedPcbUuid, expectedProjectUuid: projectId };
   const gerbers = await runStep('gerbers', async () =>
-    inspectGerberArchive(await ctx.bridge.call('board.exportGerbers', { projectId })),
+    inspectGerberArchive(await ctx.bridge.call('board.exportGerbers', guard)),
   );
   if (isStepFailure(gerbers)) return gerbers;
   const files = [gerberPackageFile(gerbers)];
@@ -220,7 +231,7 @@ async function collectExports(
   const placement = await runStep('pick_place', async () =>
     inspectPlacementFile(
       normalizePickPlacePayload(
-        await ctx.bridge.call('export.pickPlace', { projectId, format: 'csv' }),
+        await ctx.bridge.call('export.pickPlace', { ...guard, format: 'csv' }),
         'csv',
         PLACEMENT_FILE,
       ),
@@ -228,7 +239,7 @@ async function collectExports(
   );
   if (isStepFailure(placement)) return placement;
   const bom = await runStep('bom', async () =>
-    readBom(await ctx.bridge.call('bom.generate', { projectId, format: 'json' })),
+    readBom(await ctx.bridge.call('pcb.exportBom', guard)),
   );
   if (isStepFailure(bom)) return bom;
   return {

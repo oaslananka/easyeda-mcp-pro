@@ -86,7 +86,8 @@ function assertTargetSupportsMethod(
   const accepted =
     method === 'api.call' ||
     method.startsWith(`${expected.documentType}.`) ||
-    (method === 'board.getDimensions' && expected.documentType === 'pcb');
+    (['board.getDimensions', 'board.exportGerbers', 'export.pickPlace'].includes(method) &&
+      expected.documentType === 'pcb');
   if (!accepted) {
     throw createBridgeError(
       'INVALID_PARAMS',
@@ -264,7 +265,13 @@ export function withTargetDocumentEvidence(
     : value;
 }
 
-const GUARDED_PCB_INSPECTIONS = new Set(['pcb.zonePreflight', 'board.getDimensions']);
+const GUARDED_PCB_INSPECTIONS = new Set([
+  'pcb.zonePreflight',
+  'board.getDimensions',
+  'pcb.exportBom',
+  'board.exportGerbers',
+  'export.pickPlace',
+]);
 
 function matchesTargetIdentity(identity: string, target: TargetDocumentEvidence): boolean {
   const [project, pcb] = JSON.parse(identity) as [string, string];

@@ -115,6 +115,26 @@ describe('readOutlinePath', () => {
     });
   });
 
+  it('reads the native circle emitted by DXF import and refuses invalid circles', () => {
+    expect(readOutlinePath(['CIRCLE', 20, 12, 3])).toEqual({
+      shape: 'complex',
+      points: [
+        [17, 12],
+        [23, 12],
+        [20, 9],
+        [20, 15],
+      ],
+    });
+    for (const bad of [
+      ['CIRCLE', 0, 0, 0],
+      ['CIRCLE', 0, 0, -1],
+      ['CIRCLE', 0, 0],
+      ['CIRCLE', 0, 0, Infinity],
+    ]) {
+      expect(readOutlinePath(bad)).toBeUndefined();
+    }
+  });
+
   it('marks a rounded rectangle as complex', () => {
     expect(readOutlinePath(['R', 0, 0, 100, 50, 0, 8])?.shape).toBe('complex');
   });
@@ -178,6 +198,24 @@ describe('readOutline', () => {
         [2755.906, -1574.803],
       ],
     });
+  });
+
+  it('verifies bounds for the exact native DXF rectangle and circular cutout', () => {
+    const result = readOutline(
+      [
+        polyline([0, 0, 'L', 0, 984.252, 1574.803, 984.252, 1574.803, 0, 0, 0]),
+        polyline(['CIRCLE', 787.402, 472.441, 118.11], { primitiveId: 'cutout' }),
+      ],
+      { hasOutline: true, widthMm: 40, heightMm: 25 },
+    );
+    expect(result).toMatchObject({
+      status: 'verified',
+      shape: 'complex',
+      primitive_ids: ['outline1', 'cutout'],
+      width_mm: 40,
+      height_mm: 25,
+    });
+    expect(result.vertices).toBeUndefined();
   });
 
   it('drops the repeated closing point of a polygon', () => {
