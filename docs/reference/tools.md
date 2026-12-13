@@ -72,6 +72,7 @@ These tools are profile-gated. Set the `TOOL_PROFILE` environment variable to en
 | `easyeda_pcb_place_batch`                          | `full`         | `high`   | Compact placement results for up to 64 existing PCB components. Each apply executes the existing transactional component transform and checks native read-back. Stops at the first failure; previous successful placements are NOT rolled back as a group. Use smaller batches as needed.                                     |
 | `easyeda_pcb_place_component`                      | `full`         | `high`   | Direct PCB component creation is unavailable because the verified EasyEDA runtime does not complete PCB_PrimitiveComponent.create(). This tool fails closed. Place the part in the schematic, sync to PCB, confirm the native dialog, then reposition it with easyeda_pcb_modify_component.                                   |
 | `easyeda_pcb_place_component_group`                | `full`         | `high`   | Create a high-level, constraint-checked placement plan for a group of components and optionally apply it after explicit confirmation.                                                                                                                                                                                         |
+| `easyeda_pcb_placement_context`                    | `pro`          | `low`    | Read what a component placer needs from the focused PCB in one call: components with body box and pads (position, net), nets, board outline position and optional native ratlines. Native mil, Y up, counter-clockwise rotation, as the move tools write. Read-only; requires expectedPcbUuid; no partial context.            |
 | `easyeda_pcb_pours`                                | `core`         | `low`    | Read native copper Pour boundaries and associated Poured fills: IDs, net, layer, count and bounded unique fill record IDs when available. Distinguishes missing, unsupported and mismatched beta API results from verified associations. Requires exact focused project and PCB. Read-only; no rebuild, create, or edit.      |
 | `easyeda_pcb_production_review`                    | `core`         | `medium` | Review PCB DFM/DFA/DFT findings with optional caller-declared manufacturer process limits. Missing native measurements remain UNKNOWN; no fabrication approval or ordering action.                                                                                                                                            |
 | `easyeda_pcb_rebuild_copper`                       | `full`         | `high`   | Rebuild existing copper with beta native API and Poured read-back. Requires confirmWrite; not transactional. Undefined after PCB edits? See per-pour recovery hint; save and reopen the PCB tab, verify IDs/geometry, never bypass reconciliation lock. PlaneZone unsupported.                                                |
@@ -2441,6 +2442,45 @@ Returns a JSON object matching the schema:
   summary: string;
   error: string (optional);
   targetDocument: object (optional);
+}
+```
+
+---
+
+## `easyeda_pcb_placement_context`
+
+**Profile:** `pro` | **Risk Level:** `low`
+
+> Read what a component placer needs from the focused PCB in one call: components with body box and pads (position, net), nets, board outline position and optional native ratlines. Native mil, Y up, counter-clockwise rotation, as the move tools write. Read-only; requires expectedPcbUuid; no partial context.
+
+### Input Parameters
+
+| Parameter         | Type      | Required | Description                                                                     |
+| ----------------- | --------- | -------- | ------------------------------------------------------------------------------- |
+| `projectId`       | `string`  | Yes      | EasyEDA project UUID of the focused PCB.                                        |
+| `expectedPcbUuid` | `string`  | Yes      | Focused PCB document UUID; every read is refused on any other focused document. |
+| `includeRatlines` | `boolean` | Yes      | Also read the native ratlines (unrouted connections) with their lengths.        |
+| `maxComponents`   | `number`  | Yes      | Refuse boards with more components instead of returning a partial context.      |
+
+### Output Format
+
+Returns a JSON object matching the schema:
+
+```ts
+{
+  project_id: string;
+  pcb_uuid: string;
+  success: boolean;
+  status: 'ok' | 'target_unverified' | 'too_many_components' | 'read_failed' | 'changed_during_read';
+  failed_step: 'target' | 'components' | 'bounds' | 'pads' | 'outline' (optional);
+  error: string (optional);
+  unit: 'mil' (optional);
+  axes: object (optional);
+  outline: object (optional);
+  components: object[] (optional);
+  nets: object[] (optional);
+  ratlines: object (optional);
+  summary: object (optional);
 }
 ```
 
