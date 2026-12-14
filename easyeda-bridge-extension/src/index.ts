@@ -996,10 +996,21 @@ function showRemoteRelayStatusInternal(): void {
         : 'Cloud';
   const customAddress =
     status.mode === 'self_hosted' && status.relayUrl ? ' | WSS: ' + status.relayUrl : '';
+  // Match the portal's display-only reference; never use it as routing identity.
+  const reference =
+    status.mode === 'hosted' && status.state === 'paired' && status.sessionId
+      ? /^sess_([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}([0-9a-f]{8})$/i.exec(
+          status.sessionId,
+        )
+      : null;
+  const connectionReference = reference
+    ? ' | Connection ref ' + (reference[1] + '-' + reference[2]).toUpperCase()
+    : '';
   showToast(
     connectionName +
       ': ' +
       status.state +
+      connectionReference +
       ' | project: ' +
       project +
       customAddress +

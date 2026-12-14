@@ -83,6 +83,15 @@ question and the Copy action share the same text. Changing the focused
 document invalidates the old selection and disables Copy until the new
 selection and MCP client Read access have been verified.
 
+When the portal and installed extension both support connection references,
+each linked connection card shows a short **Connection ref**. If two windows
+have the same project name, compare that reference with **Cloud Connection
+Status...** in the intended EasyEDA window before selecting or removing
+access. It identifies the current connection, not a permanent device name:
+after reconnecting, verify the new reference and explicitly select the
+intended document again. The reference is for display only, not a pairing
+code, credential, or authorization input. Older extensions may not show it.
+
 ### Cloud BOM export delivery
 
 In Hosted Remote mode, call `easyeda_bom_export` with `format: "csv"` or
