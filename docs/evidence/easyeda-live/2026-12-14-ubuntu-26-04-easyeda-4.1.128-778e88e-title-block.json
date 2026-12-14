@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "kind": "exact-1.26.2-local-native-candidate",
+  "recordedAtUtc": "2026-12-14T11:12:41.422225+00:00",
+  "sourceCommit": "778e88ef172b4603245ece1989b80a268b39299d",
+  "editor": "4.1.128.eafc08c8",
+  "packageVersion": "1.26.2",
+  "packageSha256": "900696b0441ec3bfbd3437039ff129c3b1e4160ca960ff932ff15c73f24f09a6",
+  "packageSizeBytes": 257000,
+  "writeOnlyFieldChanged": ["Reviewed"],
+  "coldReopenDifferences": ["@Create Date", "@Create Time", "@Update Date", "@Update Time"],
+  "restoreOnlyFieldChanged": ["Reviewed"],
+  "manualSaveRequired": true,
+  "markerAbsentAfterSaveClose": true,
+  "originalFixtureUnchanged": true,
+  "copyHashDifferences": ["issue-1223-autofix-disposable.eprj3", "sch/Schematic1/P1.esch2"],
+  "editorStopped": true,
+  "hostedAcceptance": false,
+  "rawReportDigests": {
+    "write-native-before.json": "9d13bb7bb3b0398cb91af7ffc0dbe7675b3e7275448711bbb04bcaea30b73642",
+    "write-native-after.json": "ba2bfedff62850697ce80d6cda2d7b64f1cd04724c35380561cfc431165e3da2",
+    "restore-native-before.json": "1831bf0ba2522fe1e10f9fb60dff3bc6cef35e8434c3a252f37e1df87f958d3a",
+    "restore-native-after.json": "44019fc44ce18b890cfb195680c1a2aa2d791f19f9b0cb3989e64c81349c9d46",
+    "v4-functions-imported.json": "7b58ad665ea744fe6a3826114b85d9c6c72698ef2060378c750ed39e24412ea6",
+    "restore-stopped-doctor.json": "a884435d3450333ac09487982a29103273e0eeed8487e8bb8f39f70079027b02",
+    "cold-native-readback.json": "eb57c8157e41d449675bc7ac092a314f51430844e5fd5fc3dbc9b5c2f37ad3cb"
+  },
+  "liveLoaderStatus": {
+    "loaderVersion": "1.26.2",
+    "bridgeVersion": "1.0.0",
+    "activeDispatcher": "baked",
+    "buildId": "d666ax3f66x836f",
+    "bakedBuildId": "d666ax3f66x836f",
+    "methodCount": 89,
+    "methodListHash": "4ae75b786795fddb",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false
+  },
+  "liveLoaderStatusSha256": "162a423065f8eeab1ad752512b3cb02fa196a9ac96d9ff440eab7b43f0382a38",
+  "loaderStatusProvenance": "Read-only system.loaderStatus through exact candidate production BridgeManager after restoring and saving the disposable project.",
+  "sourceTree": "c7d604167cd4a6cd9abf9064642efb0987352611",
+  "compatibilitySensitiveTrees": {
+    "easyeda-bridge-extension/src": "b20c1402293da17fdc2f07f0701f11a92209bccf",
+    "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+    "src/remote": "b6025cebcbe7b9be9c45c235f8c09e51d0584f6f",
+    "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+    "src/tools": "a4d3277bcc9681808e7fa8299f2b3c94e44a3ba1",
+    "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+  },
+  "environment": {
+    "operatingSystem": "Ubuntu 26.04.1 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-48-generic",
+    "nodeVersion": "24.23.0"
+  },
+  "extension": {
+    "installedPackageVersion": "1.26.2",
+    "loaderReportedVersion": "1.26.2",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d666ax3f66x836f",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "900696b0441ec3bfbd3437039ff129c3b1e4160ca960ff932ff15c73f24f09a6",
+    "packageSizeBytes": 257000
+  },
+  "fixture": {
+    "project": "Fresh owner-authorized isolated disposable five-file folder project copy",
+    "schematic": "Schematic1 / P1",
+    "disposable": true,
+    "readOnly": false
+  },
+  "knownLimitations": [
+    "Local Ubuntu x86_64 EasyEDA Pro Half Offline only; exact 1.26.2 Hosted, Windows/macOS native editor and independent second-user acceptance not performed.",
+    "Installed version confirmed by fresh GUI import and native extension inventory; live loader independently measured via read-only production BridgeManager. Electron and Chromium versions were not independently measured.",
+    "Explicit GUI Ctrl+S used for disk persistence; a successful write response alone does not establish persistence.",
+    "Native create/update date and time changed on cold reopen; rollback restores the target field, not byte-identical disposable files. Original five fixture hashes remained unchanged.",
+    "Scoped title-block write/restore and local reconnect only. The connection-reference feature was tested on the predecessor source candidate; not a claim of exact 1.26.2 Hosted acceptance or general electrical/manufacturing validation."
+  ]
+}
