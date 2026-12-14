@@ -1,6 +1,6 @@
 # Official hosted Cloud — owner-only Oracle pilot
 
-> **Current status (2026-11-17):** The owner-restricted pilot runs on
+> **Current status (2026-12-14):** The owner-restricted pilot runs on
 > **Oracle Always Free** at https://easyeda-mcp-pro.oaslananka.dev.
 > The previous VPS/Coolify application and its dedicated data/image resources
 > have been decommissioned. **Do not use the historical Coolify deployment
@@ -12,10 +12,64 @@
 > The Oracle Compose deployment definition is under
 > `deploy/oracle-free/`. The existing pilot uses
 > one healthy Cloud container, the persistent Oracle SQLite volume
-> `easyeda-cloud_cloud-data`, exact-origin TLS ingress, and a bounded
+> `easyeda-cloud_cloud-data`, outbound-only Cloudflare Tunnel ingress, and a bounded
 > `BRIDGE_MAX_PAYLOAD_SIZE=8388608` configuration. Preserve the sole
 > SQLite writer and do not create another Cloud instance or add paid services.
 > This is **not** a general-release or multi-user acceptance claim.
+
+## Current Oracle ingress and credential recovery (2026-12-14)
+
+The **owner pilot** now runs the published immutable Cloud **1.26.0** image
+through a dedicated Cloudflare Tunnel. This is a deployed operator milestone,
+not independent-user acceptance or a public launch (#850 remains open).
+
+- Cloudflare DNS: proxied Tunnel route for
+  `easyeda-mcp-pro.oaslananka.dev`, named `easyeda-cloud-oracle-850`.
+  The published application's service address is
+  `http://127.0.0.1:13000` on the existing Oracle VM.
+- Cloudflared: a dedicated outbound connector on that VM, with no newly
+  published origin port. Keep the connector's authentication token in the
+  existing secret manager; never put it in Compose, Caddy, a shell transcript,
+  issue, repository, or CI.
+- The **EasyEDA-specific direct Caddy virtual host was retired**. The shared
+  Caddy service and its unrelated hostname remain separate. Do not put the
+  old direct EasyEDA site back during a normal image rollback. The original
+  Caddy file is retained as a restricted recovery artifact only.
+- The origin application still validates its canonical Host and its own
+  OAuth, pairing, scopes and project-specific approvals. The tunnel is a
+  network path, not an authorization grant. The existing Cloudflare Access
+  settings were preserved: an anonymous public `/healthz` may redirect to
+  Access login (302), while local loopback `/healthz` returns 200. Anonymous
+  `/cloud/api/me` and `/mcp` return 401; public OAuth resource discovery
+  returns 200. Do not turn off a zone-wide Access policy to force health
+  probes to 200.
+- The owner-approved recovery retired prior OAuth sessions, client grants,
+  refresh credentials, remembered-device trust and the old signing key.
+  Existing user identities, linked provider accounts, MCP registrations and
+  historical usage were retained. **Users must sign in and consent again**.
+  The GitHub and Google OAuth clients' old provider-side secrets were removed
+  after owner callback tests with both replacement credentials succeeded.
+- The original Doppler `easyeda-mcp-pro/main` values for the three runtime
+  secrets now resolve to separately staged `*_NEXT` entries. Restarting
+  Compose alone applies the current secret values; do not reinstate
+  historical `*_PREVIOUS` values or old authorizations on rollback.
+- Two restricted host-local, authenticated-encrypted SQLite recovery points
+  (before and after the auth retirement) were restored and integrity-checked
+  during maintenance. The **post-retirement** recovery point is the preferred
+  rollback source because it does not reinstate old authority. Its encryption
+  key is stored only in the authorized Doppler config; a Docker image
+  rollback is **not** a database restore. Preserve the data volume and all
+  recovery copies, never use `docker compose down -v`.
+
+For a normal stable-image update, use the existing
+[`deploy/oracle-free/update.sh`](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/deploy/oracle-free/update.sh) with an
+immutable published GHCR digest. It locks the single writer, backs up SQLite,
+updates the same Compose service, verifies local health, and keeps an image
+pin for rollback. After updating, independently re-check Tunnel connectivity,
+Cloudflare Access behaviour, OAuth callbacks, the authorized user workspace,
+selected project, native WebSocket pairing and scoped MCP approvals. A
+healthy container or owner login does **not** establish the independent-user
+and supported-editor acceptance still required by #850.
 
 ## Optional trusted ingress (not enabled by default)
 

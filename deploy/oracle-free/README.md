@@ -6,6 +6,30 @@ access. [Hosted user acceptance #849](https://github.com/oaslananka/easyeda-mcp-
 and [Cloud rollout #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)
 remain the production gates.
 
+## Active owner pilot (2026-12-14)
+
+The current owner-operated Oracle pilot uses the published **1.26.0**
+immutable image, an **outbound-only Cloudflare Tunnel** named
+`easyeda-cloud-oracle-850`, and the existing loopback binding
+`127.0.0.1:13000`. The proxied DNS name is
+`easyeda-mcp-pro.oaslananka.dev`. The previous direct EasyEDA Caddy site
+was removed; leave unrelated Caddy hostnames alone.
+
+GitHub, Google and Hosted signing credentials were rotated in the existing
+Doppler `easyeda-mcp-pro/main` config. The owner-approved retirement of
+old sessions, refresh tokens, MCP grants and remembered-device state
+preserved user identities, linked social accounts and usage records. Old
+provider-side client secrets were removed only after real owner callbacks
+using their replacements. The current owner login works, but **#850
+independent-user and V4 native acceptance are still open**.
+
+Read the [current Hosted Cloud operator record](../../docs/HOSTED_CLOUD_DEPLOYMENT.md#current-oracle-ingress-and-credential-recovery-2026-12-14)
+before changing DNS, Caddy, ingress, credentials or rollback procedures.
+Keep the sole persistent SQLite writer. The protected post-retirement,
+authenticated-encrypted backup is preferred if a database restore is
+genuinely necessary: never roll back by resurrecting retired grants or
+signing keys. The existing `update.sh` image-update path remains valid.
+
 ## Why Compose
 
 The existing Oracle Always Free machine has Docker Compose. The owner-restricted
@@ -23,7 +47,8 @@ The owner pilot uses a bounded 8 MiB relay frame cap (binary results retain
 a 60% margin) so small native zipped Gerber exports fit; exports that exceed
 this cap must still fail closed. This does not relax OAuth, pairing or
 per-action export approval.
-Leave the existing reverse proxy and unrelated applications untouched.
+Leave the now-separated shared Caddy hostname and all unrelated applications untouched.
+Do not recreate the retired direct EasyEDA Caddy site during routine updates.
 
 ## Optional trusted ingress
 
