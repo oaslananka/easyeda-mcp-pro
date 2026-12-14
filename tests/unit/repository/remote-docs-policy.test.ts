@@ -52,14 +52,33 @@ describe('Remote Relay documentation policy', () => {
 
     expect(status).not.toContain('not-yet-released');
     const latest = status.split('## Latest recorded owner-pilot deployment')[1]?.split('\n## ')[0];
-    expect(latest).toContain('Hosted Cloud 1.26.1');
-    expect(latest).toContain('issuecomment-7692190931');
-    expect(latest).toContain('issuecomment-7692784633');
-    expect(latest).toContain('other 32 fields');
-    expect(latest).toContain('not byte-identical');
-    expect(latest).toContain('not fresh');
+    expect(latest).toContain('Hosted Cloud 1.26.2');
+    for (const evidence of [
+      'issuecomment-7699084655',
+      'issuecomment-7699570642',
+      'issuecomment-7699965549',
+      'issuecomment-7700366893',
+      'issuecomment-7701166415',
+      'issuecomment-7700767641',
+    ]) {
+      expect(latest).toContain(evidence);
+    }
+    expect(latest).toContain('not fresh write/export');
+    expect(latest).toContain('live insufficient OAuth scope');
+    expect(latest).toContain('suspension/expiry');
     expect(latest).toContain('Independent second-human acceptance');
     expect(latest).toContain('public rollout #850 remains HOLD');
+    const prior1261 = status
+      .split('## Earlier recorded owner-pilot deployment (1.26.1, 2026-12-14 UTC)')[1]
+      ?.split('\n## ')[0];
+    expect(prior1261).toContain('Hosted Cloud 1.26.1');
+    expect(prior1261).toContain('issuecomment-7692190931');
+    expect(prior1261).toContain('issuecomment-7692784633');
+    expect(prior1261).toContain('other 32 fields');
+    expect(prior1261).toContain('not byte-identical');
+    expect(prior1261).toContain('not fresh');
+    expect(prior1261).toContain('public rollout #850 remains HOLD');
+    expect(read('docs/HOSTED_CLOUD_DEPLOYMENT.md')).toContain('Cloud **1.26.2**');
     const earlier = status
       .split('## Earlier recorded owner-pilot deployment (2026-11-25 UTC)')[1]
       ?.split('\n## ')[0];
@@ -75,7 +94,8 @@ describe('Remote Relay documentation policy', () => {
     expect(status).toContain('Hosted Cloud 1.17.0');
     expect(status).toContain('issuecomment-7051285101');
     expect(status).toContain('public rollout #850 remains HOLD');
-    expect(status).toContain('remembered-device recovery remains unverified');
+    expect(status).toContain('Naturally elapsed expiry remains unverified in production');
+    expect(status).toContain('revocation preventing a');
     expect(modes).not.toContain('the GitHub\nprovider callback');
     expect(guide).not.toContain('#1057 is Draft');
     expect(guide).toContain('[Canonical Remote Relay status](../REMOTE_RELAY_STATUS.md)');

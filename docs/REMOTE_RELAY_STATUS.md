@@ -8,6 +8,59 @@
 
 ## Latest recorded owner-pilot deployment (2026-12-14 UTC)
 
+**Experimental; public rollout #850 remains HOLD.** Hosted Cloud 1.26.2
+runs in the existing owner-restricted Oracle pilot, pinned to the published
+GHCR image digest
+`sha256:21bda74a1dc05a5a8b38494d99c35e9b102388347889d721ae85fdafffebb62b`.
+Release source: `f400b4cf96dfa3058d338eb7bca6f382c41ac16d`.
+The [in-place upgrade](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7699084655)
+preserved the sole SQLite writer, existing volume, user/client records,
+loopback ingress and dedicated Tunnel. The restricted backup and live database
+passed integrity and foreign-key checks; the previous 1.26.1 image remains
+available for rollback. An existing signed-in workspace was verified, not
+fresh provider callbacks or independent-user acceptance.
+
+The exact published 1.26.2 extension passed these bounded owner-operated tests
+on official Linux EasyEDA Pro 4.1.128 and isolated disposable fixtures:
+
+- [Native and portal connection reference](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7699570642):
+  matching reference, explicit selection, 33-field read, exact device removal
+  and stale-access denial. Refreshing the portal loaded the new frontend.
+- [Two simultaneous same-name projects](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7699965549):
+  distinct references, reference-specific selection and revocation; the
+  unselected project was denied and removing one connection preserved the other.
+- [Remembered-device recovery](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7700366893):
+  explicit Remember 23h, full editor stop/reopen without a new pairing code,
+  new connection reference and mandatory project reselection. Removing the
+  exact device blocked a second cold reopen from reconnecting.
+- [Same-window project switch](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7701166415):
+  native File > Open Project changed the actual project in the same editor
+  session and connection; both old and new project reads were denied until
+  explicit reselection. The newly selected project read succeeded and the old
+  one remained denied.
+
+These 1.26.2 Hosted checks were read-boundary tests, not fresh write/export
+or approval-replay acceptance. Original and disposable files were unchanged,
+QA connections removed and the isolated editor stopped. The earlier 1.26.1
+native write/save/export/restore evidence below remains version-specific.
+The exact 1.26.2 candidate also passed a separate
+[local native title-block acceptance](https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710),
+which is not a Hosted write acceptance run.
+
+[Local OAuth integration verification](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7700767641)
+passed; a separate live insufficient-scope test did not execute. Focused local
+expiry/suspension regressions on the exact released source passed 185 tests
+(135 server and 50 extension tests). These do not establish actual production
+session/token expiry, browser/editor suspension or elapsed 23-hour expiry.
+
+Independent second-human acceptance, live insufficient OAuth scope, actual
+suspension/expiry, broader ingress and credential safety, provider acceptance,
+supported-platform coverage and unaided new-user UX remain open. The same-owner
+Linux results are not independent humans, independent physical devices or
+all-platform sign-off. Local MCP remains account-free and unaffected.
+
+## Earlier recorded owner-pilot deployment (1.26.1, 2026-12-14 UTC)
+
 **Experimental; public rollout #850 remains HOLD.** Hosted Cloud 1.26.1
 is deployed to the existing owner-restricted Oracle pilot, pinned to the
 published GHCR image digest
@@ -123,7 +176,7 @@ journey without operator intervention. Earlier provider sign-in and
 second-account read-denial observations below remain valid for their own
 recorded scope.
 
-## Released device-trust option; live recovery acceptance pending
+## Released device-trust option; bounded owner recovery verified
 
 PR [#1077](https://github.com/oaslananka/easyeda-mcp-pro/pull/1077) added the
 explicit native **Remember Cloud on this device for 23 hours** option, which
@@ -133,9 +186,10 @@ Profile-stored rotating credentials are not a hardware-backed keychain.
 Remembered-device credentials can reconnect only the device, never restore
 OAuth grants, selected projects or write/export approvals.
 
-Session-only re-pairing and explicit reselection were observed in the V4
-owner pilot above; automatic remembered-device recovery remains unverified
-in that live flow, including credential rotation, expiry and revocation.
+Session-only re-pairing and explicit reselection were observed in the earlier
+V4 owner pilot. The latest 1.26.2 owner run verified automatic remembered-device
+recovery on cold reopen, fresh project selection and revocation preventing a
+second cold reconnect. Naturally elapsed expiry remains unverified in production.
 If a device is offline, reconnect it and deliberately select the intended
 document. If trust has expired or been revoked, generate a fresh one-time
 code. Do not retry a potentially applied write until its native result has

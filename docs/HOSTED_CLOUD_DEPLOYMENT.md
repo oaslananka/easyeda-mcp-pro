@@ -19,10 +19,10 @@
 
 ## Current Oracle ingress and credential recovery (2026-12-14)
 
-The **owner pilot** now runs the published Cloud **1.26.1** image pinned by
+The **owner pilot** now runs the published Cloud **1.26.2** image pinned by
 immutable GHCR digest through a dedicated Cloudflare Tunnel. See the
-[deployment verification](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692190931)
-and [scoped native owner acceptance](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692784633).
+[deployment verification](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7699084655)
+and [scoped native owner acceptance](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7699570642).
 Public rollout #850 remains HOLD; the [canonical Remote Relay status](./REMOTE_RELAY_STATUS.md)
 distinguishes observed results from remaining acceptance.
 
@@ -86,6 +86,18 @@ and the Linux EasyEDA Pro 4.1.128 / extension 1.26.1 native read, approved
 write, export, cold restart, reselection and device-removal flow were verified
 on a disposable project. Fresh OAuth callbacks were not repeated during this
 upgrade, and the independent-user acceptance gate remains open.
+
+The subsequent 1.26.2 in-place upgrade preserved the same persistent volume,
+one SQLite writer and Compose configuration. A fresh restricted backup and live
+database passed integrity and foreign-key checks, with matching table counts.
+The previous 1.26.1 image remains available for rollback. Local health and
+anonymous-access boundaries passed; the authenticated workspace remained
+available. The exact 1.26.2 native/portal reference, same-name project isolation,
+remembered-device recovery/revocation and same-window read-boundary evidence
+are recorded in the canonical status. Fresh provider callbacks, naturally
+elapsed expiry and independent-user acceptance were not established by this
+upgrade. Preserve existing encrypted recovery points and never restore retired
+authority as part of a normal image rollback.
 
 ## Optional trusted ingress (not enabled by default)
 
