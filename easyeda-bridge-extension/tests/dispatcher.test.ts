@@ -1222,6 +1222,65 @@ describe('createDispatcher', () => {
     expect(modifySchematicPageTitleBlock).not.toHaveBeenCalled();
   });
 
+  it('schematic.setTitleBlock refuses unknown whole-block visibility before writing', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({ titleBlockData: {} }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('schematic.setTitleBlock', { fields: {} }),
+    ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+    expect(modifySchematicPageTitleBlock).not.toHaveBeenCalled();
+  });
+
+  it('schematic.setTitleBlock accepts explicit complete fields without inferring missing state', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({ showTitleBlock: true }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    const fields = { Version: { showTitle: true, showValue: false, value: 2 } };
+    await expect(
+      dispatcher.dispatch('schematic.setTitleBlock', { fields, showTitleBlock: false }),
+    ).resolves.toEqual({ success: true });
+    expect(modifySchematicPageTitleBlock).toHaveBeenCalledWith(false, fields);
+  });
+
+  it('schematic.setTitleBlock rejects missing current values and malformed visibility', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({
+            showTitleBlock: true,
+            titleBlockData: { Reviewed: { showTitle: false, showValue: true } },
+          }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('schematic.setTitleBlock', {
+        fields: { Reviewed: { showValue: false } },
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+    await expect(
+      dispatcher.dispatch('schematic.setTitleBlock', {
+        fields: { Reviewed: { showValue: 'yes', value: 'QA' } },
+      }),
+    ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+    expect(modifySchematicPageTitleBlock).not.toHaveBeenCalled();
+  });
+
   it('schematic.setTitleBlock rejects fields outside the confirmed-safe allowlist', async () => {
     const modifySchematicPageTitleBlock = vi.fn(async () => true);
     const dispatcher = createDispatcher(
