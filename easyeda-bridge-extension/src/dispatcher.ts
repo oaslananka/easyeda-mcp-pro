@@ -102,6 +102,46 @@ function newBridgeError(code: string, message: string, suggestion: string, data?
   return error;
 }
 
+// Complete only explicitly requested title-block fields. Native V4 requires both
+// visibility flags; the full page snapshot contains unsafe read-only fields.
+function completeTitleBlockPatch(
+  fields: Record<string, Record<string, unknown>>,
+  pageInfo: unknown,
+  requestedVisibility: unknown,
+): { showTitleBlock: boolean; fields: Record<string, Record<string, unknown>> } {
+  const currentPage = isRecord(pageInfo) ? pageInfo : {};
+  const currentFields = isRecord(currentPage.titleBlockData) ? currentPage.titleBlockData : {};
+  const showTitleBlock =
+    requestedVisibility === undefined ? currentPage.showTitleBlock : requestedVisibility;
+  if (typeof showTitleBlock !== 'boolean') {
+    throw newBridgeError(
+      'INVALID_PARAMS',
+      'Current title block visibility is unavailable.',
+      'Provide showTitleBlock explicitly or reopen the schematic.',
+    );
+  }
+  const completed: Record<string, Record<string, unknown>> = {};
+  for (const [name, patch] of Object.entries(fields)) {
+    const current = isRecord(currentFields[name]) ? currentFields[name] : {};
+    const showTitle = patch.showTitle === undefined ? current.showTitle : patch.showTitle;
+    const showValue = patch.showValue === undefined ? current.showValue : patch.showValue;
+    const value = patch.value === undefined ? current.value : patch.value;
+    if (
+      typeof showTitle !== 'boolean' ||
+      typeof showValue !== 'boolean' ||
+      (typeof value !== 'string' && typeof value !== 'number')
+    ) {
+      throw newBridgeError(
+        'INVALID_PARAMS',
+        `Title block field "${name}" has incomplete native state.`,
+        'Provide the field value and both visibility flags explicitly, or reopen the schematic.',
+      );
+    }
+    completed[name] = { showTitle, showValue, value };
+  }
+  return { showTitleBlock, fields: completed };
+}
+
 async function needDevice(v: unknown): Promise<Record<string, unknown>> {
   const d = v as Record<string, unknown> | undefined;
   const u = nativeScalarString(d?.uuid).trim();
@@ -1979,8 +2019,8 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
       // corruption. Individually, that cluster is either a hard native
       // TypeError (Border: "Cannot set properties of undefined") or a
       // silent no-op (Symbol) — never a real write. CONCLUSION: never
-      // round-trip the snapshot. Only ever send the caller's explicit
-      // patch, restricted to the confirmed-safe allowlist below.
+      // round-trip the snapshot. Complete only the requested allowlisted
+      // fields from their own current scalar values; never copy other fields.
       //
       // A read immediately after writing can return a stale snapshot — the
       // change is real but eventually consistent, not synchronous.
@@ -2013,15 +2053,14 @@ async function dispatch(method: string, params: Record<string, unknown> = {}): P
           'Click into the schematic document in EasyEDA Pro, then retry.',
         );
       }
-      const showTitleBlock =
-        typeof params.showTitleBlock === 'boolean' ? params.showTitleBlock : true;
+      const completed = completeTitleBlockPatch(fields, pageInfo, params.showTitleBlock);
       const result = await callFirst(
         [
           'DMT_Schematic.modifySchematicPageTitleBlock',
           'dmt_Schematic.modifySchematicPageTitleBlock',
         ],
-        showTitleBlock,
-        fields,
+        completed.showTitleBlock,
+        completed.fields,
       );
       return { success: result === true };
     }

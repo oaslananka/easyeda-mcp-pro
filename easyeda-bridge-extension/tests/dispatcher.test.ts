@@ -1129,8 +1129,8 @@ describe('createDispatcher', () => {
   // all "@"-prefixed fields, ID) are read-only through this RPC — writing
   // them individually either no-ops silently (Symbol) or throws a native
   // TypeError (Border) — and including them in a full round-trip corrupts
-  // the record server-side. Fix: never read/merge the snapshot at all, send
-  // ONLY the caller's explicit patch, and reject any field outside a
+  // the record server-side. Fix: never round-trip the snapshot; complete
+  // ONLY requested safe fields, and reject any field outside a
   // confirmed-safe allowlist before it ever reaches the native call.
   it('schematic.setTitleBlock sends only the caller-supplied fields, never a snapshot round-trip', async () => {
     const modifySchematicPageTitleBlock = vi.fn(async () => true);
@@ -1153,9 +1153,73 @@ describe('createDispatcher', () => {
       fields: { Company: { value: 'ACME', showValue: true } },
     });
     expect(modifySchematicPageTitleBlock).toHaveBeenCalledWith(true, {
-      Company: { value: 'ACME', showValue: true },
+      Company: { value: 'ACME', showTitle: false, showValue: true },
     });
     expect(result).toEqual({ success: true });
+  });
+
+  it('schematic.setTitleBlock preserves omitted native flags and whole-block visibility', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({
+            showTitleBlock: false,
+            titleBlockData: {
+              Reviewed: { showTitle: false, showValue: true, value: '' },
+              Symbol: { showTitle: false, showValue: false, value: 'Drawing-Symbol_A4' },
+            },
+          }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    await dispatcher.dispatch('schematic.setTitleBlock', {
+      fields: { Reviewed: { value: 'QA' } },
+    });
+    expect(modifySchematicPageTitleBlock).toHaveBeenCalledWith(false, {
+      Reviewed: { value: 'QA', showTitle: false, showValue: true },
+    });
+  });
+
+  it('schematic.setTitleBlock preserves the current value for a visibility-only patch', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({
+            showTitleBlock: true,
+            titleBlockData: { Reviewed: { showTitle: false, showValue: true, value: 'Original' } },
+          }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    await dispatcher.dispatch('schematic.setTitleBlock', {
+      fields: { Reviewed: { showValue: false } },
+    });
+    expect(modifySchematicPageTitleBlock).toHaveBeenCalledWith(true, {
+      Reviewed: { value: 'Original', showTitle: false, showValue: false },
+    });
+  });
+
+  it('schematic.setTitleBlock refuses missing native field evidence before any write', async () => {
+    const modifySchematicPageTitleBlock = vi.fn(async () => true);
+    const dispatcher = createDispatcher(
+      makeToolkit({
+        DMT_Schematic: {
+          getCurrentSchematicPageInfo: async () => ({
+            showTitleBlock: true,
+            titleBlockData: { Reviewed: { showTitle: null, showValue: true, value: '' } },
+          }),
+          modifySchematicPageTitleBlock,
+        },
+      }),
+    );
+    await expect(
+      dispatcher.dispatch('schematic.setTitleBlock', { fields: { Reviewed: { value: 'QA' } } }),
+    ).rejects.toMatchObject({ code: 'INVALID_PARAMS' });
+    expect(modifySchematicPageTitleBlock).not.toHaveBeenCalled();
   });
 
   it('schematic.setTitleBlock rejects fields outside the confirmed-safe allowlist', async () => {
