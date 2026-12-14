@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.0...easyeda-mcp-pro-v1.26.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* **extension:** preserve partial title block updates ([#1255](https://github.com/oaslananka/easyeda-mcp-pro/issues/1255)) ([d10b116](https://github.com/oaslananka/easyeda-mcp-pro/commit/d10b1161fbe007f2669409d861c48172145ec984))
+
 ## [1.26.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.25.0...easyeda-mcp-pro-v1.26.0) (2026-12-14)
 
 
