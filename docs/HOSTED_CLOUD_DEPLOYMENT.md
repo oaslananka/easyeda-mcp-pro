@@ -45,6 +45,51 @@ purged, or that old credential copies are inaccessible. Treat the original
 resolved incident. Check credential-rotation disposition before issue #850
 is released; never print or paste secret values in evidence.
 
+## Credential-incident recovery acceptance
+
+The historical credential-exposure gate is not satisfied by replacing a
+configuration value or rebuilding the image. Treat provider credentials
+and the Hosted signing secret as separate recovery operations.
+
+A synthetic, in-memory Better Auth OAuth rehearsal on published 1.26.0
+demonstrates why a signing-secret-only change is insufficient: an existing
+public JWT key can still validate an earlier token. The incident-recovery
+regression test `tests/unit/cloud/hosted-credential-rotation.test.ts`
+exercises retirement of prior authentication authority, preservation of
+user identities and usage, and issuance of a new token only after fresh
+explicit consent. It uses generated secrets, synthetic identities and
+actual PKCE/consent handling; it is not a migration script or evidence of
+production provider rotation.
+
+Before an approved real incident-recovery maintenance window:
+
+- Verify provider-side revocation/replacement of affected GitHub and Google
+  credentials with evidence that contains no secret values. Inventory the
+  affected signing material and all dependent credential stores.
+- Define the exact deployed schema, single-writer outage, consistent
+  encrypted backup, access restrictions, verified restore path and
+  independently reviewed offline migration. Rehearse against a private
+  disposable copy with synthetic credentials and no external traffic.
+- Explicitly retire compromised signing keys and invalidate affected
+  sessions, refresh/access grants, outstanding authorization codes and
+  remembered-device trust. Preserve account identity, non-authentication
+  data and ownership relationships. Recheck provider token storage and
+  confidential-client credential compatibility separately; the synthetic
+  fixture does not cover these real-provider cases.
+- Verify new public key identity, actual GitHub and Google callbacks,
+  new OAuth PKCE consent, denial of old credentials (including cached
+  verifier keys and old tokens), native re-pairing/reselection, cross-user
+  isolation, and database integrity. Users affected by a compromise may
+  need to sign in and grant consent again; uninterrupted old-session
+  validity is not a safe incident recovery requirement.
+- Keep the service owner-restricted until actual origin isolation,
+  provider remediation and independent-user acceptance are evidenced.
+  Do not restore compromised authority as a rollback shortcut. No
+  unattended destructive database reset is supplied by this test.
+
+A fixture pass does not close the incident, establish actual provider-side
+revocation, authorize a production change or satisfy #850 by itself.
+
 ## Historical Coolify deployment path — retired 2026-11-16
 
 The following Coolify/Doppler instructions are retained for provenance and
