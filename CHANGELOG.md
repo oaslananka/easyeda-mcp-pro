@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.26.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.25.0...easyeda-mcp-pro-v1.26.0) (2026-12-14)
+
+
+### Features
+
+* **export:** add one-folder fabrication package for JLCPCB ([#1243](https://github.com/oaslananka/easyeda-mcp-pro/issues/1243)) ([c825285](https://github.com/oaslananka/easyeda-mcp-pro/commit/c825285466e192c0d21c5041ffc9d6036b0bfc6c))
+* **pcb:** add board outline and cutouts from a DXF file ([#1245](https://github.com/oaslananka/easyeda-mcp-pro/issues/1245)) ([219775e](https://github.com/oaslananka/easyeda-mcp-pro/commit/219775e674de130ba9d416f9ffb09ed1357b5449))
+* **pcb:** add read-only placement context for the focused PCB ([#1246](https://github.com/oaslananka/easyeda-mcp-pro/issues/1246)) ([93d980f](https://github.com/oaslananka/easyeda-mcp-pro/commit/93d980f59d445dca45ee3ac1af92e0ce40570b2a))
+
+
+### Bug Fixes
+
+* verify native PCB fabrication BOM and circular outline bounds ([#1248](https://github.com/oaslananka/easyeda-mcp-pro/issues/1248)) ([d29f16a](https://github.com/oaslananka/easyeda-mcp-pro/commit/d29f16a7a7c571c098ca033f89fe259cb765c4c9))
+
 ## [1.25.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.24.8...easyeda-mcp-pro-v1.25.0) (2026-12-06)
 
 
