@@ -4,6 +4,124 @@
   "reviewPolicyDays": 90,
   "records": [
     {
+      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-14-778e88e-title-block",
+      "status": "live-validated",
+      "validatedAt": "2026-12-14T11:12:41.422225+00:00",
+      "reviewBy": "2027-03-14",
+      "environment": {
+        "operatingSystem": "Ubuntu 26.04.1 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-48-generic",
+        "nodeVersion": "24.23.0"
+      },
+      "easyedaPro": {
+        "version": "4.1.128.eafc08c8",
+        "versionProvenance": "Official CLI doctor and live MCP bridge status.",
+        "electronVersion": "not independently recorded",
+        "electronVersionProvenance": "Runtime version was not independently measured during this run.",
+        "chromiumVersion": "not independently recorded",
+        "chromiumVersionProvenance": "Runtime version was not independently measured during this run."
+      },
+      "server": {
+        "validationPackageVersion": "1.26.2",
+        "releaseContainingFixes": "1.26.2",
+        "commit": "778e88ef172b4603245ece1989b80a268b39299d",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "b20c1402293da17fdc2f07f0701f11a92209bccf",
+            "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+            "src/remote": "b6025cebcbe7b9be9c45c235f8c09e51d0584f6f",
+            "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+            "src/tools": "a4d3277bcc9681808e7fa8299f2b3c94e44a3ba1",
+            "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.26.2",
+        "loaderReportedVersion": "1.26.2",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "4ae75b786795fddb",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d666ax3f66x836f",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "900696b0441ec3bfbd3437039ff129c3b1e4160ca960ff932ff15c73f24f09a6",
+        "packageSizeBytes": 257000
+      },
+      "fixture": {
+        "project": "Fresh owner-authorized isolated disposable five-file folder project copy",
+        "schematic": "Schematic1 / P1",
+        "disposable": true,
+        "readOnly": false
+      },
+      "capabilities": [
+        {
+          "id": "v1262-linux-identity",
+          "name": "Exact 1.26.2 candidate import and local connection",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Fresh profile imported the SHA-256 identified 257000-byte EEXT, external interactions enabled explicitly, live bridge 4.1.128 / protocol 1.0.0, dev mode false; measured loader 1.26.2, baked dispatcher d666ax3f66x836f and 89 methods.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-778e88e-title-block.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710"
+          ]
+        },
+        {
+          "id": "v1262-linux-write",
+          "name": "Value-only title block update",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Reviewed updated with only value supplied; independent native read-back confirmed other 32 fields and title-block/field visibility unchanged.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-778e88e-title-block.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710"
+          ]
+        },
+        {
+          "id": "v1262-linux-reopen",
+          "name": "Save, cold restart and reconnect",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "GUI save persisted marker on disk; full editor stop/reopen and local MCP reconnect; native read-back found marker.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-778e88e-title-block.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710"
+          ]
+        },
+        {
+          "id": "v1262-linux-restore",
+          "name": "Scoped rollback and fixture integrity",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Second value-only update restored blank Reviewed; save/close confirmed marker absent, original five hashes unchanged; disposable metadata changed.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-778e88e-title-block.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710"
+          ]
+        },
+        {
+          "id": "v1262-linux-hosted",
+          "name": "Hosted and cross-platform native acceptance",
+          "evidenceLevel": "live",
+          "status": "limited",
+          "summary": "Exact 1.26.2 local Ubuntu-only title-block acceptance; no exact 1.26.2 Hosted or independent human acceptance.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-778e88e-title-block.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "Local Ubuntu x86_64 EasyEDA Pro Half Offline only; exact 1.26.2 Hosted, Windows/macOS native editor and independent second-user acceptance not performed.",
+        "Installed version confirmed by fresh GUI import and native extension inventory; live loader independently measured via read-only production BridgeManager. Electron and Chromium versions were not independently measured.",
+        "Explicit GUI Ctrl+S used for disk persistence; a successful write response alone does not establish persistence.",
+        "Native create/update date and time changed on cold reopen; rollback restores the target field, not byte-identical disposable files. Original five fixture hashes remained unchanged.",
+        "Scoped title-block write/restore and local reconnect only. The connection-reference feature was tested on the predecessor source candidate; not a claim of exact 1.26.2 Hosted acceptance or general electrical/manufacturing validation."
+      ]
+    },
+    {
       "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-14-c57cf7e-title-block",
       "status": "live-validated",
       "validatedAt": "2026-12-14T06:55:33.654845+00:00",
@@ -1041,7 +1159,7 @@
           "name": "Exact 1.24.4 native Local installation and handshake",
           "evidenceLevel": "live",
           "status": "passed",
-          "summary": "Official Extension Manager import and cold restart; actual packaged server and extension 1.24.4, 88 methods, baked dispatcher, no registry or version mismatch. PCB 50 \u00d7 57 mm; owner/follower health and unchanged read-only inventory.",
+          "summary": "Official Extension Manager import and cold restart; actual packaged server and extension 1.24.4, 88 methods, baked dispatcher, no registry or version mismatch. PCB 50 × 57 mm; owner/follower health and unchanged read-only inventory.",
           "evidence": [
             "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-28-ubuntu-24-04-easyeda-4.1.105-v1.24.4-677814e-trusted-ingress.json",
             "https://github.com/oaslananka/easyeda-mcp-pro/pull/1198#issuecomment-7235818161"
@@ -1190,7 +1308,7 @@
           "name": "Guarded native rectangular outline creation",
           "evidenceLevel": "live",
           "status": "passed",
-          "summary": "Pro profile requires target; wrong/missing target and existing outline refused. After isolated fixture preparation, created 50 \u00d7 30 mm outline and measured it back; duplicate refused, other primitives unchanged, original and both fixture files unchanged.",
+          "summary": "Pro profile requires target; wrong/missing target and existing outline refused. After isolated fixture preparation, created 50 × 30 mm outline and measured it back; duplicate refused, other primitives unchanged, original and both fixture files unchanged.",
           "evidence": [
             "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.2-dcf6831-rpc-outline.json",
             "https://github.com/oaslananka/easyeda-mcp-pro/pull/1178"
@@ -1317,7 +1435,7 @@
           "name": "Guarded native rectangular outline creation",
           "evidenceLevel": "live",
           "status": "passed",
-          "summary": "Pro profile requires target; wrong/missing target and existing outline refused. After isolated fixture preparation, created 50 \u00d7 30 mm outline and measured it back; duplicate refused, other primitives unchanged, original and both fixture files unchanged.",
+          "summary": "Pro profile requires target; wrong/missing target and existing outline refused. After isolated fixture preparation, created 50 × 30 mm outline and measured it back; duplicate refused, other primitives unchanged, original and both fixture files unchanged.",
           "evidence": [
             "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.1-b1c846a-rpc-outline.json",
             "https://github.com/oaslananka/easyeda-mcp-pro/pull/1178"
@@ -1444,7 +1562,7 @@
           "name": "Guarded native rectangular outline creation",
           "evidenceLevel": "live",
           "status": "passed",
-          "summary": "Pro profile requires target; wrong/missing target and existing outline refused. After isolated fixture preparation, created 50 \u00d7 30 mm outline and measured it back; duplicate refused, other primitives unchanged, original and both fixture files unchanged.",
+          "summary": "Pro profile requires target; wrong/missing target and existing outline refused. After isolated fixture preparation, created 50 × 30 mm outline and measured it back; duplicate refused, other primitives unchanged, original and both fixture files unchanged.",
           "evidence": [
             "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.24.0-04b52b2-rpc-outline.json",
             "https://github.com/oaslananka/easyeda-mcp-pro/pull/1178"
@@ -1549,7 +1667,7 @@
           "name": "Rounded PCB outline and aggregate engineering review",
           "evidenceLevel": "live",
           "status": "passed",
-          "summary": "Actual F103 mixed line/arc outline measured 50 \u00d7 57 mm; false missing-outline FAIL removed, 1 PASS / 0 FAIL / 1 WARNING / 23 UNKNOWN, repeat identical. Wrong project 27 UNKNOWN, no measured inputs. Independent drill evidence preserved; focus, inventory and fixture unchanged.",
+          "summary": "Actual F103 mixed line/arc outline measured 50 × 57 mm; false missing-outline FAIL removed, 1 PASS / 0 FAIL / 1 WARNING / 23 UNKNOWN, repeat identical. Wrong project 27 UNKNOWN, no measured inputs. Independent drill evidence preserved; focus, inventory and fixture unchanged.",
           "evidence": [
             "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.1-44b1fc4-outline-usb.json",
             "https://github.com/oaslananka/easyeda-mcp-pro/pull/1174"
@@ -1560,7 +1678,7 @@
           "name": "Source-declared USB pair line geometry",
           "evidenceLevel": "live",
           "status": "passed",
-          "summary": "Actual F103 USBC D+/D\u2212 single-layer lengths 4.493502 and 4.232548 mm; observed delta 0.260955 mm, partial sampled spacing. USB D+ ambiguous; skew withheld. Missing pair WARNING; impedance and overall SI UNKNOWN. No sign-off.",
+          "summary": "Actual F103 USBC D+/D− single-layer lengths 4.493502 and 4.232548 mm; observed delta 0.260955 mm, partial sampled spacing. USB D+ ambiguous; skew withheld. Missing pair WARNING; impedance and overall SI UNKNOWN. No sign-off.",
           "evidence": [
             "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-11-27-ubuntu-24-04-easyeda-4.1.105-v1.23.1-44b1fc4-outline-usb.json",
             "https://github.com/oaslananka/easyeda-mcp-pro/issues/841#issuecomment-7218061983"
@@ -4855,7 +4973,7 @@
           "name": "Native PCB dimensions, copper layer count and DRC",
           "evidenceLevel": "live",
           "status": "passed",
-          "summary": "Focused PCB1 read returned 21.59 x 16.51 mm (356.4509 mm\u00b2), custom outline, zero mounting holes and two copper layers. Native EasyEDA DRC passed with zero errors and zero warnings. The vendor API returned copper-layer count only; physical stackup layers/material/thickness remain unavailable.",
+          "summary": "Focused PCB1 read returned 21.59 x 16.51 mm (356.4509 mm²), custom outline, zero mounting holes and two copper layers. Native EasyEDA DRC passed with zero errors and zero warnings. The vendor API returned copper-layer count only; physical stackup layers/material/thickness remain unavailable.",
           "evidence": ["https://github.com/oaslananka/easyeda-mcp-pro/pull/832"]
         },
         {
@@ -6487,7 +6605,7 @@
           "name": "v1.1.0 PCB read surface and outline regression validation",
           "evidenceLevel": "live",
           "status": "passed",
-          "summary": "With the bundled example PCB focused, the exact candidate reported an 80 mm by 60 mm custom outline with hasOutline=true and 4,800 mm\u00b2 area, plus 33 components, 98 tracks, 0 vias, 4 fills, and 0 regions. The native DRC call completed and returned the fixture non-passing result rather than a bridge false-success.",
+          "summary": "With the bundled example PCB focused, the exact candidate reported an 80 mm by 60 mm custom outline with hasOutline=true and 4,800 mm² area, plus 33 components, 98 tracks, 0 vias, 4 fills, and 0 regions. The native DRC call completed and returned the fixture non-passing result rather than a bridge false-success.",
           "evidence": [
             "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-09-15-ubuntu-24-04-easyeda-3.2.149-v1.1.0-read-scope-pcb.json",
             "https://github.com/oaslananka/easyeda-mcp-pro/issues/590",
@@ -7418,7 +7536,7 @@
           "name": "RC.2 PCB read-only smoke",
           "evidenceLevel": "live",
           "status": "passed",
-          "summary": "On the disposable Quick Start PCB, the exact candidate returned an 80 mm by 60 mm outline, 4,800 mm\u00b2 area, has_outline=true, 57 layers, 98 tracks, 1 zone, 83 pads, 33 components, and 0 vias.",
+          "summary": "On the disposable Quick Start PCB, the exact candidate returned an 80 mm by 60 mm outline, 4,800 mm² area, has_outline=true, 57 layers, 98 tracks, 1 zone, 83 pads, 33 components, and 0 vias.",
           "evidence": [
             "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-08-09-ubuntu-24-04-easyeda-3.2.149-v1.0.0-rc.2-read-only.json",
             "https://github.com/oaslananka/easyeda-mcp-pro/issues/437"
@@ -7506,7 +7624,7 @@
           "name": "Release-candidate PCB read-only smoke",
           "evidenceLevel": "live",
           "status": "passed",
-          "summary": "On the disposable Quick Start PCB, the public MCP tools returned an 80 mm by 60 mm outline, 4,800 mm\u00b2 area, has_outline=true, 57 layers, and the expected board feature inventory.",
+          "summary": "On the disposable Quick Start PCB, the public MCP tools returned an 80 mm by 60 mm outline, 4,800 mm² area, has_outline=true, 57 layers, and the expected board feature inventory.",
           "evidence": [
             "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-07-29-ubuntu-24-04-easyeda-3.2.149-v1.0.0-rc.1-read-only.json",
             "https://github.com/oaslananka/easyeda-mcp-pro/issues/389"
