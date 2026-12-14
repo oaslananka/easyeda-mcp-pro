@@ -1,0 +1,184 @@
+{
+  "schemaVersion": 1,
+  "kind": "exact-candidate-native-acceptance",
+  "recordedAtUtc": "2026-12-13T23:41:24.822Z",
+  "testedSourceCommit": "7b8d7dd3bc1346660af9d293ec3059b4ec6d1a0d",
+  "sourceTree": "e153e33246126e6b24c3535f143fa0509a6d59a6",
+  "compatibilitySensitiveTrees": {
+    "easyeda-bridge-extension/src": "d5b360f6f6ba46cb3b9ef6f212885957410c19e2",
+    "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+    "src/remote": "b6025cebcbe7b9be9c45c235f8c09e51d0584f6f",
+    "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+    "src/tools": "a4d3277bcc9681808e7fa8299f2b3c94e44a3ba1",
+    "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+  },
+  "environment": {
+    "operatingSystem": "Ubuntu 26.04.1 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-48-generic",
+    "nodeVersion": "24.23.0",
+    "pnpm": "11.29.0"
+  },
+  "editor": {
+    "version": "4.1.128.eafc08c8",
+    "versionProvenance": "Official application CLI doctor and live bridge report 4.1.128.",
+    "electronVersion": "not independently recorded",
+    "electronVersionProvenance": "Runtime version was not independently measured during this run.",
+    "chromiumVersion": "not independently recorded",
+    "chromiumVersionProvenance": "Runtime version was not independently measured during this run."
+  },
+  "extension": {
+    "installedPackageVersion": "1.26.0",
+    "loaderReportedVersion": "1.26.0",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "da500xac59xe351",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "503c4e8fc073c8b1d17b32e25f238b3fb982cb63925a751de63a0ae52366b006",
+    "packageSizeBytes": 256301
+  },
+  "fixture": {
+    "project": "Owner-authorized isolated Half Offline disposable folder project copies",
+    "schematic": "Schematic1 / P1 focused for repository smoke; populated and circular-cutout PCB copies independently identified before each call.",
+    "disposable": true,
+    "readOnly": true
+  },
+  "artifactIdentity": {
+    "installedExportMatchesSource": true
+  },
+  "localBridge": {
+    "identity": {
+      "extensionVersion": "1.26.0",
+      "registry": "4ae75b786795fddb",
+      "registryMismatch": false,
+      "extensionVersionMismatch": false,
+      "role": "owner",
+      "easyedaVersion": "4.1.128"
+    },
+    "loader": {
+      "loaderVersion": "1.26.0",
+      "bridgeVersion": "1.0.0",
+      "activeDispatcher": "baked",
+      "buildId": "da500xac59xe351",
+      "bakedBuildId": "da500xac59xe351",
+      "methodCount": 89,
+      "methodListHash": "4ae75b786795fddb",
+      "hotSwapCompiled": false,
+      "hotSwapEnabled": false
+    },
+    "fixtureConfirmedByOfficialCli": true
+  },
+  "repositorySmoke": {
+    "status": "passed",
+    "generatedAt": "2026-12-13T23:41:24.822Z",
+    "easyedaVersion": "4.1.128",
+    "bridgeVersion": "1.26.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "writeEnabled": false,
+    "checks": [
+      {
+        "id": "system_status",
+        "title": "Read EasyEDA bridge system status",
+        "kind": "system",
+        "method": "system.getStatus",
+        "status": "passed",
+        "durationMs": 7,
+        "mutates": false
+      },
+      {
+        "id": "api_inventory",
+        "title": "Read EasyEDA runtime API inventory",
+        "kind": "system",
+        "method": "system.apiInventory",
+        "status": "passed",
+        "durationMs": 6,
+        "mutates": false
+      },
+      {
+        "id": "schematic_nets",
+        "title": "List schematic nets",
+        "kind": "schematic",
+        "method": "schematic.listNets",
+        "status": "passed",
+        "durationMs": 30,
+        "mutates": false
+      },
+      {
+        "id": "schematic_components",
+        "title": "List schematic components",
+        "kind": "schematic",
+        "method": "schematic.listComponents",
+        "status": "passed",
+        "durationMs": 12,
+        "mutates": false
+      },
+      {
+        "id": "bom_generate",
+        "title": "Generate BOM snapshot",
+        "kind": "bom",
+        "method": "bom.generate",
+        "status": "passed",
+        "durationMs": 9,
+        "mutates": false
+      },
+      {
+        "id": "erc_check",
+        "title": "Run ERC check",
+        "kind": "design",
+        "method": "design.erc",
+        "status": "passed",
+        "durationMs": 816,
+        "mutates": false
+      }
+    ]
+  },
+  "assembly": {
+    "exported": true,
+    "componentCount": 2,
+    "padCount": 4,
+    "bomDesignatorCount": 2,
+    "placementCount": 2,
+    "gerberFileCount": 11,
+    "manifestValid": true,
+    "packageFileHashesVerified": 3,
+    "gerberCRC": true,
+    "manualReviewRequired": true,
+    "fabricationApproval": false,
+    "missingPartNumberCount": 2
+  },
+  "circularOutline": {
+    "status": "verified",
+    "shape": "complex",
+    "widthMm": 40,
+    "heightMm": 25,
+    "contourCount": 2
+  },
+  "cleanup": {
+    "editorStopped": true,
+    "remainingBridgeListeners": 0,
+    "designWrites": false,
+    "originalHashesUnchanged": 5,
+    "fixtureHashesUnchanged": 15
+  },
+  "rawReportDigests": {
+    "algorithm": "sha256",
+    "native-smoke.json": "6a8cdb1f5f966bd488b23d858932247bd720d85a103ddcf6f676fb064762f7cc",
+    "loader-identity.json": "53a678c90ae9cb26babf58023ebf1bb564d7da4ce6b69b670468ebf9b0ddf477",
+    "cleanup.json": "c9cd5b2b5d609b2bc58e50d4f292bedccc2dfd9964136fdf2226551f469b26ad",
+    "populated-easyeda_export_fabrication_package-4.json": "c3213e72c3e871f463eeb9a5ce0eca20c5851e9e0f86e78103048b793eb8161e",
+    "dxf-easyeda_pcb_placement_context-3.json": "b05393f43b4fd089016d05deb0277f10c9894ac42fb74d03ca0aa7f0dddffd59"
+  },
+  "publicEvidence": [
+    "https://github.com/oaslananka/easyeda-mcp-pro/pull/1244#issuecomment-7682805234",
+    "https://github.com/oaslananka/easyeda-mcp-pro/pull/1248#issuecomment-7682421473"
+  ],
+  "knownLimitations": [
+    "Exact 1.26.0 candidate validated locally on Ubuntu x86_64 / EasyEDA Pro 4.1.128 Half Offline; Windows and macOS desktop native acceptance and Hosted Cloud/provider acceptance were not performed.",
+    "The final-version run reads pre-existing disposable fixtures and exports local files. Actual DXF import, save, cold-reopen and rollback were exercised on the earlier 1.26.0 candidate, not repeated as design writes on this exact build.",
+    "Complex outline bounds are verified, not exact containment of components in cutout geometry.",
+    "Two synthetic resistors lack JLCPCB part numbers, and the fixture intentionally contains electrical/placement warnings; this is not electrical correctness, manufacturing readiness or order approval.",
+    "Electron and Chromium versions were not independently measured."
+  ]
+}
