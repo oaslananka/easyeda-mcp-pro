@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "kind": "exact-1.26.1-local-native-candidate",
+  "recordedAtUtc": "2026-12-14T06:55:33.654845+00:00",
+  "sourceCommit": "c57cf7e90927ff307f82adad5a83ae2f98d9f89c",
+  "editor": "4.1.128.eafc08c8",
+  "packageVersion": "1.26.1",
+  "packageSha256": "3f167dc17d24512bca0ec2df8d0b353474655cf414ac11f754ae4e621cd87178",
+  "packageSizeBytes": 256933,
+  "writeOnlyFieldChanged": ["Reviewed"],
+  "coldReopenDifferences": ["@Create Date", "@Create Time", "@Update Date", "@Update Time"],
+  "restoreOnlyFieldChanged": ["Reviewed"],
+  "manualSaveRequired": true,
+  "markerAbsentAfterSaveClose": true,
+  "originalFixtureUnchanged": true,
+  "copyHashDifferences": ["issue-1223-autofix-disposable.eprj3", "sch/Schematic1/P1.esch2"],
+  "editorStopped": true,
+  "hostedAcceptance": false,
+  "rawReportDigests": {
+    "write-native-before.json": "c804fd5075f2b2e85e9185bc691316191ec010b6a47706979658bd03cb5bae85",
+    "write-native-after.json": "fd9f7381fe6911d818a703898296b208a00da178dbc8b4b6c6ecf4eb6f50f5c6",
+    "restore-native-before.json": "9c03edd1ad9f67b0af91ba288dc525c0d06aff9edd0aaaec74f1dcfd27e28c59",
+    "restore-native-after.json": "7a3fe8c24e496eddd6f5a8cf9609b354c0011031b969f9ab92c98162545f19ab",
+    "v4-functions-imported.json": "c1c429b98898f58e068c33f321b1de00b12a96cb12f82dba6f82e0a82d60e787",
+    "restore-stopped-doctor.json": "287caf52b27ec984d20f501a1f8b8945dac27770b5d063680e69d416bb3ef628"
+  },
+  "sourceTree": "262cc2383d9a16ddce5858b5321df0a183d83830",
+  "compatibilitySensitiveTrees": {
+    "easyeda-bridge-extension/src": "c3a43b7f46443ed58dc9d5faad561eafa6e8ef5f",
+    "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+    "src/remote": "b6025cebcbe7b9be9c45c235f8c09e51d0584f6f",
+    "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+    "src/tools": "a4d3277bcc9681808e7fa8299f2b3c94e44a3ba1",
+    "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+  },
+  "environment": {
+    "operatingSystem": "Ubuntu 26.04.1 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-48-generic",
+    "nodeVersion": "24.23.0"
+  },
+  "extension": {
+    "installedPackageVersion": "1.26.1",
+    "loaderReportedVersion": "1.26.1",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d666ax3f66x836f",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "3f167dc17d24512bca0ec2df8d0b353474655cf414ac11f754ae4e621cd87178",
+    "packageSizeBytes": 256933
+  },
+  "fixture": {
+    "project": "Fresh owner-authorized isolated disposable five-file folder project copy",
+    "schematic": "Schematic1 / P1",
+    "disposable": true,
+    "readOnly": false
+  },
+  "knownLimitations": [
+    "Local Ubuntu x86_64 EasyEDA Pro Half Offline only; exact 1.26.1 Hosted, Windows/macOS native editor and independent second-user acceptance not performed.",
+    "Package metadata and fresh import establish installed version; a subsequent read-only loader status probe on the same isolated profile independently confirmed loader 1.26.1, baked dispatcher and 89 methods. Electron and Chromium versions were not independently measured.",
+    "Explicit GUI Ctrl+S was used for disk persistence; success of a write response alone does not prove persistence.",
+    "Native create/update date and time changed on cold reopen; rollback restores the target field, not byte-identical disposable files. Original five fixture hashes remained unchanged.",
+    "Only the scoped title-block fix and local reconnect were validated; not a general electrical, export, or manufacturing acceptance claim."
+  ],
+  "liveLoaderStatus": {
+    "loaderVersion": "1.26.1",
+    "bridgeVersion": "1.0.0",
+    "activeDispatcher": "baked",
+    "buildId": "d666ax3f66x836f",
+    "bakedBuildId": "d666ax3f66x836f",
+    "methodCount": 89,
+    "methodListHash": "4ae75b786795fddb",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false
+  },
+  "liveLoaderStatusSha256": "63083d81875f0dc2c2cbef5fb8693e591937dc925b0a5a16907df5d365ca77d6",
+  "loaderStatusProvenance": "Subsequent read-only system.loaderStatus via exact candidate production BridgeManager on same isolated test profile after cleanup; no extra design writes."
+}
