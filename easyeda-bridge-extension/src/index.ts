@@ -984,36 +984,29 @@ function showRemoteRelayStatusInternal(): void {
       ? ` | retry: ${Math.ceil(status.nextReconnectDelayMs / 1000)}s`
       : '';
   const attempts =
-    status.reconnectAttempts && status.reconnectAttempts > 0
-      ? ` | attempts: ${status.reconnectAttempts}`
-      : '';
+    (status.reconnectAttempts ?? 0) > 0 ? ` | attempts: ${status.reconnectAttempts}` : '';
   const error = status.lastError ? ` | last error: ${status.lastError}` : '';
-  const connectionName =
+  const name =
     status.mode === 'hosted'
       ? 'EasyEDA MCP Pro Cloud'
       : status.mode === 'self_hosted'
         ? 'Custom Cloud'
         : 'Cloud';
-  const customAddress =
+  const address =
     status.mode === 'self_hosted' && status.relayUrl ? ' | WSS: ' + status.relayUrl : '';
-  // Match the portal's display-only reference; never use it as routing identity.
-  const reference =
-    status.mode === 'hosted' && status.state === 'paired' && status.sessionId
-      ? /^sess_([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}([0-9a-f]{8})$/i.exec(
-          status.sessionId,
-        )
-      : null;
-  const connectionReference = reference
-    ? ' | Connection ref ' + (reference[1] + '-' + reference[2]).toUpperCase()
-    : '';
+  // Display only; match the portal without changing routing identity.
+  const ref =
+    status.mode === 'hosted' &&
+    status.state === 'paired' &&
+    /^sess_([0-9a-f]{8})(?:-[0-9a-f]{4}){4}([0-9a-f]{8})$/i.exec(status.sessionId ?? '');
   showToast(
-    connectionName +
+    name +
       ': ' +
       status.state +
-      connectionReference +
+      (ref ? ' | Connection ref ' + ref.slice(1).join('-').toUpperCase() : '') +
       ' | project: ' +
       project +
-      customAddress +
+      address +
       attempts +
       retry +
       error,

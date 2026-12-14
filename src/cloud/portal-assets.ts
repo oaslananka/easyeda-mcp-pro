@@ -732,7 +732,7 @@ export const CLOUD_JS = String.raw`
     // Never use a shortened reference for authorization, selection or revocation.
     const connectionReference = (sessionId) => {
       const match = typeof sessionId === 'string' &&
-        /^sess_([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}([0-9a-f]{8})$/i.exec(sessionId);
+        /^sess_([0-9a-f]{8})(?:-[0-9a-f]{4}){4}([0-9a-f]{8})$/i.exec(sessionId);
       return match ? (match[1] + '-' + match[2]).toUpperCase() : null;
     };
     const addSession = (s) => {
