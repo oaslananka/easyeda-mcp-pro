@@ -1,8 +1,126 @@
 {
   "schemaVersion": 1,
-  "lastReviewed": "2026-12-13",
+  "lastReviewed": "2026-12-14",
   "reviewPolicyDays": 90,
   "records": [
+    {
+      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-14-c57cf7e-title-block",
+      "status": "live-validated",
+      "validatedAt": "2026-12-14T06:55:33.654845+00:00",
+      "reviewBy": "2027-03-14",
+      "environment": {
+        "operatingSystem": "Ubuntu 26.04.1 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-48-generic",
+        "nodeVersion": "24.23.0"
+      },
+      "easyedaPro": {
+        "version": "4.1.128.eafc08c8",
+        "versionProvenance": "Official CLI doctor and live MCP bridge status.",
+        "electronVersion": "not independently recorded",
+        "electronVersionProvenance": "Runtime version was not independently measured during this run.",
+        "chromiumVersion": "not independently recorded",
+        "chromiumVersionProvenance": "Runtime version was not independently measured during this run."
+      },
+      "server": {
+        "validationPackageVersion": "1.26.1",
+        "releaseContainingFixes": "1.26.1",
+        "commit": "c57cf7e90927ff307f82adad5a83ae2f98d9f89c",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "c3a43b7f46443ed58dc9d5faad561eafa6e8ef5f",
+            "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+            "src/remote": "b6025cebcbe7b9be9c45c235f8c09e51d0584f6f",
+            "src/server/transports": "2efd2b715e2764f2c0a588fe9152331f663a81e8",
+            "src/tools": "a4d3277bcc9681808e7fa8299f2b3c94e44a3ba1",
+            "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.26.1",
+        "loaderReportedVersion": "1.26.1",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "4ae75b786795fddb",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d666ax3f66x836f",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "3f167dc17d24512bca0ec2df8d0b353474655cf414ac11f754ae4e621cd87178",
+        "packageSizeBytes": 256933
+      },
+      "fixture": {
+        "project": "Fresh owner-authorized isolated disposable five-file folder project copy",
+        "schematic": "Schematic1 / P1",
+        "disposable": true,
+        "readOnly": false
+      },
+      "capabilities": [
+        {
+          "id": "v1261-linux-identity",
+          "name": "Exact 1.26.1 candidate import and local connection",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Fresh profile imported the SHA-256 identified 256933-byte EEXT, enabled external interactions via editor UI, live bridge 4.1.128 / protocol 1.0.0, dev mode false. Subsequent read-only loader probe confirmed 1.26.1, baked dispatcher d666ax3f66x836f and 89 methods.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-c57cf7e-title-block.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1256"
+          ]
+        },
+        {
+          "id": "v1261-linux-write",
+          "name": "Value-only title block update",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Reviewed updated with only value supplied; independent native read-back confirmed all other 32 fields and whole-block/field visibility unchanged.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-c57cf7e-title-block.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1256"
+          ]
+        },
+        {
+          "id": "v1261-linux-reopen",
+          "name": "Save, cold restart and reconnect",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "GUI save persisted marker on disk; editor stopped, reopened and local MCP reconnected. Native read-back found marker.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-c57cf7e-title-block.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1256"
+          ]
+        },
+        {
+          "id": "v1261-linux-restore",
+          "name": "Scoped rollback and fixture integrity",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Second value-only update restored blank Reviewed; native read-back, save and close verified marker absent. Original five hashes unchanged; disposable metadata changed.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-c57cf7e-title-block.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1256"
+          ]
+        },
+        {
+          "id": "v1261-linux-hosted",
+          "name": "Hosted and cross-platform native acceptance",
+          "evidenceLevel": "live",
+          "status": "limited",
+          "summary": "Local Ubuntu-only title-block acceptance; no independent human or Hosted 1.26.1 validation.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-14-ubuntu-26-04-easyeda-4.1.128-c57cf7e-title-block.json",
+            "https://github.com/oaslananka/easyeda-mcp-pro/pull/1256"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "Local Ubuntu x86_64 EasyEDA Pro Half Offline only; exact 1.26.1 Hosted, Windows/macOS native editor and independent second-user acceptance not performed.",
+        "Package metadata and fresh import establish installed version; a subsequent read-only loader status probe on the same isolated profile independently confirmed loader 1.26.1, baked dispatcher and 89 methods. Electron and Chromium versions were not independently measured.",
+        "Explicit GUI Ctrl+S was used for disk persistence; success of a write response alone does not prove persistence.",
+        "Native create/update date and time changed on cold reopen; rollback restores the target field, not byte-identical disposable files. Original five fixture hashes remained unchanged.",
+        "Only the scoped title-block fix and local reconnect were validated; not a general electrical, export, or manufacturing acceptance claim."
+      ]
+    },
     {
       "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-13-7b8d7dd-native",
       "status": "live-validated",
