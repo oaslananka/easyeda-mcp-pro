@@ -1447,11 +1447,112 @@ describe('Hosted Cloud browser recovery', () => {
     // only two or more offline devices are grouped in Previous connections.
     const card = result.elements.get('extensions').children[0];
     expect(card.children[0].children[2].textContent).toBe('Session expired');
+    expect(
+      card.children[0].children.some(
+        (child: { className: string }) => child.className === 'connection-reference',
+      ),
+    ).toBe(false);
     expect(card.children[0].children[3].textContent).toContain('Select the document again');
     expect(
       card.children.some((item: { textContent: string }) => item.textContent === 'Selected PCB'),
     ).toBe(false);
     expect(card.children[1].textContent).toBe('Remove access');
+  });
+
+  it('distinguishes same-name connections using native-matching display references without changing routing', async () => {
+    const a = {
+      sessionId: 'sess_12345678-1234-4abc-8def-123490abcdef',
+      deviceId: 'device-a',
+      connected: true,
+      mode: 'hosted',
+      extensionVersion: '1.26.1',
+      activeProject: {
+        projectId: 'project-a',
+        documentId: 'shared-page',
+        projectName: 'Identical project',
+        documentType: 'schematic',
+      },
+    };
+    const b = {
+      ...a,
+      sessionId: 'sess_12345678-5678-4abc-8def-123411223344',
+      deviceId: 'device-b',
+      activeProject: { ...a.activeProject, projectId: 'project-b' },
+    };
+    let sessions = [a, b];
+    let selection: { sessionId: string; projectId: string; documentId: string } | null = null;
+    const removed: string[] = [];
+    const result = await runWorkspace(async (url, options) => {
+      if (url === '/cloud/api/me')
+        return { ok: true, status: 200, json: async () => ({ user: { name: 'Owner' } }) };
+      if (url === '/cloud/api/extensions')
+        return { ok: true, status: 200, json: async () => ({ sessions, selection }) };
+      if (url === '/cloud/api/selection' && options?.method === 'PUT') {
+        selection = JSON.parse(options.body ?? '{}');
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      }
+      if (url === '/cloud/api/clients')
+        return { ok: true, status: 200, json: async () => ({ clients: [] }) };
+      if (url === '/cloud/api/usage')
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({ total: 0, succeeded: 0, failed: 0, lastCallAt: null }),
+        };
+      if (url === '/cloud/api/devices/device-b' && options?.method === 'DELETE') {
+        removed.push(url);
+        sessions = [a];
+        return { ok: true, status: 200, json: async () => ({ ok: true }) };
+      }
+      throw new Error('Unexpected request: ' + url);
+    });
+    const list = result.elements.get('extensions');
+    const refs = () =>
+      list.children.map(
+        (card: { children: any[] }) =>
+          card.children[0].children.find(
+            (child: { className: string; textContent: string }) =>
+              child.className === 'connection-reference',
+          )?.textContent,
+      );
+    expect(refs()).toEqual([
+      expect.stringContaining('12345678-90ABCDEF'),
+      expect.stringContaining('12345678-11223344'),
+    ]);
+    expect(refs().join(' ')).not.toContain('sess_');
+    const cardB = list.children[1];
+    const choose = cardB.children.find(
+      (child: { textContent: string }) => child.textContent === 'Use this schematic',
+    );
+    expect(choose.attributes['aria-label']).toContain('12345678-11223344');
+    await choose.dispatch('click');
+    expect(selection).toEqual({
+      sessionId: b.sessionId,
+      projectId: 'project-b',
+      documentId: 'shared-page',
+    });
+    sessions = [b, a];
+    await result.tickUsage();
+    expect(refs()[0]).toContain('12345678-11223344');
+    expect(refs()[1]).toContain('12345678-90ABCDEF');
+    const remove = list.children[0].children.find(
+      (child: { textContent: string }) => child.textContent === 'Remove access',
+    );
+    expect(remove.attributes['aria-label']).toContain('12345678-11223344');
+    await remove.dispatch('click');
+    expect(remove.attributes['aria-label']).toContain('Confirm removal');
+    expect(removed).toEqual([]);
+    await remove.dispatch('click');
+    expect(removed).toEqual(['/cloud/api/devices/device-b']);
+    expect(refs()).toEqual([expect.stringContaining('12345678-90ABCDEF')]);
+    sessions = [{ ...a, sessionId: 'sess_87654321-1234-4abc-8def-123490abcdef' }];
+    await result.tickUsage();
+    expect(refs()).toEqual([expect.stringContaining('87654321-90ABCDEF')]);
+    expect(
+      list.children[0].children.some(
+        (child: { textContent: string }) => child.textContent === 'Use this schematic',
+      ),
+    ).toBe(true);
   });
 
   it('prioritizes connected devices and keeps old pairings removable without losing expansion on refresh', async () => {

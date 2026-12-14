@@ -102,6 +102,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .session{display:flex;gap:16px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;background:var(--surface-muted);border:1px solid rgb(var(--edge-rgb)/0.07);border-radius:14px;padding:16px}
 .session strong{font-size:14px;color:var(--ink);word-break:break-word}
 .session p{color:var(--muted);font-size:12px;margin:4px 0}
+.session p.connection-reference{color:var(--ink);font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .session>div{min-width:0}
 .session-revoke-confirm{flex:1 0 100%;border-top:1px solid rgb(var(--edge-rgb)/0.06);padding-top:12px;margin-top:6px}
 .session-revoke-confirm p{margin:0 0 10px;color:var(--danger);font-size:12px;line-height:1.55}
@@ -727,7 +728,16 @@ export const CLOUD_JS = String.raw`
         updateGuided();
       }
     };
+    // A display-only reference shared with the native Cloud Connection Status.
+    // Never use a shortened reference for authorization, selection or revocation.
+    const connectionReference = (sessionId) => {
+      const match = typeof sessionId === 'string' &&
+        /^sess_([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}([0-9a-f]{8})$/i.exec(sessionId);
+      return match ? (match[1] + '-' + match[2]).toUpperCase() : null;
+    };
     const addSession = (s) => {
+      const reference = s.mode === 'hosted' ? connectionReference(s.sessionId) : null;
+      const referenceLabel = reference ? ' · Connection ref ' + reference : '';
       const card = el('div','session');
       const info = el('div');
       info.appendChild(el('strong','', s.activeProject?.projectName || 'EasyEDA extension'));
@@ -739,6 +749,12 @@ export const CLOUD_JS = String.raw`
       info.appendChild(state);
       if (isExpired) info.appendChild(el('p','',
         'Open EasyEDA to reconnect. A remembered device can reconnect automatically while its trust remains valid. Select the document again after reconnecting; otherwise pair with a new code.'));
+      if (reference) {
+        info.appendChild(el('p','connection-reference','Connection ref ' + reference));
+        info.appendChild(el('p','', s.connected
+          ? 'Match in EasyEDA → Cloud Connection Status (updated extension required).'
+          : 'Previous connection reference. Recheck after reconnecting.'));
+      }
       card.appendChild(info);
       if (s.connected && s.activeProject?.projectId && s.activeProject?.documentId) {
         const isSelected = selected?.sessionId === s.sessionId &&
@@ -748,6 +764,7 @@ export const CLOUD_JS = String.raw`
           s.activeProject.documentType === 'schematic' ? 'schematic' : 'document';
         const choose = el('button','btn secondary', isSelected ? 'Selected ' + focus : 'Use this ' + focus);
         choose.type = 'button';
+        choose.setAttribute('aria-label', choose.textContent + referenceLabel);
         choose.disabled = isSelected;
         choose.addEventListener('click', async () => {
           if (choose.disabled || selectionPending) return;
@@ -759,17 +776,20 @@ export const CLOUD_JS = String.raw`
       }
       const revoke = el('button','btn danger', 'Remove access');
       revoke.type = 'button';
+      revoke.setAttribute('aria-label', 'Remove access' + referenceLabel);
       const confirmation = el('div','session-revoke-confirm');
       confirmation.hidden = true;
       confirmation.appendChild(el('p','',
         s.connected
-          ? 'This disconnects the device from Cloud. Pair it again to reconnect. Your EasyEDA designs are not deleted.'
-          : 'This removes the saved Cloud pairing. Your EasyEDA designs are not deleted.'));
+          ? 'This disconnects the device from Cloud. Pair it again to reconnect. Your EasyEDA designs are not deleted.' + referenceLabel
+          : 'This removes the saved Cloud pairing. Your EasyEDA designs are not deleted.' + referenceLabel));
       const keep = el('button','btn secondary small','Keep access');
       keep.type = 'button';
+      keep.setAttribute('aria-label', 'Keep access' + referenceLabel);
       keep.addEventListener('click', () => {
         confirmingRemoval = false;
         revoke.textContent = 'Remove access';
+        revoke.setAttribute('aria-label', 'Remove access' + referenceLabel);
         confirmation.hidden = true;
       });
       confirmation.appendChild(keep);
@@ -779,6 +799,7 @@ export const CLOUD_JS = String.raw`
         if (!confirmingRemoval) {
           confirmingRemoval = true;
           revoke.textContent = 'Confirm removal';
+          revoke.setAttribute('aria-label', 'Confirm removal' + referenceLabel);
           confirmation.hidden = false;
           return;
         }

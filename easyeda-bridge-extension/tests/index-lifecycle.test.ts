@@ -893,14 +893,19 @@ describe('extension loader lifecycle source', () => {
         protocolVersion: '2026-07-remote-relay-v1',
         type: 'session_registered',
         messageId: 'ack_1',
-        sessionId: 'sess_native',
+        sessionId: 'sess_12345678-1234-4abc-8def-123490abcdef',
         timestamp: new Date().toISOString(),
         paired: true,
       }),
     });
     extension.showRemoteRelayStatus();
     expect(toasts.at(-1)).toContain('EasyEDA MCP Pro Cloud: paired');
+    expect(toasts.at(-1)).toContain('Connection ref 12345678-90ABCDEF');
+    expect(toasts.at(-1)).not.toContain('sess_12345678-1234-4abc-8def-123490abcdef');
+    expect(toasts.at(-1)).not.toContain('EDA-ABCDEF12');
     extension.disconnectRemoteRelay();
+    extension.showRemoteRelayStatus();
+    expect(toasts.at(-1)).not.toContain('Connection ref');
     expect(native.close).toHaveBeenCalledWith(socketId);
   });
 
