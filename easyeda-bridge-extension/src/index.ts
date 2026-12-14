@@ -998,7 +998,9 @@ function showRemoteRelayStatusInternal(): void {
   const ref =
     status.mode === 'hosted' &&
     status.state === 'paired' &&
-    /^sess_([0-9a-f]{8})(?:-[0-9a-f]{4}){4}([0-9a-f]{8})$/i.exec(status.sessionId ?? '');
+    /^sess_([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}([0-9a-f]{8})$/i.exec(
+      status.sessionId ?? '',
+    );
   showToast(
     name +
       ': ' +
