@@ -52,13 +52,23 @@ describe('Remote Relay documentation policy', () => {
 
     expect(status).not.toContain('not-yet-released');
     const latest = status.split('## Latest recorded owner-pilot deployment')[1]?.split('\n## ')[0];
-    expect(latest).toContain('Hosted Cloud 1.19.1');
-    expect(latest).toContain('issuecomment-7159351365');
-    expect(latest).toContain('issuecomment-7160975188');
-    expect(latest).toContain('1.24.4');
-    expect(latest).toContain('not deployed');
-    expect(latest).toContain('issuecomment-7241797843');
+    expect(latest).toContain('Hosted Cloud 1.26.1');
+    expect(latest).toContain('issuecomment-7692190931');
+    expect(latest).toContain('issuecomment-7692784633');
+    expect(latest).toContain('other 32 fields');
+    expect(latest).toContain('not byte-identical');
+    expect(latest).toContain('not fresh');
+    expect(latest).toContain('Independent second-human acceptance');
     expect(latest).toContain('public rollout #850 remains HOLD');
+    const earlier = status
+      .split('## Earlier recorded owner-pilot deployment (2026-11-25 UTC)')[1]
+      ?.split('\n## ')[0];
+    expect(earlier).toContain('Hosted Cloud 1.19.1');
+    expect(earlier).toContain('issuecomment-7159351365');
+    expect(earlier).toContain('issuecomment-7160975188');
+    expect(earlier).toContain('1.24.4');
+    expect(earlier).toContain('not deployed');
+    expect(earlier).toContain('issuecomment-7241797843');
     expect(status).toContain('Hosted Cloud 1.19.0');
     expect(status).toContain('issuecomment-7148198015');
     expect(status).toContain('Earlier owner-pilot native acceptance (2026-11-21)');
