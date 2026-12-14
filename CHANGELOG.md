@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.1...easyeda-mcp-pro-v1.26.2) (2026-12-14)
+
+
+### Bug Fixes
+
+* **cloud:** distinguish same-name editor connections ([#1259](https://github.com/oaslananka/easyeda-mcp-pro/issues/1259)) ([0eb644c](https://github.com/oaslananka/easyeda-mcp-pro/commit/0eb644c668e6cdcfdbd70119dd6d6f53ca5eda4e))
+
 ## [1.26.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.0...easyeda-mcp-pro-v1.26.1) (2026-12-14)
 
 
