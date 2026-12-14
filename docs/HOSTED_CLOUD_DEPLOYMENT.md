@@ -19,9 +19,12 @@
 
 ## Current Oracle ingress and credential recovery (2026-12-14)
 
-The **owner pilot** now runs the published immutable Cloud **1.26.0** image
-through a dedicated Cloudflare Tunnel. This is a deployed operator milestone,
-not independent-user acceptance or a public launch (#850 remains open).
+The **owner pilot** now runs the published Cloud **1.26.1** image pinned by
+immutable GHCR digest through a dedicated Cloudflare Tunnel. See the
+[deployment verification](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692190931)
+and [scoped native owner acceptance](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692784633).
+Public rollout #850 remains HOLD; the [canonical Remote Relay status](./REMOTE_RELAY_STATUS.md)
+distinguishes observed results from remaining acceptance.
 
 - Cloudflare DNS: proxied Tunnel route for
   `easyeda-mcp-pro.oaslananka.dev`, named `easyeda-cloud-oracle-850`.
@@ -70,6 +73,19 @@ Cloudflare Access behaviour, OAuth callbacks, the authorized user workspace,
 selected project, native WebSocket pairing and scoped MCP approvals. A
 healthy container or owner login does **not** establish the independent-user
 and supported-editor acceptance still required by #850.
+
+The 1.26.1 in-place upgrade created a new restricted, integrity-checked SQLite
+backup and retained the 1.26.0 image for rollback. The same persistent volume,
+single writer, loopback binding and Tunnel were preserved. Post-upgrade
+integrity and foreign-key checks passed and account, client and session counts
+matched the backup. The standard upgrade backup is access-restricted, not
+application-encrypted; retain the separate authenticated-encrypted recovery
+points. Compose warned that the existing volume was not created by Compose;
+that is not a reason to recreate or delete it. An existing signed-in workspace
+and the Linux EasyEDA Pro 4.1.128 / extension 1.26.1 native read, approved
+write, export, cold restart, reselection and device-removal flow were verified
+on a disposable project. Fresh OAuth callbacks were not repeated during this
+upgrade, and the independent-user acceptance gate remains open.
 
 ## Optional trusted ingress (not enabled by default)
 

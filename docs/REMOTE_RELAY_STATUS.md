@@ -6,7 +6,53 @@
 
 `MCP_BRIDGE_BACKEND=remote_relay` is an implemented, explicitly selected runtime path. It is not the default and is not yet advertised as Beta or production-ready. Local bridge mode remains the supported default.
 
-## Latest recorded owner-pilot deployment (2026-11-25 UTC)
+## Latest recorded owner-pilot deployment (2026-12-14 UTC)
+
+**Experimental; public rollout #850 remains HOLD.** Hosted Cloud 1.26.1
+is deployed to the existing owner-restricted Oracle pilot, pinned to the
+published GHCR image digest
+`sha256:94039b5b275be7771024f752608dd1b5ab00b6c978c3babe071f95cb986df3cf`.
+The release source is `a5a6676f0d1512baaa203affe9a03ee597abfb87`.
+The in-place upgrade preserved one SQLite writer, the persistent volume,
+existing account and client records, loopback binding and outbound-only
+Cloudflare Tunnel. A fresh restricted SQLite backup passed integrity
+checks and the prior image was retained for rollback. See the
+[deployment evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692190931).
+
+The deployed 1.26.1 and published extension 1.26.1 passed a bounded
+[owner-operated native V4 acceptance run](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692784633)
+on Linux EasyEDA Pro 4.1.128 using a separate disposable project copy:
+
+- Existing authenticated workspace, session-only pairing, explicit
+  schematic selection and remote sheet metadata read.
+- Rejected write replay denied; a fresh native approval allowed a
+  value-only Reviewed title-block edit, preserving the other 32 fields
+  and visibility. GUI save and full editor cold reopen verified persistence.
+- A separately approved inline CSV BOM was saved and parsed (R1/R2,
+  grouped quantity 2).
+- Cold restart denied stale MCP access; fresh pairing still required
+  explicit reselection. A new native approval restored the original
+  Reviewed value; other fields and visibility were preserved during that
+  write. The test marker was absent after save/close, the specific QA
+  device was revoked, stale MCP access was denied and the original five
+  fixture files were unchanged. Native date/time metadata changed on
+  reopen, so the disposable copy was not byte-identical after restore.
+
+The owner previously completed real GitHub and Google callbacks using
+replacement credentials, retired old grants and signing authority, and
+moved the pilot behind its dedicated Tunnel; see the
+[operator recovery record](./HOSTED_CLOUD_DEPLOYMENT.md#current-oracle-ingress-and-credential-recovery-2026-12-14).
+The 1.26.1 update verified the existing authenticated workspace, not fresh
+provider callbacks. Do not infer comprehensive origin isolation or
+historical-secret exposure resolution from these bounded observations.
+
+Independent second-human acceptance, separate cross-project and scope
+isolation, actual suspension/expiry, remembered-device recovery and
+broader supported-platform/new-user UX validation remain open. Local MCP
+remains account-free and unaffected. This is a dated owner-pilot result,
+not general availability or a guarantee that Hosted tracks every npm release.
+
+## Earlier recorded owner-pilot deployment (2026-11-25 UTC)
 
 **Experimental; public rollout #850 remains HOLD.** Hosted Cloud 1.19.1
 was deployed to the existing owner-restricted pilot from the immutable
@@ -30,9 +76,10 @@ and [synthetic OAuth grant continuity and revocation rehearsal](https://github.c
 passed; these are not live provider callbacks, native acceptance or production
 rollout evidence. Production origin isolation remains unaccepted
 ([ingress evidence](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7236727150)).
-Historical credential remediation, actual suspension/expiry and remembered-device
-recovery, remaining native V4 checks and the independent new-user journey
-remain open. Local MCP is unaffected.
+At that observation, historical credential remediation, actual suspension/expiry
+and remembered-device recovery, remaining native V4 checks and the independent
+new-user journey were still open. See the latest dated record above for
+subsequent evidence; Local MCP is unaffected.
 
 ## Earlier recorded owner-pilot deployment (2026-11-24 UTC)
 
@@ -138,11 +185,12 @@ two-identity portal isolation, bounded remote read denial, and revoke
 behavior; it is **not** two independent human operators or exhaustive
 cross-owner security certification.
 
-**Still not verified:** standalone Electron desktop revoke/no-retry, cold
-restart and live approval-timeout behavior; disposition and rotation of
-historically exposed OAuth credentials; and any remaining independent
-real-user acceptance. Keep remote relay maturity **Experimental** and
-public rollout #850 **HOLD** until those gates close.
+**At this earlier observation, still not verified:** standalone Electron desktop
+revoke/no-retry, cold restart and live approval-timeout behavior; disposition
+and rotation of historically exposed OAuth credentials; and independent
+real-user acceptance. Consult the latest dated record for subsequent bounded
+results. Keep remote relay maturity **Experimental** and public rollout #850
+**HOLD** until the remaining gates close.
 
 ### First-party Cloud identity foundation (owner-only live pilot, not public release)
 

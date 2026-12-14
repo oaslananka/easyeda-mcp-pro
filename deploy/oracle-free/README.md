@@ -8,8 +8,8 @@ remain the production gates.
 
 ## Active owner pilot (2026-12-14)
 
-The current owner-operated Oracle pilot uses the published **1.26.0**
-immutable image, an **outbound-only Cloudflare Tunnel** named
+The current owner-operated Oracle pilot uses the published **1.26.1**
+image pinned by immutable GHCR digest, an **outbound-only Cloudflare Tunnel** named
 `easyeda-cloud-oracle-850`, and the existing loopback binding
 `127.0.0.1:13000`. The proxied DNS name is
 `easyeda-mcp-pro.oaslananka.dev`. The previous direct EasyEDA Caddy site
@@ -20,8 +20,13 @@ Doppler `easyeda-mcp-pro/main` config. The owner-approved retirement of
 old sessions, refresh tokens, MCP grants and remembered-device state
 preserved user identities, linked social accounts and usage records. Old
 provider-side client secrets were removed only after real owner callbacks
-using their replacements. The current owner login works, but **#850
-independent-user and V4 native acceptance are still open**.
+using their replacements. The 1.26.1 in-place update preserved the database
+and existing authenticated workspace; a scoped Linux V4 owner-operated native
+read, approved write, export and session-recovery workflow passed. See the
+[deployment](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692190931)
+and [native acceptance](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692784633)
+records. **#850 remains HOLD** for independent-user and broader live acceptance;
+this is not public availability or every-platform support.
 
 Read the [current Hosted Cloud operator record](../../docs/HOSTED_CLOUD_DEPLOYMENT.md#current-oracle-ingress-and-credential-recovery-2026-12-14)
 before changing DNS, Caddy, ingress, credentials or rollback procedures.
