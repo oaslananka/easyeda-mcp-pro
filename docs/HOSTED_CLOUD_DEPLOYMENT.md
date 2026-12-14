@@ -93,10 +93,11 @@ database passed integrity and foreign-key checks, with matching table counts.
 The previous 1.26.1 image remains available for rollback. Local health and
 anonymous-access boundaries passed; the authenticated workspace remained
 available. The exact 1.26.2 native/portal reference, same-name project isolation,
-remembered-device recovery/revocation and same-window read-boundary evidence
-are recorded in the canonical status. Fresh provider callbacks, naturally
-elapsed expiry and independent-user acceptance were not established by this
-upgrade. Preserve existing encrypted recovery points and never restore retired
+remembered-device recovery/revocation, same-window read boundary, controlled
+process suspension, single TCP interruption, pending approval expiry and
+approved write/CSV/save/restore evidence are recorded in the canonical status.
+Fresh provider callbacks, longer natural grant/session/device expiry and
+independent-user acceptance remain open. Preserve existing encrypted recovery points and never restore retired
 authority as part of a normal image rollback.
 
 ## Optional trusted ingress (not enabled by default)

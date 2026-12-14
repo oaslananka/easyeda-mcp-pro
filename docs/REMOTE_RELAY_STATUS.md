@@ -39,25 +39,53 @@ on official Linux EasyEDA Pro 4.1.128 and isolated disposable fixtures:
   explicit reselection. The newly selected project read succeeded and the old
   one remained denied.
 
-These 1.26.2 Hosted checks were read-boundary tests, not fresh write/export
-or approval-replay acceptance. Original and disposable files were unchanged,
-QA connections removed and the isolated editor stopped. The earlier 1.26.1
-native write/save/export/restore evidence below remains version-specific.
-The exact 1.26.2 candidate also passed a separate
-[local native title-block acceptance](https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710),
-which is not a Hosted write acceptance run.
+The preceding read-boundary runs left original and disposable files unchanged.
+Additional exact-version owner-operated native checks passed:
+
+- [Controlled process suspension](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7702365351):
+  all seven isolated Linux editor processes stopped for 60 seconds and resumed;
+  the same native session, connection reference and selection remained valid.
+  A new read returned all 33 fields. No read was attempted during suspension.
+- [Naturally elapsed pending approval](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7702792612):
+  an unanswered 60-second write approval expired; identical retry was denied
+  without changing the target field. The native dialog remained visible after
+  expiry and was dismissed with Reject. The server denies expired approvals;
+  automatic dialog dismissal remains a UX limitation.
+- [Single TCP interruption and recovery](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7703230506):
+  only the verified isolated editor socket was interrupted. Offline MCP read
+  was denied; the same editor reconnected without a new pairing code, with a
+  new connection reference and mandatory explicit reselection before read.
+- [Approved write, inline BOM, save and restore](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7703799678):
+  a value-only Reviewed edit preserved the other 32 fields and visibility.
+  A separate native export approval returned a 97-byte CSV (R1/R2, grouped
+  quantity 2). GUI save and full cold reopen verified persistence; a fresh
+  pairing required explicit selection and a fresh native approval for restore.
+  A second cold reopen verified the original empty Reviewed value. Four
+  editor-managed date/time fields changed; the disposable copy was not
+  byte-identical after saves. All five original fixture hashes were preserved.
+
+All test connections were removed, stale access was denied and the isolated
+editor stopped. The write/export run covers one title-block value and inline
+CSV, not all write/export tools or same-window approval-replay acceptance.
+The earlier 1.26.1 evidence below remains version-specific. The separate
+[local native title-block acceptance](https://github.com/oaslananka/easyeda-mcp-pro/pull/1260#issuecomment-7696806710)
+also remains distinct from Hosted acceptance.
 
 [Local OAuth integration verification](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7700767641)
-passed; a separate live insufficient-scope test did not execute. Focused local
-expiry/suspension regressions on the exact released source passed 185 tests
-(135 server and 50 extension tests). These do not establish actual production
-session/token expiry, browser/editor suspension or elapsed 23-hour expiry.
+passed; a separate live insufficient-scope test did not execute.
+[Focused local expiry/suspension regressions](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7701799677)
+on the exact released source passed 185 tests (135 server and 50 extension).
+Those controlled tests and the bounded native observations do not establish
+sustained network loss, whole-system sleep, browser background throttling,
+or naturally elapsed 30-minute grants, two-hour relay sessions, OAuth tokens
+or 23-hour remembered-device expiry in production.
 
-Independent second-human acceptance, live insufficient OAuth scope, actual
-suspension/expiry, broader ingress and credential safety, provider acceptance,
-supported-platform coverage and unaided new-user UX remain open. The same-owner
-Linux results are not independent humans, independent physical devices or
-all-platform sign-off. Local MCP remains account-free and unaffected.
+Independent second-human acceptance, live insufficient OAuth scope, longer
+natural expiry and broader interruption scenarios, broader ingress and
+credential safety, provider acceptance, supported-platform coverage and
+unaided new-user UX remain open. The same-owner Linux results are not independent
+humans, independent physical devices or all-platform sign-off. Local MCP
+remains account-free and unaffected.
 
 ## Earlier recorded owner-pilot deployment (1.26.1, 2026-12-14 UTC)
 
@@ -189,7 +217,7 @@ OAuth grants, selected projects or write/export approvals.
 Session-only re-pairing and explicit reselection were observed in the earlier
 V4 owner pilot. The latest 1.26.2 owner run verified automatic remembered-device
 recovery on cold reopen, fresh project selection and revocation preventing a
-second cold reconnect. Naturally elapsed expiry remains unverified in production.
+second cold reconnect. Naturally elapsed remembered-device expiry remains unverified in production.
 If a device is offline, reconnect it and deliberately select the intended
 document. If trust has expired or been revoked, generate a fresh one-time
 code. Do not retry a potentially applied write until its native result has
