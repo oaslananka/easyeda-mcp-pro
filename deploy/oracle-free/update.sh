@@ -13,6 +13,12 @@ if [[ $# -ne 2 ]]; then usage >&2; exit 2; fi
 
 deploy_dir="$1"
 image="$2"
+script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+rollback_guard="$script_dir/rollback-preflight.py"
+if [[ ! -r "$rollback_guard" ]]; then
+  echo "Missing read-only Cloud rollback preflight; refusing update." >&2
+  exit 2
+fi
 if [[ ! "$image" =~ ^ghcr\.io/oaslananka/easyeda-mcp-pro@sha256:[0-9a-f]{64}$ ]]; then
   echo "Provide an immutable EasyEDA MCP Pro GHCR digest, not a moving tag." >&2
   exit 2
@@ -115,7 +121,23 @@ PY
 
 rollback() {
   trap - ERR
-  echo "Upgrade failed; restoring previous image pin and attempting service rollback." >&2
+  echo "Upgrade failed; checking persistent Cloud state before restoring an older image." >&2
+  # The existing volume must be inspected *before* replacing the image pin.
+  # New P-256 associations/selection/consent cannot be interpreted securely by
+  # 1.26.2. A failed check leaves the candidate pin untouched for an explicit,
+  # reviewed recovery; it must never silently downgrade new authorization.
+  local volume_root
+  if ! volume_root="$(sudo -n docker volume inspect easyeda-cloud_cloud-data --format '{{.Mountpoint}}')"; then
+    echo "Cannot inspect Cloud volume; automatic rollback refused." >&2
+    exit 1
+  fi
+  if ! sudo -n python3 "$rollback_guard" "$volume_root/hosted-cloud.sqlite"; then
+    echo "Automatic rollback refused; keep the service owner-restricted and " >&2
+    echo "review the persisted device, consent and pending-mutation state offline." >&2
+    echo "The candidate image pin and consistent pre-upgrade backup were preserved." >&2
+    exit 1
+  fi
+  echo "Rollback preflight passed; restoring previous immutable image pin." >&2
   sudo -n cp -p "$env_backup" .env
   if ! compose up -d --no-build --wait; then
     echo "Rollback failed; use the verified SQLite backup and previous image for recovery." >&2

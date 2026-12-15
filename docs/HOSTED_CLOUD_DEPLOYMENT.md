@@ -115,10 +115,21 @@ An image rollback to 1.26.2 cannot authenticate remembered signing-key
 devices or preserve continuous native consent. If rollback is needed after
 enrollment, retire the new key associations and their selection/consent state
 through an explicitly reviewed maintenance procedure before reverting the
-server. Do not silently downgrade the device trust, restore older grants,
-remove schema columns in place, or replay uncertain native mutations. Verify
-the current database and revocation state, then pair afresh where necessary.
-No production migration or rollback was performed for this candidate.
+server. The Oracle update helper checks the single SQLite volume **read-only
+before any automatic image rollback** and refuses the downgrade when active
+signed-device trust, candidate-only selection/consent/revision records, or
+ambiguous native mutations remain. A missing/unreadable or invalid database
+also blocks automatic rollback. In that case the candidate image pin and
+pre-upgrade backup remain in place for an authorized, operator-reviewed
+recovery; the old image is not automatically started. This conservative
+preflight also applies to future image changes until backward compatibility
+of the saved authorization state is separately verified. Do not silently
+downgrade the device trust, restore older grants, remove schema columns in
+place, or replay uncertain native mutations. Verify the current database and
+revocation state, then pair afresh where necessary. A 15 Dec 2026 isolated
+rehearsal using the tagged 1.26.2 store and candidate schema confirmed both
+the additive migration and why a bare old-image rollback is not an adequate
+authorization rollback; no production migration or rollback was performed.
 
 ## Optional trusted ingress (not enabled by default)
 
