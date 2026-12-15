@@ -90,6 +90,81 @@ describe('HostedDeviceResumeStore', () => {
     }
   });
 
+  it('keeps selection on the rotated device and invalidates grants on replacement or revocation', () => {
+    const { db, store } = openStore(Date.now);
+    try {
+      const design = { projectId: 'project-a', documentId: 'document-a' };
+      const grant = {
+        ...design,
+        clientId: 'client-a',
+        consentEpoch: 'epoch-a',
+        riskLevel: 'write' as const,
+      };
+      const token = store.issue('owner-a', 'session-a', 'fixture');
+      store.issue('owner-a', 'session-b', 'fixture');
+      expect(store.selectDesign('owner-b', 'session-a', design)).toBe(false);
+      expect(store.allowRoutineConsent('owner-a', 'session-a', grant)).toBe(false);
+      expect(store.selectDesign('owner-a', 'session-a', design)).toBe(true);
+      expect(store.allowRoutineConsent('owner-a', 'session-a', grant)).toBe(true);
+      expect(store.hasRoutineConsent('owner-a', 'session-b', grant)).toBe(false);
+      expect(store.redeem(token, 'session-a-rotated', 'fixture')).toBeDefined();
+      store.clearSelectedDesign('owner-a', 'session-a');
+      expect(store.hasRoutineConsent('owner-a', 'session-a-rotated', grant)).toBe(true);
+      expect(
+        store.hasRoutineConsent('owner-a', 'session-a-rotated', {
+          ...grant,
+          consentEpoch: 'epoch-b',
+        }),
+      ).toBe(false);
+      expect(store.selectDesign('owner-a', 'session-b', design)).toBe(true);
+      expect(store.hasRoutineConsent('owner-a', 'session-a-rotated', grant)).toBe(false);
+      expect(store.hasRoutineConsent('owner-a', 'session-b', grant)).toBe(false);
+      expect(store.allowRoutineConsent('owner-a', 'session-b', grant)).toBe(true);
+      expect(store.revoke('owner-a', 'session-b')).toBe(true);
+      expect(store.getSelectedDesign('owner-a', 'session-b')).toBeUndefined();
+      expect(db.prepare('SELECT COUNT(*) AS count FROM "hostedRoutineConsent"').get()?.count).toBe(
+        0,
+      );
+    } finally {
+      db.close();
+    }
+  });
+
+  it('invalidates an unfinished native dispatch during rotation, but keeps completed consent', () => {
+    const { db, store } = openStore(Date.now);
+    try {
+      const design = { projectId: 'p', documentId: 'd' };
+      const grant = {
+        ...design,
+        clientId: 'client',
+        consentEpoch: 'epoch',
+        riskLevel: 'write' as const,
+      };
+      const token = store.issue('owner', 's1', 'fixture');
+      expect(store.selectDesign('owner', 's1', design)).toBe(true);
+      expect(store.allowRoutineConsent('owner', 's1', grant)).toBe(true);
+      expect(store.markPendingMutation('owner', 's1', 'req-1')).toBe(true);
+      expect(store.markPendingMutation('owner', 's1', 'req-2')).toBe(false);
+      store.completePendingMutation('other', 's1', 'req-1');
+      store.completePendingMutation('owner', 's1', 'wrong');
+      expect(store.markPendingMutation('owner', 's1', 'req-2')).toBe(false);
+      store.completePendingMutation('owner', 's1', 'req-1');
+      const rotated = store.redeem(token, 's2', 'fixture')!;
+      expect(store.hasRoutineConsent('owner', 's2', grant)).toBe(true);
+      expect(store.markPendingMutation('owner', 's2', 'req-2')).toBe(true);
+      expect(store.selectDesign('owner', 's2', design)).toBe(true);
+      expect(store.markPendingMutation('owner', 's2', 'req-3')).toBe(false);
+      expect(store.redeem(rotated.credential, 's3', 'fixture')).toBeDefined();
+      expect(store.getSelectedDesign('owner', 's3')).toBeUndefined();
+      expect(store.hasRoutineConsent('owner', 's3', grant)).toBe(false);
+      expect(db.prepare('SELECT COUNT(*) AS count FROM "hostedPendingMutation"').get()?.count).toBe(
+        0,
+      );
+    } finally {
+      db.close();
+    }
+  });
+
   it('expires the association and rejects malformed credentials', () => {
     const clock = { value: Date.parse('2026-11-16T09:00:00.000Z') };
     const { db, store } = openStore(() => clock.value);

@@ -52,7 +52,9 @@ Keep runtime authorization aligned with tool metadata and `docs/TOOL_APPROVAL_PO
 
 - read operations may proceed after authentication/pairing when scopes permit;
 - allowlisted routine project writes and local artifact exports may reuse a first native
-  approval for one verified OAuth client, device session and native project UUID (max 30 minutes);
+  approval for one verified OAuth client/consent generation, paired device and selected native design;
+  Hosted Cloud preserves this consent across verified same-device, same-document transport recovery
+  including gateway restart, with no elapsed-time prompt; legacy/custom transport retains its old cap;
 - current OAuth scopes, exact selected native document and per-tool confirmWrite checks still apply;
 - all other writes, destructive actions and external operations require individual approval
   or remain disabled; mismatched, expired and replayed approvals fail closed.

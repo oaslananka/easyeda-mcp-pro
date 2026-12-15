@@ -3,6 +3,8 @@ import {
   HOSTED_DEVICE_TRUST_KEY,
   HOSTED_DEVICE_TRUST_MAX_AGE_MS,
   HostedDeviceTrust,
+  createHostedDeviceKey,
+  signHostedDeviceChallenge,
 } from '../src/hosted-device-trust.js';
 
 const TOKEN = 'ers_' + 'a'.repeat(64);
@@ -24,6 +26,77 @@ function makeStorage() {
 }
 
 describe('explicit trusted Hosted Cloud device recovery', () => {
+  it('fails closed if Web Crypto is unavailable or rejects a native signing operation', async () => {
+    const key = await createHostedDeviceKey();
+    expect(key).toBeDefined();
+    try {
+      vi.stubGlobal('crypto', undefined);
+      expect(await createHostedDeviceKey()).toBeUndefined();
+      expect(await signHostedDeviceChallenge(key!, 'a'.repeat(64))).toBeUndefined();
+      vi.stubGlobal('crypto', {
+        subtle: {
+          generateKey: vi.fn().mockRejectedValue(Error('fixture crypto unavailable')),
+          importKey: vi.fn().mockRejectedValue(Error('fixture import failed')),
+        },
+      });
+      expect(await createHostedDeviceKey()).toBeUndefined();
+      expect(await signHostedDeviceChallenge(key!, 'a'.repeat(64))).toBeUndefined();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('rejects malformed keys and native storage failures without accepting a false save acknowledgement', async () => {
+    const key = (await createHostedDeviceKey())!;
+    const invalid = { ...key, publicKey: 'bad' };
+    const { records, storage } = makeStorage();
+    const trust = new HostedDeviceTrust(() => storage);
+    expect(await trust.rememberKey(invalid)).toBe(false);
+    expect(await signHostedDeviceChallenge(invalid, 'a'.repeat(64))).toBeUndefined();
+    expect(await new HostedDeviceTrust(() => undefined).rememberKey(key)).toBe(false);
+    storage.setExtensionUserConfig.mockResolvedValueOnce(false);
+    expect(await trust.rememberKey(key)).toBe(false);
+    storage.setExtensionUserConfig.mockResolvedValueOnce(true);
+    expect(await trust.rememberKey(key)).toBe(false);
+    records.set(HOSTED_DEVICE_TRUST_KEY, {
+      ...key,
+      privateKey: { ...key.privateKey, d: 'invalid' },
+    });
+    expect(trust.readKey()).toBeUndefined();
+    storage.getExtensionUserConfig.mockImplementationOnce(() => {
+      throw Error('fixture storage unavailable');
+    });
+    expect(trust.readKey()).toBeUndefined();
+  });
+
+  it('retains explicitly remembered signing keys without an elapsed-time deadline', async () => {
+    const { records, storage } = makeStorage();
+    let now = 1_000_000;
+    const store = new HostedDeviceTrust(
+      () => storage,
+      () => now,
+    );
+    const key = await createHostedDeviceKey();
+    expect(key?.publicKey).toMatch(/^04[a-f0-9]{128}$/);
+    expect(await store.rememberKey(key!)).toBe(true);
+    now += 45 * 24 * 60 * 60_000;
+    const restarted = new HostedDeviceTrust(
+      () => storage,
+      () => now,
+    );
+    expect(restarted.readKey()).toEqual(key);
+    expect(restarted.read()).toBeUndefined();
+    expect(records.get(HOSTED_DEVICE_TRUST_KEY)).not.toHaveProperty('expiresAt');
+    const signature = await signHostedDeviceChallenge(restarted.readKey()!, 'a'.repeat(64));
+    expect(signature).toMatch(/^[a-f0-9]{128}$/);
+    expect(await signHostedDeviceChallenge(restarted.readKey()!, 'b'.repeat(64))).not.toBe(
+      signature,
+    );
+    expect(await signHostedDeviceChallenge(restarted.readKey()!, 'bad')).toBeUndefined();
+    expect(await restarted.forget()).toBe(true);
+    expect(restarted.readKey()).toBeUndefined();
+  });
+
   it('retains one valid 23-hour, revocable credential across extension instances', async () => {
     const { records, storage } = makeStorage();
     const first = new HostedDeviceTrust(

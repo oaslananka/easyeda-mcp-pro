@@ -75,13 +75,17 @@ also remains distinct from Hosted acceptance.
 passed; a separate live insufficient-scope test did not execute.
 [Focused local expiry/suspension regressions](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7701799677)
 on the exact released source passed 185 tests (135 server and 50 extension).
-Those controlled tests and the bounded native observations do not establish
-sustained network loss, whole-system sleep, browser background throttling,
-or naturally elapsed 30-minute grants, two-hour relay sessions, OAuth tokens
-or 23-hour remembered-device expiry in production.
+Those controlled tests and the bounded native observations describe the recorded
+1.26.2 pilot, not the desired future user experience. A subsequent
+[maintainer clarification](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7714870745)
+supersedes legacy user-facing timed approval and forced reselection acceptance
+goals. The corrected target is continuous scoped authorization, secure internal
+credential renewal, same-device/same-design reconnection, and dark-by-default
+Cloud UI. Existing exact-pilot proof remains historical and is not evidence that
+the corrected behavior has been deployed.
 
-Independent second-human acceptance, live insufficient OAuth scope, longer
-natural expiry and broader interruption scenarios, broader ingress and
+Independent second-human acceptance, live insufficient OAuth scope, continuous
+authorization and transparent interruption recovery, broader ingress and
 credential safety, provider acceptance, supported-platform coverage and
 unaided new-user UX remain open. The same-owner Linux results are not independent
 humans, independent physical devices or all-platform sign-off. Local MCP
@@ -217,7 +221,7 @@ OAuth grants, selected projects or write/export approvals.
 Session-only re-pairing and explicit reselection were observed in the earlier
 V4 owner pilot. The latest 1.26.2 owner run verified automatic remembered-device
 recovery on cold reopen, fresh project selection and revocation preventing a
-second cold reconnect. Naturally elapsed remembered-device expiry remains unverified in production.
+second cold reconnect. This was the legacy pilot behavior; timed user-facing expiry is not an active rollout objective.
 If a device is offline, reconnect it and deliberately select the intended
 document. If trust has expired or been revoked, generate a fresh one-time
 code. Do not retry a potentially applied write until its native result has

@@ -22,7 +22,12 @@ import {
   type RemoteApprovalPrompt,
   type RemoteRelayMode,
 } from './remote-client.js';
-import { HostedDeviceTrust, type HostedDeviceTrustStorage } from './hosted-device-trust.js';
+import {
+  HostedDeviceTrust,
+  createHostedDeviceKey,
+  type HostedDeviceKey,
+  type HostedDeviceTrustStorage,
+} from './hosted-device-trust.js';
 import { createDispatcher } from './dispatcher.js';
 import { readNativeRemoteActiveProject } from './remote-active-project.js';
 import { createNativeRemoteWebSocket } from './remote-native-websocket.js';
@@ -715,6 +720,11 @@ function getRemoteRelayClient(): RemoteRelayClient {
         if (!saved) showToast('Cloud device trust could not be saved; this session still works.');
       });
     },
+    onTrustedDeviceKey: (key) => {
+      void trustedHostedDevice.rememberKey(key).then((saved) => {
+        if (!saved) showToast('Cloud device key could not be saved; this session still works.');
+      });
+    },
     onTrustedCredentialInvalidated: forgetTrustedHostedDevice,
     timers: runtimeTimers,
     createWebSocket: (url) => {
@@ -816,9 +826,9 @@ function requestTrustedDeviceConsent(): Promise<boolean> {
     try {
       dialog.showConfirmationMessage?.call(
         dialog,
-        'Remember this EasyEDA profile for up to 23 hours? The Cloud saves a revocable device-only reconnect credential in EasyEDA extension settings (not an OS keychain). Anyone with access to this profile may reconnect until it expires or is revoked. Project selection and write approvals are never automatically restored.',
+        'Remember this EasyEDA profile until you remove its Cloud access? A device signing key is saved in EasyEDA extension settings (not an OS keychain). Anyone with access to this profile may use that key. Only remember a device you trust. The same authorized design and routine permissions may reconnect automatically.',
         'Remember Cloud on this device?',
-        'Remember 23h',
+        'Remember device',
         'This session only',
         (remember) => resolve(remember === true),
       );
@@ -842,7 +852,20 @@ async function connectHostedCloudInternal(): Promise<void> {
   const remember = await requestTrustedDeviceConsent();
   if (generation !== connectionPromptGeneration) return;
   if (!(await prepareExplicitRemoteConnection(generation))) return;
-  connectRemoteRelayInternal('hosted', OFFICIAL_HOSTED_RELAY_URL, code, remember);
+  const deviceKey = remember ? await createHostedDeviceKey() : undefined;
+  if (generation !== connectionPromptGeneration) return;
+  if (remember && !deviceKey)
+    showToast(
+      'This EasyEDA runtime cannot save a device signing key. Connecting for this session only.',
+    );
+  connectRemoteRelayInternal(
+    'hosted',
+    OFFICIAL_HOSTED_RELAY_URL,
+    code,
+    Boolean(deviceKey),
+    undefined,
+    deviceKey,
+  );
 }
 
 async function connectCustomRemoteInternal(): Promise<void> {
@@ -923,7 +946,8 @@ function leaveRemoteMode(): void {
   client?.disconnect('user_disabled');
   // Hosted disconnect already queues storage cleanup. A startup fallback can
   // leave valid persisted trust without ever constructing a Hosted client.
-  if (!hosted && trustedHostedDevice.read()) forgetTrustedHostedDevice();
+  if (!hosted && (trustedHostedDevice.readKey() || trustedHostedDevice.read()))
+    forgetTrustedHostedDevice();
   selectedConnectionMode = 'local';
 }
 
@@ -941,6 +965,7 @@ function connectRemoteRelayInternal(
   pairingCode?: string,
   rememberHostedDevice = false,
   resumeCredential?: string,
+  deviceKey?: HostedDeviceKey,
 ): void {
   if (relayUrl !== undefined) {
     try {
@@ -961,7 +986,14 @@ function connectRemoteRelayInternal(
   disconnectInternal(false);
   selectedConnectionMode = 'remote';
   const client = getRemoteRelayClient();
-  client.connect({ mode, relayUrl, pairingCode, rememberHostedDevice, resumeCredential });
+  client.connect({
+    mode,
+    relayUrl,
+    pairingCode,
+    rememberHostedDevice,
+    resumeCredential,
+    deviceKey,
+  });
   if (client.getStatus().state === 'disconnected') {
     // A denied native external-interactions permission is not a transient
     // outage: restore Local as the user's selected mode instead of looping.
@@ -1821,16 +1853,19 @@ async function handleActivate(): Promise<void> {
   }
 
   activationStarted = true;
-  // A previous explicit trusted-device choice restores only the owner pairing,
-  // never selected project, OAuth scope, or native write/export approvals.
-  const trustedCredential = startupTrustSuppressed ? undefined : trustedHostedDevice.read();
-  if (trustedCredential) {
+  // Explicitly remembered signing keys authorize a fresh challenge only.
+  // Legacy bounded bearer records are never silently promoted to persistent keys.
+  const deviceKey = startupTrustSuppressed ? undefined : trustedHostedDevice.readKey();
+  const trustedCredential =
+    startupTrustSuppressed || deviceKey ? undefined : trustedHostedDevice.read();
+  if (deviceKey || trustedCredential) {
     connectRemoteRelayInternal(
       'hosted',
       OFFICIAL_HOSTED_RELAY_URL,
       undefined,
       true,
       trustedCredential,
+      deviceKey,
     );
     if (selectedConnectionMode === 'remote') {
       showToast('Reconnecting your trusted EasyEDA Cloud device…');

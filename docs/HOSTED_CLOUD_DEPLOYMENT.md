@@ -96,9 +96,29 @@ available. The exact 1.26.2 native/portal reference, same-name project isolation
 remembered-device recovery/revocation, same-window read boundary, controlled
 process suspension, single TCP interruption, pending approval expiry and
 approved write/CSV/save/restore evidence are recorded in the canonical status.
-Fresh provider callbacks, longer natural grant/session/device expiry and
-independent-user acceptance remain open. Preserve existing encrypted recovery points and never restore retired
+The timed user interruptions above are historical implementation behavior, not the target acceptance criteria. Fresh provider callbacks and independent-user acceptance remain open. Preserve existing encrypted recovery points and never restore retired
 authority as part of a normal image rollback.
+
+## Continuous-workflow candidate migration (not deployed)
+
+The #850 candidate adds a nullable public-key column and unique index to the
+existing device table, plus separate selected-design, routine-consent,
+pending-mutation and OAuth-consent-revision records. The existing bounded
+bearer records are not silently promoted. Before an authorized rollout,
+rehearse schema initialization against a disposable copy, verify integrity,
+preserve a restricted consistent backup, and update the existing single
+writer before installing the matching extension. The new key handshake is
+not supported by older Cloud servers; the candidate stops without falling
+back to a persistent bearer when the server rejects that handshake.
+
+An image rollback to 1.26.2 cannot authenticate remembered signing-key
+devices or preserve continuous native consent. If rollback is needed after
+enrollment, retire the new key associations and their selection/consent state
+through an explicitly reviewed maintenance procedure before reverting the
+server. Do not silently downgrade the device trust, restore older grants,
+remove schema columns in place, or replay uncertain native mutations. Verify
+the current database and revocation state, then pair afresh where necessary.
+No production migration or rollback was performed for this candidate.
 
 ## Optional trusted ingress (not enabled by default)
 

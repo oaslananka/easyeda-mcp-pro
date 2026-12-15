@@ -1,10 +1,8 @@
 /**
- * Optional trusted-device reconnection for the official Hosted Cloud only.
- *
- * EasyEDA extension configuration is profile-scoped, NOT a hardware keychain.
- * Never enable this store without the owner's explicit device-trust choice.
- * The bearer can resume a paired device for <24 hours; it cannot select a
- * project, grant MCP OAuth scopes, or bypass EasyEDA native write approval.
+ * Explicit remembered-device key for official Hosted Cloud. The private
+ * signing key is profile-scoped, NOT hardware-backed. Each authentication
+ * signs a fresh socket challenge; no persistent bearer is issued for it.
+ * Legacy v1 bearer records retain their original, bounded consent.
  */
 export const HOSTED_DEVICE_TRUST_KEY = 'easyedaMcpProHostedDeviceTrustV1';
 export const HOSTED_DEVICE_TRUST_MAX_AGE_MS = 23 * 60 * 60 * 1000;
@@ -19,6 +17,84 @@ interface StoredHostedDeviceTrust {
   version: 1;
   credential: string;
   expiresAt: number;
+}
+
+export interface HostedDeviceKey {
+  version: 2;
+  privateKey: JsonWebKey;
+  publicKey: string;
+}
+
+function hex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function validDeviceKey(value: unknown): value is HostedDeviceKey {
+  if (!value || typeof value !== 'object') return false;
+  const item = value as Partial<HostedDeviceKey>;
+  const key = item.privateKey;
+  return (
+    item.version === 2 &&
+    typeof item.publicKey === 'string' &&
+    /^04[a-f0-9]{128}$/.test(item.publicKey) &&
+    Boolean(
+      key &&
+      key.kty === 'EC' &&
+      key.crv === 'P-256' &&
+      [key.x, key.y, key.d].every(
+        (part) => typeof part === 'string' && /^[A-Za-z0-9_-]{43}$/.test(part),
+      ),
+    )
+  );
+}
+
+// EasyEDA's extension sandbox can omit Web Crypto despite the DOM typings.
+function nativeSubtleCrypto(): SubtleCrypto | undefined {
+  return (globalThis as { crypto?: { subtle?: SubtleCrypto } }).crypto?.subtle;
+}
+
+export async function createHostedDeviceKey(): Promise<HostedDeviceKey | undefined> {
+  const subtle = nativeSubtleCrypto();
+  if (!subtle) return undefined;
+  return generateDeviceKey(subtle).catch(() => undefined);
+}
+
+async function generateDeviceKey(subtle: SubtleCrypto): Promise<HostedDeviceKey | undefined> {
+  const keys = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+    'sign',
+    'verify',
+  ]);
+  const privateKey = await subtle.exportKey('jwk', keys.privateKey);
+  const publicKey = hex(new Uint8Array(await subtle.exportKey('raw', keys.publicKey)));
+  const record: HostedDeviceKey = { version: 2, privateKey, publicKey };
+  return validDeviceKey(record) ? record : undefined;
+}
+
+export async function signHostedDeviceChallenge(
+  key: HostedDeviceKey,
+  challenge: string,
+): Promise<string | undefined> {
+  if (!validDeviceKey(key) || !/^[a-f0-9]{64}$/.test(challenge)) return undefined;
+  try {
+    const subtle = nativeSubtleCrypto();
+    if (!subtle) return undefined;
+    const privateKey = await subtle.importKey(
+      'jwk',
+      key.privateKey,
+      { name: 'ECDSA', namedCurve: 'P-256' },
+      false,
+      ['sign'],
+    );
+    const data = new TextEncoder().encode(
+      'easyeda-hosted-device-v1:' + challenge + ':' + key.publicKey,
+    );
+    const signature = hex(
+      new Uint8Array(await subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, privateKey, data)),
+    );
+    return /^[a-f0-9]{128}$/.test(signature) ? signature : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const CREDENTIAL_PATTERN = /^ers_[a-f0-9]{64}$/;
@@ -53,11 +129,38 @@ export class HostedDeviceTrust {
     try {
       const data = this.getStorage()?.getExtensionUserConfig(HOSTED_DEVICE_TRUST_KEY);
       if (validRecord(data, this.now())) return data.credential;
+      if (validDeviceKey(data)) return undefined;
       if (data !== undefined) void this.forget();
     } catch {
       // Native storage failures are not authorization; Local mode remains available.
     }
     return undefined;
+  }
+
+  readKey(): HostedDeviceKey | undefined {
+    try {
+      const data = this.getStorage()?.getExtensionUserConfig(HOSTED_DEVICE_TRUST_KEY);
+      return validDeviceKey(data) ? data : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** Only after a successful key-bound pairing with explicit owner opt-in. */
+  rememberKey(key: HostedDeviceKey): Promise<boolean> {
+    if (!validDeviceKey(key)) return Promise.resolve(false);
+    return this.enqueue(async () => {
+      const storage = this.getStorage();
+      if (!storage?.setExtensionUserConfig) return false;
+      if ((await storage.setExtensionUserConfig(HOSTED_DEVICE_TRUST_KEY, key)) !== true)
+        return false;
+      const saved = storage.getExtensionUserConfig(HOSTED_DEVICE_TRUST_KEY);
+      return (
+        validDeviceKey(saved) &&
+        saved.publicKey === key.publicKey &&
+        saved.privateKey.d === key.privateKey.d
+      );
+    });
   }
 
   /**

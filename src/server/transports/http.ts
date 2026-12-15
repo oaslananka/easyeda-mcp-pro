@@ -181,13 +181,17 @@ function completeVerifiedOAuthRequest(
   normalizedRequiredScopes: string[],
 ): void {
   const tokenScopes = extractTokenScopes(payload as Record<string, unknown>);
-  const currentGrant = hostedAuth?.checkAccessGrant({
+  const grantRequest = {
     ownerId: payload.sub ?? '',
     clientId: String(payload.azp),
     scopes: [...tokenScopes],
     issuedAt: payload.iat ?? 0,
     resource: config.OAUTH_AUDIENCE,
-  });
+  };
+  const hostedConsentEpoch = hostedAuth?.resolveAccessGrantEpoch?.(grantRequest);
+  const currentGrant = hostedAuth?.resolveAccessGrantEpoch
+    ? Boolean(hostedConsentEpoch)
+    : hostedAuth?.checkAccessGrant(grantRequest);
   if (currentGrant === false) {
     // A revoked grant cannot be refreshed by reusing its old bearer token.
     // Treat it as invalid credentials so OAuth clients can relink.
@@ -233,9 +237,11 @@ function completeVerifiedOAuthRequest(
     clientId,
     scopes: [...tokenScopes],
     expiresAt: typeof claims.exp === 'number' ? claims.exp : undefined,
-    extra: claims,
+    // Override any similarly named token claim. Only the server-owned
+    // consent lookup may supply this value.
+    extra: { ...claims, hostedConsentEpoch },
   };
-  res.locals.claims = payload;
+  res.locals.claims = { ...claims, hostedConsentEpoch };
   next();
 }
 
@@ -596,7 +602,27 @@ export function createHttpTransport(
   }
   const logger = getLogger();
   const gateway = options.gateway ?? new RemoteGateway();
-  if (options.hostedAuth) gateway.requireExplicitProjectSelection();
+  if (options.hostedAuth) {
+    const hostedAuth = options.hostedAuth;
+    gateway.requireExplicitProjectSelection(
+      hostedAuth.resolveAccessGrantEpoch
+        ? (identity) =>
+            Boolean(
+              identity.clientId &&
+              identity.hostedConsentEpoch &&
+              identity.hostedIssuedAt !== undefined &&
+              identity.hostedTokenScopes &&
+              hostedAuth.resolveAccessGrantEpoch?.({
+                ownerId: identity.userId,
+                clientId: identity.clientId,
+                issuedAt: identity.hostedIssuedAt,
+                scopes: [...identity.hostedTokenScopes],
+                resource: config.OAUTH_AUDIENCE,
+              }) === identity.hostedConsentEpoch,
+            )
+        : undefined,
+    );
+  }
   const sessions = new Map<string, McpHttpSession>();
   const serverFactory = options.serverFactory;
   const modernHandler =

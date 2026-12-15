@@ -1137,13 +1137,24 @@ describe('opt-in Hosted Cloud device trust across real extension lifecycle bound
     expect(confirm).toHaveBeenCalledWith(
       expect.stringContaining('not an OS keychain'),
       expect.stringContaining('Remember Cloud'),
-      'Remember 23h',
+      'Remember device',
       'This session only',
       expect.any(Function),
     );
     const initial = latestRemoteSocket();
     initial.open();
     await flushMicrotasks();
+    expect(initial.sent).toContainEqual(
+      expect.objectContaining({ type: 'device_challenge_request' }),
+    );
+    initial.receive({
+      protocolVersion: '2026-07-remote-relay-v1',
+      type: 'device_challenge',
+      challenge: 'a'.repeat(64),
+    });
+    await vi.waitFor(() =>
+      expect(initial.sent.some((m) => m.type === 'register_session')).toBe(true),
+    );
     expect(initial.sent).toContainEqual(
       expect.objectContaining({ type: 'register_session', pairingCode: 'EDA-ABCDEF12' }),
     );
@@ -1154,10 +1165,11 @@ describe('opt-in Hosted Cloud device trust across real extension lifecycle bound
       timestamp: new Date().toISOString(),
       paired: true,
       sessionId: 'sess_owner_1',
-      resumeCredential: firstCredential,
+      deviceKeyAccepted: true,
     });
     await flushMicrotasks();
-    expect(trustedSettings.get(TRUST_KEY)).toMatchObject({ credential: firstCredential });
+    const saved = trustedSettings.get(TRUST_KEY);
+    expect(saved).toMatchObject({ version: 2, publicKey: expect.stringMatching(/^04/) });
 
     // Simulated full process exit: the runtime is discarded but EasyEDA
     // extension user settings survive in its separate native profile.
@@ -1168,11 +1180,22 @@ describe('opt-in Hosted Cloud device trust across real extension lifecycle bound
     const resumed = latestRemoteSocket();
     resumed.open();
     await flushMicrotasks();
+    resumed.receive({
+      protocolVersion: '2026-07-remote-relay-v1',
+      type: 'device_challenge',
+      challenge: 'b'.repeat(64),
+    });
+    await vi.waitFor(() =>
+      expect(resumed.sent.some((m) => m.type === 'register_session')).toBe(true),
+    );
     expect(resumed.sent).toContainEqual(
       expect.objectContaining({
         type: 'register_session',
         mode: 'hosted',
-        resumeCredential: firstCredential,
+        deviceProof: expect.objectContaining({
+          publicKey: (saved as { publicKey: string }).publicKey,
+          signature: expect.stringMatching(/^[a-f0-9]{128}$/),
+        }),
       }),
     );
     expect(resumed.sent.find((m) => m.type === 'register_session')).not.toHaveProperty(
@@ -1185,14 +1208,16 @@ describe('opt-in Hosted Cloud device trust across real extension lifecycle bound
       timestamp: new Date().toISOString(),
       paired: true,
       sessionId: 'sess_owner_2',
-      resumeCredential: rotatedCredential,
+      deviceKeyAccepted: true,
     });
     await flushMicrotasks();
-    expect(trustedSettings.get(TRUST_KEY)).toMatchObject({ credential: rotatedCredential });
+    expect(trustedSettings.get(TRUST_KEY)).toEqual(saved);
     second.extension.disconnectRemoteRelay();
     await flushMicrotasks();
     expect(trustedSettings.has(TRUST_KEY)).toBe(false);
-    expect(JSON.stringify(second.toasts)).not.toContain(rotatedCredential);
+    expect(JSON.stringify(second.toasts)).not.toContain(
+      (saved as { privateKey: { d: string } }).privateKey.d,
+    );
   });
 
   it.each(['connect', 'disconnect', 'disconnectRemoteRelay'] as const)(
@@ -1314,12 +1339,20 @@ describe('opt-in Hosted Cloud device trust across real extension lifecycle bound
     await flushMicrotasks();
     first.receive({
       protocolVersion: '2026-07-remote-relay-v1',
+      type: 'device_challenge',
+      challenge: 'c'.repeat(64),
+    });
+    await vi.waitFor(() =>
+      expect(first.sent.some((m) => m.type === 'register_session')).toBe(true),
+    );
+    first.receive({
+      protocolVersion: '2026-07-remote-relay-v1',
       messageId: 'pending_trust_save',
       type: 'session_registered',
       timestamp: new Date().toISOString(),
       paired: true,
       sessionId: 'sess_owner',
-      resumeCredential: firstCredential,
+      deviceKeyAccepted: true,
     });
     await flushMicrotasks();
     expect(releaseSave).toBeDefined();

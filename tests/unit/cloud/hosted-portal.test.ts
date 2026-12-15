@@ -1399,65 +1399,81 @@ describe('Hosted Cloud browser recovery', () => {
     },
   );
 
-  it('shows an expired device as offline with an actionable reconnect hint and no stale selection', async () => {
-    const result = await runWorkspace(async (url) => {
-      if (url === '/cloud/api/me')
-        return { ok: true, status: 200, json: async () => ({ user: { name: 'Owner' } }) };
-      if (url === '/cloud/api/extensions') {
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            sessions: [
-              {
-                sessionId: 'sess_expired',
-                connected: false,
-                expiresAt: '2020-01-01T00:00:00.000Z',
-                mode: 'hosted',
-                extensionVersion: '1.16.0',
-                activeProject: {
-                  projectId: 'private-project',
-                  documentId: 'private-document',
-                  projectName: 'Disposable PCB',
-                  documentType: 'pcb',
+  it.each([false, true])(
+    'shows offline devices with accurate reconnect guidance (remembered=%s)',
+    async (rememberedDevice) => {
+      const result = await runWorkspace(async (url) => {
+        if (url === '/cloud/api/me')
+          return { ok: true, status: 200, json: async () => ({ user: { name: 'Owner' } }) };
+        if (url === '/cloud/api/extensions') {
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              sessions: [
+                {
+                  sessionId: 'sess_expired',
+                  connected: false,
+                  rememberedDevice,
+                  expiresAt: '2020-01-01T00:00:00.000Z',
+                  mode: 'hosted',
+                  extensionVersion: '1.16.0',
+                  activeProject: {
+                    projectId: 'private-project',
+                    documentId: 'private-document',
+                    projectName: 'Disposable PCB',
+                    documentType: 'pcb',
+                  },
                 },
-              },
-            ],
-            selection: null,
-          }),
-        };
+              ],
+              selection: null,
+            }),
+          };
+        }
+        if (url === '/cloud/api/clients')
+          return { ok: true, status: 200, json: async () => ({ clients: [] }) };
+        if (url === '/cloud/api/usage')
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({
+              total: 0,
+              succeeded: 0,
+              failed: 0,
+              lastCallAt: null,
+            }),
+          };
+        throw Error('Unexpected request: ' + url);
+      });
+      expect(result.elements.get('device-count').textContent).toBe('0 connected');
+      // A single offline device remains directly accessible for easy revocation;
+      // only two or more offline devices are grouped in Previous connections.
+      const card = result.elements.get('extensions').children[0];
+      expect(card.children[0].children[2].textContent).toBe(
+        rememberedDevice ? 'Disconnected' : 'Session expired',
+      );
+      expect(
+        card.children[0].children.some(
+          (child: { className: string }) => child.className === 'connection-reference',
+        ),
+      ).toBe(false);
+      if (!rememberedDevice) {
+        expect(card.children[0].children[3].textContent).toContain(
+          'If the previous connection cannot recover, pair with a new code',
+        );
+      } else {
+        expect(
+          card.children[0].children
+            .map((child: { textContent: string }) => child.textContent)
+            .join(' '),
+        ).not.toContain('Session expired');
       }
-      if (url === '/cloud/api/clients')
-        return { ok: true, status: 200, json: async () => ({ clients: [] }) };
-      if (url === '/cloud/api/usage')
-        return {
-          ok: true,
-          status: 200,
-          json: async () => ({
-            total: 0,
-            succeeded: 0,
-            failed: 0,
-            lastCallAt: null,
-          }),
-        };
-      throw Error('Unexpected request: ' + url);
-    });
-    expect(result.elements.get('device-count').textContent).toBe('0 connected');
-    // A single offline device remains directly accessible for easy revocation;
-    // only two or more offline devices are grouped in Previous connections.
-    const card = result.elements.get('extensions').children[0];
-    expect(card.children[0].children[2].textContent).toBe('Session expired');
-    expect(
-      card.children[0].children.some(
-        (child: { className: string }) => child.className === 'connection-reference',
-      ),
-    ).toBe(false);
-    expect(card.children[0].children[3].textContent).toContain('Select the document again');
-    expect(
-      card.children.some((item: { textContent: string }) => item.textContent === 'Selected PCB'),
-    ).toBe(false);
-    expect(card.children[1].textContent).toBe('Remove access');
-  });
+      expect(
+        card.children.some((item: { textContent: string }) => item.textContent === 'Selected PCB'),
+      ).toBe(false);
+      expect(card.children[1].textContent).toBe('Remove access');
+    },
+  );
 
   it('distinguishes same-name connections using native-matching display references without changing routing', async () => {
     const a = {
@@ -2168,6 +2184,10 @@ describe('Hosted Cloud browser portal', () => {
       expect(signedLanding.status).toBe(200);
       const signedHtml = await signedLanding.text();
       expect(signedHtml).toContain('Your workspace');
+      expect(signedHtml).toContain('name="color-scheme" content="dark"');
+      expect(CLOUD_CSS).toContain('color-scheme:dark;');
+      expect(CLOUD_CSS).toContain('--canvas:#0d1117;');
+      expect(CLOUD_CSS).not.toContain('prefers-color-scheme');
       expect(signedHtml).toContain('id="refresh-clients"');
       for (const client of ['chatgpt', 'claude', 'cursor', 'codex', 'other']) {
         expect(signedHtml).toContain('id="client-' + client + '"');
@@ -2192,6 +2212,7 @@ describe('Hosted Cloud browser portal', () => {
       expect(login.status).toBe(200);
       expect(html).toContain('Continue with GitHub');
       expect(html).toContain('Continue with Google');
+      expect(html).toContain('name="color-scheme" content="dark"');
       const cssHash = createHash('sha256').update(CLOUD_CSS).digest('hex').slice(0, 12);
       const jsHash = createHash('sha256').update(CLOUD_JS).digest('hex').slice(0, 12);
       expect(html).toContain(`href="/assets/easyeda-cloud.css?v=${cssHash}"`);
@@ -2254,11 +2275,11 @@ describe('Hosted Cloud browser portal', () => {
       expect(html).toContain('Start with Read access');
       expect(html).toContain('Request design changes');
       expect(html).toContain(
-        'Routine edits need one EasyEDA project-session approval for up to 30 minutes',
+        'Routine edits need one EasyEDA approval for the authorized client and selected design',
       );
       expect(html).toContain('Export design files');
       expect(html).toContain(
-        'Local artifact exports can share a separate 30-minute EasyEDA project-session approval',
+        'Local artifact exports can share a separate EasyEDA approval for the authorized client and selected design',
       );
       expect(html).toContain('Request high-risk project actions');
       expect(html).toContain(
