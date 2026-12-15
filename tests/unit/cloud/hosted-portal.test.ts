@@ -90,6 +90,17 @@ async function withPortal(
   }
 }
 
+describe('Hosted Cloud continuous-permission language', () => {
+  it('describes persistent scoped native approval, not legacy 30-minute prompts', () => {
+    expect(CLOUD_JS).toContain(
+      'Routine edits and local exports each need one native approval for the selected design and MCP client',
+    );
+    expect(CLOUD_JS).toContain('those grants remain until revoked or access/selection changes');
+    expect(CLOUD_JS).not.toContain('max 30 min');
+    expect(CLOUD_JS).not.toContain('up to 30 minutes');
+  });
+});
+
 describe('Hosted owner tool-call usage', () => {
   it('requires the real signed-in owner and excludes other owners and blocked calls', async () => {
     await withPortal(async (base, gateway) => {
@@ -1827,7 +1838,9 @@ describe('Hosted Cloud browser recovery', () => {
     const fullInfo = cards[1].children[0].children;
     expect(fullInfo[1].textContent).toBe('Read · Write · Export');
     expect(fullInfo[1].className).not.toContain('limited');
-    expect(fullInfo[2].textContent).toContain('once per project session for routine edits');
+    expect(fullInfo[2].textContent).toContain(
+      'those grants remain until revoked or access/selection changes',
+    );
     const readAccess = cards[0].children[1].children;
     expect(readAccess[0].textContent).toBe('Manage access');
     expect(readAccess[1].children.map((x: { textContent: string }) => x.textContent)).toEqual([
