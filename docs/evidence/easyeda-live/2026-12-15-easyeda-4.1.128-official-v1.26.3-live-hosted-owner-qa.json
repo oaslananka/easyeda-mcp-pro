@@ -1,0 +1,44 @@
+{
+  "kind": "actual-official-1.26.3-EEXT-native-HOSTED-owner-QA",
+  "date": "2026-12-15",
+  "sourceCommit": "b56c095fed1c3641bba070439d3c25c9004ee532",
+  "release": "easyeda-mcp-pro-v1.26.3",
+  "realNativeEditor": "EasyEDA Pro 4.1.128.eafc08c8 / Ubuntu 26.04.1 LTS x86_64",
+  "archive": {
+    "bytes": 258078,
+    "sha256": "3219f9f40d8cff2a85e45c30382750fb51cf8222c6928bde01ef399d48359220",
+    "extensionVersion": "1.26.3",
+    "dispatcherMethodRegistryHash": "4ae75b786795fddb",
+    "dispatcherBuildId": "d666ax3f66x836f"
+  },
+  "fixture": {
+    "description": "Five-file isolated disposable schematic project copy, original kept separate",
+    "page": "Schematic1/P1",
+    "originalFileCount": 5,
+    "copyFileCount": 5,
+    "filesUnchanged": true
+  },
+  "actualObserved": {
+    "officialEextGuiImported": true,
+    "externalInteractionPermissionPerIsolatedProfile": true,
+    "realOwnerSignedCloudPairing": true,
+    "rememberedP256Device": true,
+    "ownerSelectedExactDisposableP1": true,
+    "remoteSessionIdReadSheetInfoP1": true,
+    "fullEditorProcessCloseAndReopen": true,
+    "freshPairingCodeNotRequiredAfterRestart": true,
+    "savedDesignRestoredAfterReopeningPage": true,
+    "remoteReadAfterColdRestartP1": true,
+    "testDeviceRemovedThroughOwnerUI": true,
+    "serverSessionsAfterRevoke": 0,
+    "noRealDesignChanges": true
+  },
+  "limitations": [
+    "Native-tested package was the immutable official 1.26.3 GitHub Release EEXT with direct Cloud owner pilot at 1.26.3, NOT a 1.26.4 EEXT artifact. The 1.26.4 candidate changes only the release-managed extension version literal in compatibility-sensitive source.",
+    "Single Ubuntu 26.04.1 LTS x86_64 EasyEDA Pro 4.1.128 native editor and one authorized owner account, using an entirely disposable five-file project copy; a second independent human account and other platforms were not acceptance-tested.",
+    "Native sheet metadata P1 identity returned correctly through Cloud; geometry itself was not exposed by this EasyEDA version (read returned geometry_available=false).",
+    "No real signed high-risk write, export/save/physical fabrication, independently reviewed new-user onboarding or multi-client cross-project permission adversarial trial was performed. No original project files were modified.",
+    "OAuth and Cloudflare security controls were not bypassed; the QA signing key and pairing were revoked through the authenticated owner UI and ephemeral test session ended."
+  ],
+  "noSensitiveDataIncluded": "No device public/private keys, bearer tokens, OAuth credentials, one-time pairing codes, session IDs, client identities, address or secret values in this public evidence document."
+}
