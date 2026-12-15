@@ -1238,6 +1238,11 @@ export class RemoteGateway {
     }
     const selected = this.resumeStore.getSelectedDesign(session.userId, session.sessionId);
     if (!selected) return;
+    // Native editor startup can register before a document tab is available.
+    // Unknown document identity must never authorize calls, but must not
+    // erase an explicit prior selection either. Restore only after a
+    // complete, matching native document identity becomes visible.
+    if (!hasNativeDocumentIdentity(true, session.activeProject)) return;
     if (!matchesExpectedDocument(session.activeProject, selected)) {
       this.resumeStore.clearSelectedDesign(session.userId, session.sessionId);
       this.clearSessionSelection(session.sessionId);
@@ -1445,6 +1450,9 @@ export class RemoteGateway {
     activeProject: ExtensionSession['activeProject'],
   ): void {
     if (!this.resumeStore || !this.explicitSelectionRequired) return;
+    // A missing/partially opened document is not evidence of a changed
+    // design. Routing still fails closed until an exact native match exists.
+    if (!hasNativeDocumentIdentity(true, activeProject)) return;
     const owner = this.router.getSession(sessionId)?.userId;
     if (!owner) return;
     const selected = this.resumeStore.getSelectedDesign(owner, sessionId);
@@ -2219,13 +2227,15 @@ export class RemoteGateway {
         const incomingProject = heartbeat.activeProject?.projectId;
         try {
           this.invalidateChangedDurableDesign(sessionId, heartbeat.activeProject ?? undefined);
+          if (previousProject !== incomingProject) this.revokeProjectSessionGrants(sessionId);
+          this.router.updateActiveProject(sessionId, heartbeat.activeProject ?? undefined);
+          const session = this.router.getSession(sessionId);
+          if (session) this.restoreDurableSelection(session);
         } catch {
           disconnectCurrentSession();
           ws.close(1011, 'device_resume_unavailable');
           return;
         }
-        if (previousProject !== incomingProject) this.revokeProjectSessionGrants(sessionId);
-        this.router.updateActiveProject(sessionId, heartbeat.activeProject ?? undefined);
       }
       // Only acknowledge extension-sourced heartbeats, never acknowledgements.
       if (heartbeat.source === 'extension') send({ type: 'heartbeat', source: 'server' });

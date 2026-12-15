@@ -261,6 +261,97 @@ describe('Remembered device proof-of-possession', () => {
 });
 
 describe('Hosted Cloud same-device transport recovery', () => {
+  it('restores a selected design only after an initially absent native document becomes the same exact document', async () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      const store = new HostedDeviceResumeStore(db);
+      const { gateway, socket, server } = await openGateway(store);
+      const owner = { userId: 'owner-a', scopes: ['easyeda.read'] as const };
+      const first = await register(socket, {
+        pairingCode: gateway.createPairingCode({ identity: owner }),
+      });
+      expect(gateway.selectPairedProject(owner, String(first.sessionId))).toBe(true);
+      const selectionRows = () =>
+        (db.prepare('SELECT COUNT(*) AS n FROM "hostedSelectedDesign"').get() as { n: number }).n;
+      expect(selectionRows()).toBe(1);
+
+      // Actual EasyEDA cold-start sequence: the signed device resumes while
+      // the document tab is still closed, then sends the native page later.
+      const resumedSocket = await openSocket(server);
+      const resumed = await register(resumedSocket, {
+        resumeCredential: first.resumeCredential,
+        activeProject: undefined,
+      });
+      expect(resumed.paired).toBe(true);
+      expect(gateway.getSelectedProject(owner)).toBeUndefined();
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      expect(selectionRows()).toBe(1);
+
+      const sendHeartbeat = (activeProject: unknown) =>
+        new Promise<void>((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error('Missing heartbeat response')), 1500);
+          resumedSocket.once('message', (raw) => {
+            clearTimeout(timeout);
+            const response = JSON.parse(raw.toString()) as { type: string; source?: string };
+            if (response.type !== 'heartbeat' || response.source !== 'server')
+              reject(new Error('Unexpected heartbeat acknowledgement'));
+            else resolve();
+          });
+          resumedSocket.send(
+            JSON.stringify({
+              protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
+              messageId: 'heartbeat-test-' + ++sequence,
+              timestamp: new Date().toISOString(),
+              type: 'heartbeat',
+              sessionId: resumed.sessionId,
+              source: 'extension',
+              activeProject,
+            }),
+          );
+        });
+
+      await sendHeartbeat(null);
+      expect(selectionRows()).toBe(1);
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      await sendHeartbeat({ projectId: 'fixture-project', documentType: 'unknown' });
+      expect(selectionRows()).toBe(1);
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      await sendHeartbeat({
+        projectId: 'fixture-project',
+        documentId: 'fixture-pcb',
+        documentType: 'pcb',
+      });
+      expect(selectionRows()).toBe(1);
+      expect(gateway.getSelectedProject(owner)).toMatchObject({
+        sessionId: resumed.sessionId,
+        projectId: 'fixture-project',
+        documentId: 'fixture-pcb',
+      });
+      expect(gateway.hasRoutableSession(owner)).toBe(true);
+
+      // A known, different document is a real boundary change; never keep
+      // or later revive the old selection or its scoped permission.
+      await sendHeartbeat({
+        projectId: 'fixture-project',
+        documentId: 'other-pcb',
+        documentType: 'pcb',
+      });
+      expect(gateway.getSelectedProject(owner)).toBeUndefined();
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      expect(selectionRows()).toBe(0);
+      await sendHeartbeat({
+        projectId: 'fixture-project',
+        documentId: 'fixture-pcb',
+        documentType: 'pcb',
+      });
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      expect(selectionRows()).toBe(0);
+    } finally {
+      await closeOpened();
+      db.close();
+    }
+  });
+
   it('fails closed on a lost durable mutation acknowledgement without replaying the native write', async () => {
     const db = new DatabaseSync(':memory:');
     try {
