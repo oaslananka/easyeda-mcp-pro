@@ -181,13 +181,17 @@ function completeVerifiedOAuthRequest(
   normalizedRequiredScopes: string[],
 ): void {
   const tokenScopes = extractTokenScopes(payload as Record<string, unknown>);
-  const currentGrant = hostedAuth?.checkAccessGrant({
+  const grantRequest = {
     ownerId: payload.sub ?? '',
     clientId: String(payload.azp),
     scopes: [...tokenScopes],
     issuedAt: payload.iat ?? 0,
     resource: config.OAUTH_AUDIENCE,
-  });
+  };
+  const hostedConsentEpoch = hostedAuth?.resolveAccessGrantEpoch?.(grantRequest);
+  const currentGrant = hostedAuth?.resolveAccessGrantEpoch
+    ? Boolean(hostedConsentEpoch)
+    : hostedAuth?.checkAccessGrant(grantRequest);
   if (currentGrant === false) {
     // A revoked grant cannot be refreshed by reusing its old bearer token.
     // Treat it as invalid credentials so OAuth clients can relink.
@@ -233,7 +237,9 @@ function completeVerifiedOAuthRequest(
     clientId,
     scopes: [...tokenScopes],
     expiresAt: typeof claims.exp === 'number' ? claims.exp : undefined,
-    extra: claims,
+    // Override any similarly named token claim. Only the server-owned
+    // consent lookup may supply this value.
+    extra: { ...claims, hostedConsentEpoch },
   };
   res.locals.claims = payload;
   next();

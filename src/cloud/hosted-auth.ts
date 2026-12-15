@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { parseTrustedProxyIp } from './trusted-ingress.js';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
@@ -83,9 +84,12 @@ function storedStringArray(raw: unknown): string[] {
   }
 }
 
-function hasActiveClientGrant(database: DatabaseSync, request: HostedAccessGrant): boolean {
+function activeClientGrantEpoch(
+  database: DatabaseSync,
+  request: HostedAccessGrant,
+): string | undefined {
   if (!request.ownerId || !request.clientId || !Number.isSafeInteger(request.issuedAt)) {
-    return false;
+    return undefined;
   }
   try {
     const revoked = database
@@ -96,18 +100,25 @@ function hasActiveClientGrant(database: DatabaseSync, request: HostedAccessGrant
     // JWT iat is second-resolution. Reject the whole revocation second;
     // a re-grant must mint a NEW token in a later second to regain access.
     if (typeof revoked?.revokedAt === 'number' && request.issuedAt <= revoked.revokedAt) {
-      return false;
+      return undefined;
     }
+    const revision = database
+      .prepare(
+        'SELECT "revision" FROM "cloudClientConsentRevision" WHERE "userId" = ? AND "clientId" = ?',
+      )
+      .get(request.ownerId, request.clientId) as { revision: number } | undefined;
     const grants = database
       .prepare(
-        'SELECT "scopes", "resources", "createdAt" FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ?',
+        'SELECT "id", "scopes", "resources", "createdAt", "updatedAt" FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ?',
       )
       .all(request.ownerId, request.clientId) as Array<{
+      id: string;
       scopes: unknown;
       resources?: unknown;
       createdAt: unknown;
+      updatedAt: unknown;
     }>;
-    return grants.some((grant) => {
+    const matching = grants.filter((grant) => {
       const createdAt = typeof grant.createdAt === 'string' ? Date.parse(grant.createdAt) : NaN;
       if (!Number.isFinite(createdAt) || request.issuedAt < Math.floor(createdAt / 1000)) {
         return false;
@@ -117,9 +128,38 @@ function hasActiveClientGrant(database: DatabaseSync, request: HostedAccessGrant
       const resources = grant.resources == null ? [] : storedStringArray(grant.resources);
       return resources.length === 0 || resources.includes(request.resource);
     });
+    if (!matching.length) return undefined;
+    // Bind reusable native consent to this verified OAuth grant generation,
+    // not to a bearer token or a stable client ID alone. Refreshing the
+    // same scope set does not alter the generation; revoking or replacing
+    // consent does. Hash only non-secret database identifiers/metadata.
+    const generation = matching
+      .map((grant) =>
+        JSON.stringify([
+          grant.id,
+          grant.createdAt,
+          grant.updatedAt,
+          storedStringArray(grant.scopes).sort(),
+          storedStringArray(grant.resources).sort(),
+        ]),
+      )
+      .sort();
+    return createHash('sha256')
+      .update(
+        JSON.stringify([
+          request.ownerId,
+          request.clientId,
+          request.resource,
+          [...new Set(request.scopes)].sort(),
+          revoked?.revokedAt ?? null,
+          revision?.revision ?? 0,
+          generation,
+        ]),
+      )
+      .digest('hex');
   } catch {
     // No implicit permission on missing DB tables, closed database or storage errors.
-    return false;
+    return undefined;
   }
 }
 
@@ -131,6 +171,8 @@ export interface HostedAuth {
   installGrantProtection(): void;
   /** Called after signature verification on every protected Cloud request. */
   checkAccessGrant(request: HostedAccessGrant): boolean;
+  /** Server-derived generation of a currently valid consent, not a JWT claim. */
+  resolveAccessGrantEpoch?(request: HostedAccessGrant): string | undefined;
   handler(request: Request): Promise<Response>;
   getSessionUser(headers: Headers): Promise<{ id: string; name: string; email: string } | null>;
   verifySignedQuery(query: string): Promise<boolean>;
@@ -198,6 +240,37 @@ export function createHostedAuth(
           "revokedAt" INTEGER NOT NULL,
           PRIMARY KEY ("userId", "clientId")
         );
+        CREATE TABLE IF NOT EXISTS "cloudClientConsentRevision" (
+          "userId" TEXT NOT NULL, "clientId" TEXT NOT NULL,
+          "revision" INTEGER NOT NULL,
+          PRIMARY KEY ("userId", "clientId")
+        );
+        CREATE TRIGGER IF NOT EXISTS "cloudConsentRevisionInserted"
+        AFTER INSERT ON "oauthConsent" WHEN NEW."userId" IS NOT NULL
+        BEGIN
+          INSERT INTO "cloudClientConsentRevision" VALUES (NEW."userId", NEW."clientId", 1)
+          ON CONFLICT ("userId", "clientId") DO UPDATE SET "revision" = "revision" + 1;
+        END;
+        CREATE TRIGGER IF NOT EXISTS "cloudConsentRevisionUpdated"
+        AFTER UPDATE ON "oauthConsent" WHEN OLD."userId" IS NOT NULL
+        BEGIN
+          INSERT INTO "cloudClientConsentRevision" VALUES (OLD."userId", OLD."clientId", 1)
+          ON CONFLICT ("userId", "clientId") DO UPDATE SET "revision" = "revision" + 1;
+        END;
+        CREATE TRIGGER IF NOT EXISTS "cloudConsentRevisionMoved"
+        AFTER UPDATE ON "oauthConsent"
+        WHEN NEW."userId" IS NOT NULL AND
+          (NEW."userId" IS NOT OLD."userId" OR NEW."clientId" IS NOT OLD."clientId")
+        BEGIN
+          INSERT INTO "cloudClientConsentRevision" VALUES (NEW."userId", NEW."clientId", 1)
+          ON CONFLICT ("userId", "clientId") DO UPDATE SET "revision" = "revision" + 1;
+        END;
+        CREATE TRIGGER IF NOT EXISTS "cloudConsentRevisionDeleted"
+        AFTER DELETE ON "oauthConsent" WHEN OLD."userId" IS NOT NULL
+        BEGIN
+          INSERT INTO "cloudClientConsentRevision" VALUES (OLD."userId", OLD."clientId", 1)
+          ON CONFLICT ("userId", "clientId") DO UPDATE SET "revision" = "revision" + 1;
+        END;
         CREATE TRIGGER IF NOT EXISTS "cloudConsentRemoved"
         AFTER DELETE ON "oauthConsent"
         WHEN OLD."userId" IS NOT NULL
@@ -209,7 +282,8 @@ export function createHostedAuth(
         END;
       `);
     },
-    checkAccessGrant: (request) => hasActiveClientGrant(settings.database, request),
+    checkAccessGrant: (request) => Boolean(activeClientGrantEpoch(settings.database, request)),
+    resolveAccessGrantEpoch: (request) => activeClientGrantEpoch(settings.database, request),
     handler: provider.handler,
     async getSessionUser(headers) {
       const result = await provider.api.getSession({ headers });

@@ -73,11 +73,11 @@ describe('Remote Relay documentation policy', () => {
     expect(latest).toContain('byte-identical after saves');
     expect(latest).toContain('automatic dialog dismissal remains a UX limitation');
     expect(latest).toContain('not all write/export tools');
-    expect(latest).toContain('two-hour relay sessions');
-    expect(latest).toContain('23-hour remembered-device expiry');
+    expect(latest).toContain('supersedes legacy user-facing timed approval');
+    expect(latest).toContain('same-device/same-design reconnection');
     expect(latest).toContain('live insufficient OAuth scope');
-    expect(latest).toContain('natural expiry and broader interruption scenarios');
-    expect(latest).toContain('whole-system sleep, browser background throttling');
+    expect(latest).toContain('authorization and transparent interruption recovery');
+    expect(latest).toContain('not evidence that');
     expect(latest).toContain('Independent second-human acceptance');
     expect(latest).toContain('public rollout #850 remains HOLD');
     const prior1261 = status
@@ -106,9 +106,7 @@ describe('Remote Relay documentation policy', () => {
     expect(status).toContain('Hosted Cloud 1.17.0');
     expect(status).toContain('issuecomment-7051285101');
     expect(status).toContain('public rollout #850 remains HOLD');
-    expect(status).toContain(
-      'Naturally elapsed remembered-device expiry remains unverified in production',
-    );
+    expect(status).toContain('timed user-facing expiry is not an active rollout objective');
     expect(status).toContain('revocation preventing a');
     expect(modes).not.toContain('the GitHub\nprovider callback');
     expect(guide).not.toContain('#1057 is Draft');

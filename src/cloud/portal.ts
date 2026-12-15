@@ -52,7 +52,7 @@ const workspaceNavigation = `<nav class="workspace-nav" aria-label="Workspace na
 
 function page(title: string, body: string, state: 'sign-in' | 'consent' | 'account'): string {
   return `<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
 <title>${escaped(title)} · EasyEDA MCP Pro Cloud</title><link rel="stylesheet" href="/assets/easyeda-cloud.css?v=${cssVersion}"></head>
 <body><a class="skip-link" href="#cloud-root">Skip to main content</a><div class="wrap${state === 'account' ? ' workspace-shell' : ''}">
 <header class="nav"><a class="brand" href="/" aria-label="EasyEDA MCP Pro Cloud"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke="currentColor" stroke-width="1.8" fill="rgba(14, 165, 233, 0.15)"/><path d="M7 8h6M7 12h4M7 16h7M17 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="8" r="1.5" fill="currentColor"/><circle cx="17" cy="16" r="1.5" fill="currentColor"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/><circle cx="11" cy="12" r="1.5" fill="currentColor"/></svg></span><span class="brand-name">EasyEDA <span>MCP Pro</span></span></a><div class="nav-right"><span class="tag"><span class="tag-dot" aria-hidden="true"></span>Cloud preview</span><a class="nav-link" href="https://github.com/oaslananka/easyeda-mcp-pro">GitHub <span class="nav-arrow" aria-hidden="true">↗</span></a></div></header>
@@ -172,7 +172,7 @@ const account = (): string =>
 <section class="panel clients-panel" aria-labelledby="clients-title">
 <div class="section-heading"><div><p class="section-kicker">PERMISSIONS</p><h2 id="clients-title">Authorized MCP clients</h2></div>
 <button class="btn subtle small" id="refresh-clients" type="button">↻ Refresh</button></div>
-<p class="section-description">Review each client's permissions. Each MCP client has its own Read, Write, Export and Admin permissions. Manage access here. For verified clients and selected projects, EasyEDA asks once to allow routine edits or local exports for up to 30 minutes; high-risk actions still need individual approval. Revoke client access here to stop its future calls.</p>
+<p class="section-description">Review each client's permissions. Each MCP client has its own Read, Write, Export and Admin permissions. Manage access here. For verified clients and selected projects, EasyEDA asks once to allow eligible routine edits or local exports while that client and design remain authorized; high-risk actions still need individual approval. Revoke client access here to stop its future calls.</p>
 <div id="clients" aria-live="polite"><div class="empty">Checking authorizations…</div></div></section>
 <div class="account-actions"><button id="sign-out" class="btn subtle small" type="button">Sign out</button></div>`,
     'account',
@@ -184,14 +184,14 @@ const PERMISSION_DETAILS = new Map<string, readonly [title: string, detail: stri
     'easyeda.write',
     [
       'Request design changes',
-      'Routine edits need one EasyEDA project-session approval for up to 30 minutes; high-risk actions require separate approval.',
+      'Routine edits need one EasyEDA approval for the authorized client and selected design; high-risk actions require separate approval.',
     ],
   ],
   [
     'easyeda.export',
     [
       'Export design files',
-      'Local artifact exports can share a separate 30-minute EasyEDA project-session approval; external actions remain individually guarded.',
+      'Local artifact exports can share a separate EasyEDA approval for the authorized client and selected design; external actions remain individually guarded.',
     ],
   ],
   [

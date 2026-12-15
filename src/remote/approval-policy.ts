@@ -5,6 +5,7 @@ export interface ApprovalRequestInput {
   userId: string;
   /** OAuth app identity when authenticated; blocks cross-client approval consumption. */
   clientId?: string;
+  hostedConsentEpoch?: string;
   /** A per-action approval cannot silently become project-wide authorization. */
   allowsProjectSession?: boolean;
   sessionId: string;
@@ -46,6 +47,7 @@ function sameApprovalContext(
   input: {
     userId: string;
     clientId?: string;
+    hostedConsentEpoch?: string;
     sessionId: string;
     toolName: string;
     inputHash: string;
@@ -55,6 +57,7 @@ function sameApprovalContext(
   return (
     record.userId === input.userId &&
     record.clientId === input.clientId &&
+    record.hostedConsentEpoch === input.hostedConsentEpoch &&
     record.sessionId === input.sessionId &&
     record.toolName === input.toolName &&
     record.inputHash === input.inputHash &&
@@ -87,6 +90,7 @@ export class ApprovalStore {
     approvalId: string;
     userId: string;
     clientId?: string;
+    hostedConsentEpoch?: string;
     activeProject?: ActiveProject;
     sessionId: string;
     toolName: string;
@@ -112,6 +116,7 @@ export class ApprovalStore {
   findRetryable(input: {
     userId: string;
     clientId?: string;
+    hostedConsentEpoch?: string;
     activeProject?: ActiveProject;
     sessionId: string;
     toolName: string;

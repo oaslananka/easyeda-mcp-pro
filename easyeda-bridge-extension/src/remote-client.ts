@@ -1,3 +1,4 @@
+import { signHostedDeviceChallenge, type HostedDeviceKey } from './hosted-device-trust.js';
 import { validateCustomRemoteRelayUrl } from './connection-policy.js';
 import type { RuntimeTimerHandle, RuntimeTimers } from './runtime-timers.js';
 
@@ -50,6 +51,7 @@ interface RemoteRelayClientOptions {
   onPayloadLimit?: (maxBytes: number | undefined) => void;
   /** Called only after the server confirms a trusted Hosted Cloud device. */
   onTrustedCredential?: (credential: string, freshOwnerConsent: boolean) => void;
+  onTrustedDeviceKey?: (key: HostedDeviceKey) => void;
   /** Clear persisted trust on owner disconnect, revocation or failed resume. */
   onTrustedCredentialInvalidated?: () => void;
   timers: RuntimeTimers;
@@ -62,6 +64,7 @@ interface RemoteRelayConnectInput {
   pairingCode?: string;
   resumeCredential?: string;
   rememberHostedDevice?: boolean;
+  deviceKey?: HostedDeviceKey;
 }
 
 interface RemoteEnvelope {
@@ -182,6 +185,13 @@ export class RemoteRelayClient {
   connect(input: RemoteRelayConnectInput): void {
     this.disconnect('replaced');
     const relayUrl = validateCustomRemoteRelayUrl(input.relayUrl ?? DEFAULT_HOSTED_RELAY_URL);
+    if (
+      input.deviceKey &&
+      (input.mode !== 'hosted' || relayUrl !== OFFICIAL_HOSTED_RELAY_URL || input.resumeCredential)
+    ) {
+      this.options.showToast('Remembered device keys are only for official Cloud.');
+      return;
+    }
     this.desiredConnection = { ...input, relayUrl };
     this.status = {
       mode: input.mode,
@@ -304,8 +314,22 @@ export class RemoteRelayClient {
       lastError: undefined,
     };
     this.startHeartbeatTimer();
-    this.send({
+    if (this.desiredConnection?.deviceKey) {
+      this.send({ type: 'device_challenge_request' });
+      return;
+    }
+    this.sendRegistration(socket, pairingCode, activeProject);
+  }
+
+  private sendRegistration(
+    socket: WebSocket,
+    pairingCode: string | undefined,
+    activeProject: RemoteActiveProject | undefined,
+    deviceProof?: { publicKey: string; signature: string },
+  ): void {
+    this.sendForSocket(socket, {
       type: 'register_session',
+      ...(deviceProof ? { deviceProof } : {}),
       extensionVersion: this.options.extensionVersion,
       mode: this.status.mode,
       ...(pairingCode ? { pairingCode } : {}),
@@ -322,11 +346,37 @@ export class RemoteRelayClient {
     );
   }
 
+  private async handleDeviceChallenge(socket: WebSocket, message: RemoteEnvelope): Promise<void> {
+    const connection = this.desiredConnection;
+    const key = connection?.deviceKey;
+    if (!key || typeof message.challenge !== 'string' || this.status.state !== 'connected') return;
+    const signature = await signHostedDeviceChallenge(key, message.challenge);
+    if (socket !== this.socket || connection !== this.desiredConnection) return;
+    if (!signature) {
+      this.disconnect('user_disabled');
+      this.options.showToast('Cloud device authentication is unavailable. Reconnect explicitly.');
+      return;
+    }
+    const activeProject = await this.readCurrentProject();
+    if (socket !== this.socket || connection !== this.desiredConnection) return;
+    this.status = { ...this.status, activeProject };
+    this.sendRegistration(socket, connection.pairingCode, activeProject, {
+      publicKey: key.publicKey,
+      signature,
+    });
+  }
+
+  private pairingFailed(message: RemoteEnvelope): boolean {
+    const connection = this.desiredConnection;
+    if (!connection) return false;
+    if (connection.deviceKey) return message.paired !== true || message.deviceKeyAccepted !== true;
+    return (
+      message.paired === false && Boolean(connection.pairingCode || connection.resumeCredential)
+    );
+  }
+
   private handleSessionRegistered(message: RemoteEnvelope): void {
-    if (
-      message.paired === false &&
-      (this.desiredConnection?.pairingCode || this.desiredConnection?.resumeCredential)
-    ) {
+    if (this.pairingFailed(message)) {
       // Pairing codes are single-use: a reconnect cannot reuse one from
       // the previous session, nor stay silently connected without an owner.
       const hint =
@@ -357,7 +407,7 @@ export class RemoteRelayClient {
     const remainingMs = expiresAt - Date.now();
     if (!Number.isFinite(remainingMs) || remainingMs <= 0) return;
     // This timer only closes the old socket. The existing reconnect path
-    // must present a current owner-bound credential and clear old selection.
+    // must present a current owner-bound credential; the server may preserve the exact selected document.
     const delay = Math.min(remainingMs, Math.max(1_000, remainingMs - SESSION_RECONNECT_MARGIN_MS));
     const socket = this.socket;
     if (!socket) return;
@@ -406,7 +456,10 @@ export class RemoteRelayClient {
       pairingCode: undefined,
       ...(credential ? { resumeCredential: credential } : {}),
     };
-    if (credential && connection.rememberHostedDevice) {
+    if (connection.deviceKey && connection.pairingCode && message.deviceKeyAccepted === true) {
+      this.options.onTrustedDeviceKey?.(connection.deviceKey);
+    }
+    if (credential && connection.rememberHostedDevice && !connection.deviceKey) {
       this.options.onTrustedCredential?.(credential, Boolean(connection.pairingCode));
     }
   }
@@ -439,8 +492,17 @@ export class RemoteRelayClient {
       });
       return;
     }
+    if (message.type === 'device_challenge') {
+      void this.handleDeviceChallenge(socket, message);
+      return;
+    }
     if (message.type === 'session_registered') {
       this.handleSessionRegistered(message);
+      return;
+    }
+    if (message.type === 'error' && message.code === 'DEVICE_PROOF_INVALID') {
+      this.disconnect('user_disabled');
+      this.options.showToast('Cloud device authentication failed. Reconnect explicitly.');
       return;
     }
     if (message.type === 'error' && message.code === 'SESSION_REVOKED') {
@@ -638,7 +700,8 @@ export class RemoteRelayClient {
       this.desiredConnection &&
       this.status.state === 'paired' &&
       !this.desiredConnection.pairingCode &&
-      !this.desiredConnection.resumeCredential
+      !this.desiredConnection.resumeCredential &&
+      !this.desiredConnection.deviceKey
     ) {
       // The one-time pairing was consumed but the server did not issue a
       // resumable credential. Never reconnect as an unpaired device silently.

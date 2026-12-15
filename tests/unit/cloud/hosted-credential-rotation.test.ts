@@ -13,7 +13,7 @@ import { HostedUsageStore } from '../../../src/cloud/usage.js';
 const origin = 'http://127.0.0.1:3997';
 const redirectUri = 'http://127.0.0.1/callback';
 const resource = origin + '/mcp';
-const scopes = 'easyeda.read offline_access';
+const scopes = 'easyeda.read easyeda.write offline_access';
 
 async function open(database: DatabaseSync, secret: string) {
   const auth = createHostedAuth({
@@ -174,6 +174,61 @@ function resetFixtureAuthentication(database: DatabaseSync) {
 }
 
 describe('Hosted credential incident recovery (in-memory synthetic identities)', () => {
+  it('refreshes a valid access token without changing its native consent generation or browser login', async () => {
+    const database = new DatabaseSync(':memory:');
+    const secret = randomBytes(32).toString('hex');
+    try {
+      const auth = await open(database, secret);
+      const f = await fixture(database, secret);
+      const owner = await f.saveUser(
+        f.createUser({ email: 'refresh@test.invalid', name: 'Refresh fixture' }),
+      );
+      const headers = await f.getAuthHeaders({ userId: owner.id });
+      const clientId = await register(auth, headers);
+      const initial = await issue(auth, headers, clientId);
+      const initialClaims = (await verify(await jwks(auth), initial.access_token)).payload;
+      const grant = {
+        ownerId: owner.id,
+        clientId,
+        resource,
+        scopes: scopes.split(' '),
+        issuedAt: initialClaims.iat!,
+      };
+      const epoch = auth.resolveAccessGrantEpoch!(grant);
+      expect(epoch).toMatch(/^[a-f0-9]{64}$/);
+      const store = new HostedDeviceResumeStore(database);
+      store.issue(owner.id, 'refresh-fixture-session', 'candidate');
+      const design = { projectId: 'fixture-project', documentId: 'fixture-document' };
+      expect(store.selectDesign(owner.id, 'refresh-fixture-session', design)).toBe(true);
+      const consent = { ...design, clientId, consentEpoch: epoch!, riskLevel: 'write' as const };
+      expect(store.allowRoutineConsent(owner.id, 'refresh-fixture-session', consent)).toBe(true);
+
+      // Recreate the real provider on the same database and signing configuration.
+      const restarted = await open(database, secret);
+      expect((await restarted.getSessionUser(headers))?.id).toBe(owner.id);
+      const response = await request(
+        restarted,
+        '/api/auth/oauth2/token',
+        undefined,
+        new URLSearchParams({
+          grant_type: 'refresh_token',
+          client_id: clientId,
+          refresh_token: initial.refresh_token,
+          resource,
+        }),
+      );
+      expect(response.status).toBe(200);
+      const refreshed = (await response.json()) as { access_token: string; refresh_token: string };
+      const claims = (await verify(await jwks(restarted), refreshed.access_token)).payload;
+      expect(claims).toMatchObject({ sub: owner.id, azp: clientId });
+      expect(restarted.resolveAccessGrantEpoch!({ ...grant, issuedAt: claims.iat! })).toBe(epoch);
+      expect(store.hasRoutineConsent(owner.id, 'refresh-fixture-session', consent)).toBe(true);
+      expect((await restarted.getSessionUser(headers))?.id).toBe(owner.id);
+    } finally {
+      database.close();
+    }
+  });
+
   it('requires key retirement and fresh consent, rather than assuming a secret-only change revokes existing authority', async () => {
     const database = new DatabaseSync(':memory:');
     const previousSecret = randomBytes(32).toString('hex');

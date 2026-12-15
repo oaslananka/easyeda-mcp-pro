@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, createPublicKey, randomBytes, randomUUID, verify } from 'node:crypto';
 import type { Server as HttpServer, IncomingMessage } from 'node:http';
 import type { Express, Request, Response } from 'express';
 import { WebSocketServer, type WebSocket } from 'ws';
@@ -146,9 +146,25 @@ type ResolvedRemoteConnection =
     }
   | RemoteGatewayFailure;
 
+export interface HostedSelectedDesign {
+  projectId: string;
+  documentId: string;
+}
+
+export interface HostedRoutineConsent extends HostedSelectedDesign {
+  clientId: string;
+  consentEpoch: string;
+  riskLevel: 'write' | 'export';
+}
+
 /** Authenticated owner/device association implemented only in Hosted Cloud. */
 export interface RemoteDeviceResumeStore {
-  issue(userId: string, sessionId: string, extensionVersion: string): string;
+  issue(userId: string, sessionId: string, extensionVersion: string, publicKey?: string): string;
+  redeemKey(
+    publicKey: string,
+    sessionId: string,
+    extensionVersion: string,
+  ): { userId: string; previousSessionId: string } | undefined;
   redeem(
     credential: string,
     nextSessionId: string,
@@ -157,6 +173,13 @@ export interface RemoteDeviceResumeStore {
   list(userId: string): ManagedExtensionSession[];
   revoke(userId: string, sessionId: string): boolean;
   revokeDevice(userId: string, deviceId: string): string | undefined;
+  selectDesign(userId: string, sessionId: string, design: HostedSelectedDesign): boolean;
+  getSelectedDesign(userId: string, sessionId: string): HostedSelectedDesign | undefined;
+  clearSelectedDesign(userId: string, sessionId: string): void;
+  hasRoutineConsent(userId: string, sessionId: string, consent: HostedRoutineConsent): boolean;
+  allowRoutineConsent(userId: string, sessionId: string, consent: HostedRoutineConsent): boolean;
+  markPendingMutation(userId: string, sessionId: string, requestId: string): boolean;
+  completePendingMutation(userId: string, sessionId: string, requestId: string): void;
 }
 
 export interface RemoteGatewayOptions {
@@ -611,7 +634,32 @@ export class RemoteGateway {
       session.sessionId,
       session.activeProject.projectId,
       riskLevel,
+      identity.hostedConsentEpoch ?? null,
     ]);
+  }
+
+  private durableRoutineConsent(
+    identity: RemoteIdentity,
+    session: ExtensionSession,
+    riskLevel: RemoteRiskLevel,
+  ): HostedRoutineConsent | undefined {
+    const { projectId, documentId } = session.activeProject ?? {};
+    if (
+      !this.continuousHostedConsent(identity, session) ||
+      !identity.clientId ||
+      !identity.hostedConsentEpoch ||
+      !projectId ||
+      !documentId ||
+      (riskLevel !== 'write' && riskLevel !== 'export')
+    )
+      return undefined;
+    return {
+      projectId,
+      documentId,
+      clientId: identity.clientId,
+      consentEpoch: identity.hostedConsentEpoch,
+      riskLevel,
+    };
   }
 
   private hasProjectSessionGrant(
@@ -622,6 +670,12 @@ export class RemoteGateway {
   ): boolean {
     const key = this.projectGrantKey(identity, session, riskLevel);
     if (!key) return false;
+    if (this.resumeStore && this.continuousHostedConsent(identity, session)) {
+      const consent = this.durableRoutineConsent(identity, session, riskLevel);
+      return Boolean(
+        consent && this.resumeStore.hasRoutineConsent(identity.userId, session.sessionId, consent),
+      );
+    }
     const expiry = this.projectSessionGrants.get(key);
     if (expiry === undefined) return false;
     if (expiry <= now.getTime()) {
@@ -629,6 +683,21 @@ export class RemoteGateway {
       return false;
     }
     return true;
+  }
+
+  private continuousHostedConsent(identity: RemoteIdentity, session: ExtensionSession): boolean {
+    return (
+      this.explicitSelectionRequired &&
+      session.mode === 'hosted' &&
+      Boolean(identity.hostedConsentEpoch) &&
+      this.selectedProjects.get(identity.userId)?.sessionId === session.sessionId
+    );
+  }
+
+  private routineConsentDuration(identity: RemoteIdentity, session: ExtensionSession): string {
+    return this.continuousHostedConsent(identity, session)
+      ? 'until access or project selection changes'
+      : 'for 30 minutes';
   }
 
   private allowProjectSession(
@@ -639,13 +708,18 @@ export class RemoteGateway {
   ): void {
     const key = this.projectGrantKey(identity, session, riskLevel);
     if (!key) return;
-    // Fixed duration, no sliding renewal, bounded by the native session.
-    // Token expiry is checked on every call; refreshing an OAuth token for
-    // the same verified client must not force another native prompt.
-    const expiry = Math.min(
-      now.getTime() + this.projectSessionGrantTtlMs,
-      session.expiresAt.getTime(),
-    );
+    if (this.resumeStore && this.continuousHostedConsent(identity, session)) {
+      const consent = this.durableRoutineConsent(identity, session, riskLevel);
+      if (consent)
+        this.resumeStore.allowRoutineConsent(identity.userId, session.sessionId, consent);
+      return;
+    }
+    // Hosted native consent is not a bearer credential: current OAuth
+    // consent, scope, exact selection and a live transport are checked for
+    // each action. Custom/legacy identities retain their existing time cap.
+    const expiry = this.continuousHostedConsent(identity, session)
+      ? Number.POSITIVE_INFINITY
+      : Math.min(now.getTime() + this.projectSessionGrantTtlMs, session.expiresAt.getTime());
     if (expiry <= now.getTime()) return;
     if (this.projectSessionGrants.size >= 512) {
       for (const [entry, deadline] of this.projectSessionGrants) {
@@ -662,7 +736,9 @@ export class RemoteGateway {
   private revokeProjectSessionGrants(sessionId: string): void {
     for (const key of this.projectSessionGrants.keys()) {
       const values = JSON.parse(key) as string[];
-      if (values[2] === sessionId) this.projectSessionGrants.delete(key);
+      if (values[2] === sessionId) {
+        this.projectSessionGrants.delete(key);
+      }
     }
   }
 
@@ -683,32 +759,43 @@ export class RemoteGateway {
     );
   }
 
+  private durableSelectionMatches(owner: string, session: ExtensionSession): boolean {
+    if (!this.resumeStore || !this.explicitSelectionRequired || session.mode !== 'hosted')
+      return true;
+    const selected = this.resumeStore.getSelectedDesign(owner, session.sessionId);
+    return Boolean(selected && matchesExpectedDocument(session.activeProject, selected));
+  }
+
+  private missingOwnerSelection(identity: RemoteIdentity): RemoteGatewayFailure {
+    const sessions = this.listPairedExtensions(identity);
+    if (sessions.length === 0) {
+      return gatewayError(
+        404,
+        'SESSION_UNPAIRED',
+        'Pair your EasyEDA extension from your Cloud account before using MCP.',
+      );
+    }
+    if (!sessions.some((session) => session.connected)) {
+      return gatewayError(
+        424,
+        'SESSION_DISCONNECTED',
+        'Your linked EasyEDA extension is offline. Open EasyEDA and allow its existing Cloud pairing to reconnect. Generate a new pairing code only if pairing expired or was revoked.',
+      );
+    }
+    return gatewayError(
+      409,
+      'PROJECT_INACTIVE',
+      'Select an EasyEDA extension and its active project in your Cloud account before using MCP.',
+    );
+  }
+
   private resolveOwnerSelection(
     identity: RemoteIdentity,
     requestedSessionId?: string,
   ): { ok: true; sessionId?: string } | RemoteGatewayFailure {
     const selected = this.selectedProjects.get(identity.userId);
     if (this.explicitSelectionRequired && !selected) {
-      const sessions = this.listPairedExtensions(identity);
-      if (sessions.length === 0) {
-        return gatewayError(
-          404,
-          'SESSION_UNPAIRED',
-          'Pair your EasyEDA extension from your Cloud account before using MCP.',
-        );
-      }
-      if (!sessions.some((session) => session.connected)) {
-        return gatewayError(
-          424,
-          'SESSION_DISCONNECTED',
-          'Your linked EasyEDA extension is offline. Open EasyEDA and allow its existing Cloud pairing to reconnect. Generate a new pairing code only if pairing expired or was revoked.',
-        );
-      }
-      return gatewayError(
-        409,
-        'PROJECT_INACTIVE',
-        'Select an EasyEDA extension and its active project in your Cloud account before using MCP.',
-      );
+      return this.missingOwnerSelection(identity);
     }
     if (!selected) return { ok: true, sessionId: requestedSessionId };
     if (requestedSessionId && requestedSessionId !== selected.sessionId) {
@@ -729,7 +816,10 @@ export class RemoteGateway {
       const recovery = this.replacementSelectionFailure(identity, selected.sessionId);
       if (recovery) return recovery;
     }
-    if (projectIdentity(current.activeProject) !== selected.projectKey) {
+    if (
+      projectIdentity(current.activeProject) !== selected.projectKey ||
+      (current.connected && !this.durableSelectionMatches(identity.userId, current))
+    ) {
       return gatewayError(
         409,
         'PROJECT_INACTIVE',
@@ -836,6 +926,7 @@ export class RemoteGateway {
     const existing = this.approvals.findRetryable({
       userId: input.identity.userId,
       clientId: input.identity.clientId,
+      hostedConsentEpoch: input.identity.hostedConsentEpoch,
       activeProject: input.session.activeProject,
       sessionId: input.session.sessionId,
       toolName: input.toolName,
@@ -854,13 +945,17 @@ export class RemoteGateway {
           : ''
       }${
         allowsProjectSession
-          ? `. Approve routine ${input.riskLevel} actions from this MCP client on this project for 30 minutes; destructive actions always need a separate approval.`
+          ? `. Approve routine ${input.riskLevel} actions from this MCP client on this project ${this.routineConsentDuration(
+              input.identity,
+              input.session,
+            )}; destructive actions always need a separate approval.`
           : ''
       }`;
       this.approvals.request({
         approvalId,
         userId: input.identity.userId,
         clientId: input.identity.clientId,
+        hostedConsentEpoch: input.identity.hostedConsentEpoch,
         allowsProjectSession,
         sessionId: input.session.sessionId,
         toolName: input.toolName,
@@ -929,6 +1024,7 @@ export class RemoteGateway {
       approvalId: input.approvalId,
       userId: input.identity.userId,
       clientId: input.identity.clientId,
+      hostedConsentEpoch: input.identity.hostedConsentEpoch,
       activeProject: input.session.activeProject,
       sessionId: input.session.sessionId,
       toolName: input.toolName,
@@ -1050,37 +1146,71 @@ export class RemoteGateway {
   }
 
   /**
-   * A resume identifies the extension's owner only. It never restores OAuth
-   * grants, an owner-selected native document, or pending write approvals.
+   * A resume authenticates the same device association. It may restore the
+   * existing exact document selection and scoped continuous native consent
+   * across gateway restarts, never OAuth grants or pending/one-use approvals.
    */
   private issueOrResumeHostedDevice(
     session: ExtensionSession,
     pairingCode?: string,
     resumeCredential?: string,
+    publicKey?: string,
   ): string | undefined {
     const store = this.resumeStore;
     if (!store || session.mode !== 'hosted') return undefined;
     if (session.userId && pairingCode) {
-      return store.issue(session.userId, session.sessionId, session.extensionVersion);
+      const credential = store.issue(
+        session.userId,
+        session.sessionId,
+        session.extensionVersion,
+        publicKey,
+      );
+      return publicKey ? undefined : credential;
     }
-    if (session.userId || !resumeCredential) return undefined;
-    const resumed = store.redeem(resumeCredential, session.sessionId, session.extensionVersion);
+    if (session.userId || pairingCode) return undefined;
+    const resumed = publicKey
+      ? store.redeemKey(publicKey, session.sessionId, session.extensionVersion)
+      : resumeCredential
+        ? store.redeem(resumeCredential, session.sessionId, session.extensionVersion)
+        : undefined;
     if (!resumed) return undefined;
     if (!this.router.bindResumedOwner(session.sessionId, resumed.userId)) {
       throw new Error('A verified device association could not be bound to the relay.');
     }
     this.invalidatePreviousResumedSession(resumed.previousSessionId, session.sessionId);
+    this.restoreDurableSelection(session);
     this.audit.record({
       event: 'remote.session.paired',
       mode: session.mode,
       userId: resumed.userId,
       sessionId: session.sessionId,
     });
-    return resumed.credential;
+    return 'credential' in resumed ? String(resumed.credential) : undefined;
+  }
+
+  private restoreDurableSelection(session: ExtensionSession): void {
+    if (!this.explicitSelectionRequired || !session.userId || !this.resumeStore) return;
+    const selected = this.resumeStore.getSelectedDesign(session.userId, session.sessionId);
+    if (!selected) return;
+    if (!matchesExpectedDocument(session.activeProject, selected)) {
+      this.resumeStore.clearSelectedDesign(session.userId, session.sessionId);
+      this.clearSessionSelection(session.sessionId);
+      return;
+    }
+    const projectKey = projectIdentity(session.activeProject);
+    if (!projectKey) return;
+    this.selectedProjects.set(session.userId, {
+      ...selected,
+      sessionId: session.sessionId,
+      projectKey,
+      projectName: session.activeProject?.projectName,
+      documentType: session.activeProject?.documentType ?? 'unknown',
+    });
   }
 
   private invalidatePreviousResumedSession(previousSessionId: string, nextSessionId: string): void {
     if (previousSessionId === nextSessionId) return;
+    this.clearSessionSelection(previousSessionId);
     const closeOld = this.connections.get(previousSessionId)?.closeConnection;
     this.disconnect(previousSessionId);
     this.router.forgetSession(previousSessionId);
@@ -1094,8 +1224,7 @@ export class RemoteGateway {
   listPairedExtensions(identity: RemoteIdentity): ManagedExtensionSession[] {
     const live = this.router.listPairedSessions(identity.userId);
     if (!this.resumeStore) return live;
-    // Show durable *offline* owner devices for revocation, without carrying
-    // native document selection across a restart.
+    // Show durable offline devices for revocation; no offline route is authorized.
     const durable = this.resumeStore.list(identity.userId);
     const authorized = new Map(durable.map((entry) => [entry.sessionId, entry]));
     const visible = live
@@ -1103,11 +1232,22 @@ export class RemoteGateway {
       .map((session) => {
         const device = authorized.get(session.sessionId);
         return session.mode === 'hosted' && device?.deviceId
-          ? { ...session, deviceId: device.deviceId }
+          ? { ...session, deviceId: device.deviceId, rememberedDevice: device.rememberedDevice }
           : session;
       });
     const present = new Set(visible.map((session) => session.sessionId));
     return [...visible, ...durable.filter((session) => !present.has(session.sessionId))];
+  }
+
+  private persistSelectedDesign(owner: string, session: ExtensionSession): boolean {
+    if (!this.resumeStore || !this.explicitSelectionRequired || session.mode !== 'hosted')
+      return true;
+    const { projectId, documentId } = session.activeProject ?? {};
+    return Boolean(
+      projectId &&
+      documentId &&
+      this.resumeStore.selectDesign(owner, session.sessionId, { projectId, documentId }),
+    );
   }
 
   /** An explicit selection pins both extension session and its active project identity. */
@@ -1131,18 +1271,27 @@ export class RemoteGateway {
       return false;
     }
     if (!matchesExpectedDocument(session.activeProject, expected)) return false;
-    const previousSelection = this.selectedProjects.get(identity.userId);
+    if (!this.persistSelectedDesign(identity.userId, session)) return false;
+    this.applySelectedProject(identity.userId, session, projectKey);
+    return true;
+  }
+
+  private applySelectedProject(owner: string, session: ExtensionSession, projectKey: string): void {
+    const previousSelection = this.selectedProjects.get(owner);
     // Explicitly selecting even the same project starts a fresh native consent epoch.
-    if (previousSelection) this.revokeProjectSessionGrants(previousSelection.sessionId);
-    this.selectedProjects.set(identity.userId, {
-      sessionId,
+    if (previousSelection) {
+      this.revokeProjectSessionGrants(previousSelection.sessionId);
+      this.approvals.deleteForSession(previousSelection.sessionId);
+      this.invocationGrants.deleteForSession(previousSelection.sessionId);
+    }
+    this.selectedProjects.set(owner, {
+      sessionId: session.sessionId,
       projectKey,
       projectId: session.activeProject?.projectId,
       documentId: session.activeProject?.documentId,
       projectName: session.activeProject?.projectName,
       documentType: session.activeProject?.documentType ?? 'unknown',
     });
-    return true;
   }
 
   getSelectedProject(identity: RemoteIdentity): Omit<SelectedProject, 'projectKey'> | undefined {
@@ -1156,7 +1305,8 @@ export class RemoteGateway {
       session.userId !== identity.userId ||
       !session.connected ||
       session.expiresAt.getTime() <= this.now().getTime() ||
-      projectIdentity(session.activeProject) !== selection.projectKey
+      projectIdentity(session.activeProject) !== selection.projectKey ||
+      !this.durableSelectionMatches(identity.userId, session)
     )
       return undefined;
     const { projectKey: _key, ...publicSelection } = selection;
@@ -1224,13 +1374,15 @@ export class RemoteGateway {
     }
   }
 
-  disconnect(sessionId: string): void {
+  disconnect(sessionId: string, preserveContinuous = false): void {
     const session = this.router.getSession(sessionId);
     this.router.disconnect(sessionId);
     this.connections.delete(sessionId);
     this.approvals.deleteForSession(sessionId);
     this.invocationGrants.deleteForSession(sessionId);
     this.revokeProjectSessionGrants(sessionId);
+    if (!preserveContinuous && session?.mode === 'hosted' && this.resumeStore)
+      this.clearSessionSelection(sessionId);
     if (session) {
       this.audit.record({
         event: 'remote.session.disconnected',
@@ -1241,7 +1393,32 @@ export class RemoteGateway {
     }
   }
 
+  private invalidateChangedDurableDesign(
+    sessionId: string,
+    activeProject: ExtensionSession['activeProject'],
+  ): void {
+    if (!this.resumeStore || !this.explicitSelectionRequired) return;
+    const owner = this.router.getSession(sessionId)?.userId;
+    if (!owner) return;
+    const selected = this.resumeStore.getSelectedDesign(owner, sessionId);
+    if (!selected || matchesExpectedDocument(activeProject, selected)) return;
+    this.clearSessionSelection(sessionId);
+    this.revokeProjectSessionGrants(sessionId);
+    this.approvals.deleteForSession(sessionId);
+    this.invocationGrants.deleteForSession(sessionId);
+  }
+
+  private clearSessionSelection(sessionId: string): void {
+    const owner = this.router.getSession(sessionId)?.userId;
+    if (owner && this.selectedProjects.get(owner)?.sessionId === sessionId) {
+      this.selectedProjects.delete(owner);
+    }
+    if (owner) this.resumeStore?.clearSelectedDesign(owner, sessionId);
+  }
+
   private quarantineSession(sessionId: string): void {
+    // An ambiguous native dispatch is not an ordinary reconnect.
+    this.clearSessionSelection(sessionId);
     const closeConnection = this.connections.get(sessionId)?.closeConnection;
     this.disconnect(sessionId);
     try {
@@ -1317,7 +1494,7 @@ export class RemoteGateway {
     const now = this.now();
     const inputHash = this.hashInput(input.input);
     // A caller may assert a lower risk than the server-resolved tool policy.
-    // A temporary native grant can never lower the effective risk tier.
+    // Reusable native consent can never lower the effective risk tier.
     const consentEligible = sessionConsentEligible(input, effectiveRisk);
     const reusable = Boolean(
       consentEligible && this.hasProjectSessionGrant(identity, route.session, effectiveRisk, now),
@@ -1801,12 +1978,116 @@ export class RemoteGateway {
     });
   }
 
+  private handleNativeSessionClose(
+    sessionId: string,
+    reason: string,
+    send: (payload: Record<string, unknown>) => void,
+  ): boolean {
+    if (reason === 'expired' || reason === 'disconnected') return true;
+    if (reason !== 'user_disabled' && reason !== 'replaced') return false;
+    const closing = this.router.getSession(sessionId);
+    this.clearSessionSelection(sessionId);
+    if (closing?.mode !== 'hosted' || !closing.userId || !this.resumeStore) return false;
+    // Explicit opt-out is not a transport interruption. Retire the association
+    // even if the local extension settings cannot clear.
+    try {
+      this.resumeStore.revoke(closing.userId, sessionId);
+    } catch {
+      send({
+        type: 'error',
+        code: 'DEVICE_RESUME_UNAVAILABLE',
+        message: 'Device removal could not be confirmed. Remove its access in Cloud.',
+      });
+    }
+    return false;
+  }
+
+  private markDurableDispatch(request: ToolRequestMessage): boolean {
+    if (!this.resumeStore || !this.explicitSelectionRequired) return true;
+    const session = this.router.getSession(request.sessionId);
+    if (session?.mode !== 'hosted') return true;
+    if (!session.userId) return false;
+    const selected = this.resumeStore.getSelectedDesign(session.userId, request.sessionId);
+    if (
+      !selected ||
+      !matchesExpectedDocument(request.activeProjectHint, selected) ||
+      !matchesExpectedDocument(session.activeProject, selected)
+    )
+      return false;
+    if (request.riskLevel === 'read') return true;
+    return this.resumeStore.markPendingMutation(
+      session.userId,
+      request.sessionId,
+      request.messageId,
+    );
+  }
+
+  private completeDurableDispatch(sessionId: string, requestId: string): void {
+    const owner = this.router.getSession(sessionId)?.userId;
+    if (owner) this.resumeStore?.completePendingMutation(owner, sessionId, requestId);
+  }
+
+  private acknowledgeDurableResponse(
+    sessionId: string,
+    response: ToolResponseMessage,
+    handler: {
+      resolve: (response: ToolResponseMessage) => void;
+      reject: (error: Error) => void;
+      mutation: boolean;
+    },
+  ): boolean {
+    try {
+      if (handler.mutation) this.completeDurableDispatch(sessionId, response.requestMessageId);
+      handler.resolve(response);
+      return true;
+    } catch (error) {
+      handler.reject(
+        error instanceof Error ? error : new Error('Durable response acknowledgement failed'),
+      );
+      return false;
+    }
+  }
+
+  private validateDeviceRegistration(
+    registration: RegisterSessionMessage,
+    challenge: { nonce: string; expiresAt: number } | undefined,
+    ws: WebSocket,
+    send: (payload: Record<string, unknown>) => void,
+  ): boolean {
+    const proof = registration.deviceProof;
+    if (proof && challenge && challenge.expiresAt <= this.now().getTime()) {
+      ws.close(1008, 'device_challenge_retry');
+      return false;
+    }
+    if (
+      proof &&
+      (!this.resumeStore ||
+        registration.mode !== 'hosted' ||
+        registration.resumeCredential ||
+        !verifyHostedDeviceProof(proof, challenge, this.now().getTime()))
+    ) {
+      send({
+        type: 'error',
+        code: 'DEVICE_PROOF_INVALID',
+        message: 'Device authentication failed.',
+      });
+      ws.close(1008, 'device_proof_invalid');
+      return false;
+    }
+    return true;
+  }
+
   private handleRelaySocket(ws: WebSocket): void {
     const connectionId = `conn_${this.makeId()}`;
     let sessionId: string | undefined;
+    let deviceChallenge: { nonce: string; expiresAt: number } | undefined;
     const pending = new Map<
       string,
-      { resolve: (response: ToolResponseMessage) => void; reject: (error: Error) => void }
+      {
+        resolve: (response: ToolResponseMessage) => void;
+        reject: (error: Error) => void;
+        mutation: boolean;
+      }
     >();
 
     const send = (payload: Record<string, unknown>) => {
@@ -1827,10 +2108,11 @@ export class RemoteGateway {
       pending.clear();
     };
 
-    const disconnectCurrentSession = (): void => {
+    const disconnectCurrentSession = (preserveContinuous = false): void => {
       const currentSessionId = sessionId;
       if (!currentSessionId) return;
-      this.disconnect(currentSessionId);
+      const uncertainMutation = [...pending.values()].some((handler) => handler.mutation);
+      this.disconnect(currentSessionId, preserveContinuous && !uncertainMutation);
       rejectPending(new RemoteSessionUnavailableError(currentSessionId, true));
       sessionId = undefined;
     };
@@ -1860,13 +2142,14 @@ export class RemoteGateway {
           code: 'SESSION_EXPIRED',
           message: 'Cloud relay session expired. Reconnect with valid device access.',
         });
-        disconnectCurrentSession();
+        disconnectCurrentSession(true);
         ws.close(1000, 'session_expired');
         return;
       }
       if (Object.hasOwn(heartbeat, 'activeProject')) {
         const previousProject = this.router.getSession(sessionId)?.activeProject?.projectId;
         const incomingProject = heartbeat.activeProject?.projectId;
+        this.invalidateChangedDurableDesign(sessionId, heartbeat.activeProject ?? undefined);
         if (previousProject !== incomingProject) this.revokeProjectSessionGrants(sessionId);
         this.router.updateActiveProject(sessionId, heartbeat.activeProject ?? undefined);
       }
@@ -1878,9 +2161,12 @@ export class RemoteGateway {
       if (ws.readyState !== ws.OPEN) {
         throw new RemoteSessionUnavailableError(request.sessionId);
       }
+      if (!this.markDurableDispatch(request)) {
+        throw new RemoteSessionUnavailableError(request.sessionId);
+      }
       ws.send(JSON.stringify(request));
       return await new Promise<ToolResponseMessage>((resolve, reject) => {
-        pending.set(request.messageId, { resolve, reject });
+        pending.set(request.messageId, { resolve, reject, mutation: request.riskLevel !== 'read' });
       });
     };
 
@@ -1893,6 +2179,10 @@ export class RemoteGateway {
         typeof registration.resumeCredential === 'string'
           ? registration.resumeCredential
           : undefined;
+      const proof = registration.deviceProof;
+      const challenge = deviceChallenge;
+      deviceChallenge = undefined;
+      if (!this.validateDeviceRegistration(registration, challenge, ws, send)) return;
       // A client must choose precisely one association mechanism. A resume
       // credential never weakens one-time pairing or origin restrictions.
       if (pairingCode && resumeCredential) {
@@ -1925,7 +2215,12 @@ export class RemoteGateway {
       sessionId = session.sessionId;
       let nextCredential: string | undefined;
       try {
-        nextCredential = this.issueOrResumeHostedDevice(session, pairingCode, resumeCredential);
+        nextCredential = this.issueOrResumeHostedDevice(
+          session,
+          pairingCode,
+          resumeCredential,
+          proof?.publicKey,
+        );
       } catch {
         // A storage fault must not silently authorize an unrevocable device.
         send({
@@ -1943,7 +2238,40 @@ export class RemoteGateway {
         maxPayloadSize: this.relayMaxPayloadSize,
         expiresAt: session.expiresAt.toISOString(),
         ...(nextCredential ? { resumeCredential: nextCredential } : {}),
+        ...(proof ? { deviceKeyAccepted: Boolean(session.userId) } : {}),
       });
+      return;
+    };
+
+    const handleToolResponse = (response: ToolResponseMessage): void => {
+      if (!sessionId || !messageMatchesCurrentSession(response.sessionId)) return;
+      const handler = pending.get(response.requestMessageId);
+      if (!handler) {
+        send({
+          type: 'error',
+          code: 'REQUEST_NOT_FOUND',
+          message: 'Tool response did not match an active relay request.',
+        });
+        return;
+      }
+      pending.delete(response.requestMessageId);
+      if (!this.acknowledgeDurableResponse(sessionId, response, handler)) {
+        disconnectCurrentSession();
+        ws.close(1011, 'device_resume_unavailable');
+      }
+      return;
+    };
+
+    const handleDeviceChallengeRequest = (): void => {
+      if (sessionId || !this.resumeStore) {
+        ws.close(1008, 'device_challenge_unavailable');
+        return;
+      }
+      deviceChallenge = {
+        nonce: randomBytes(32).toString('hex'),
+        expiresAt: this.now().getTime() + 60_000,
+      };
+      send({ type: 'device_challenge', challenge: deviceChallenge.nonce });
       return;
     };
 
@@ -1965,6 +2293,11 @@ export class RemoteGateway {
           code: 'BAD_MESSAGE',
           message: 'Relay message schema validation failed.',
         });
+        return;
+      }
+
+      if (message.data.type === 'device_challenge_request') {
+        handleDeviceChallengeRequest();
         return;
       }
 
@@ -2005,30 +2338,51 @@ export class RemoteGateway {
       }
 
       if (message.data.type === 'tool_response') {
-        if (!messageMatchesCurrentSession(message.data.sessionId)) return;
-        const handler = pending.get(message.data.requestMessageId);
-        if (!handler) {
-          send({
-            type: 'error',
-            code: 'REQUEST_NOT_FOUND',
-            message: 'Tool response did not match an active relay request.',
-          });
-          return;
-        }
-        pending.delete(message.data.requestMessageId);
-        handler.resolve(message.data);
+        handleToolResponse(message.data);
         return;
       }
 
       if (message.data.type === 'session_closed') {
         if (!messageMatchesCurrentSession(message.data.sessionId)) return;
-        disconnectCurrentSession();
+        const interrupted = this.handleNativeSessionClose(sessionId, message.data.reason, send);
+        disconnectCurrentSession(interrupted);
       }
     });
 
     ws.on('close', () => {
-      disconnectCurrentSession();
+      disconnectCurrentSession(true);
     });
+  }
+}
+
+function verifyHostedDeviceProof(
+  proof: { publicKey: string; signature: string },
+  challenge: { nonce: string; expiresAt: number } | undefined,
+  now: number,
+): boolean {
+  if (!challenge || challenge.expiresAt <= now) return false;
+  try {
+    const raw = Buffer.from(proof.publicKey, 'hex');
+    const key = createPublicKey({
+      key: {
+        kty: 'EC',
+        crv: 'P-256',
+        x: raw.subarray(1, 33).toString('base64url'),
+        y: raw.subarray(33).toString('base64url'),
+      },
+      format: 'jwk',
+    });
+    const payload = Buffer.from(
+      'easyeda-hosted-device-v1:' + challenge.nonce + ':' + proof.publicKey,
+    );
+    return verify(
+      'sha256',
+      payload,
+      { key, dsaEncoding: 'ieee-p1363' },
+      Buffer.from(proof.signature, 'hex'),
+    );
+  } catch {
+    return false;
   }
 }
 

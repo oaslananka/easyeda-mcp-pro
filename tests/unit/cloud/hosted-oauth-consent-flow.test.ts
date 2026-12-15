@@ -264,6 +264,33 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
       expect(decodeProtectedHeader(issued.access_token!).typ).toBe('at+jwt');
       expect(issued.scope).toContain('easyeda.read');
 
+      // Provider timestamps are second-resolution. Even a scope change and
+      // restoration with identical timestamp/row ID cannot revive an older
+      // native grant generation. This is a disposable in-memory fixture.
+      const epochRequest = {
+        ownerId: saved.id,
+        clientId: oauthClient.client_id,
+        scopes: ['easyeda.read'],
+        resource: `${origin}/mcp`,
+        issuedAt: tokenClaims.iat!,
+      };
+      const beforeEpoch = auth.resolveAccessGrantEpoch!(epochRequest);
+      expect(beforeEpoch).toMatch(/^[a-f0-9]{64}$/);
+      expect(
+        auth.resolveAccessGrantEpoch!({ ...epochRequest, issuedAt: epochRequest.issuedAt + 1 }),
+      ).toBe(beforeEpoch);
+      const originalScopes = database
+        .prepare('SELECT "scopes" FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ?')
+        .get(saved.id, oauthClient.client_id)?.scopes as string;
+      const update = database.prepare(
+        'UPDATE "oauthConsent" SET "scopes" = ? WHERE "userId" = ? AND "clientId" = ?',
+      );
+      update.run('[]', saved.id, oauthClient.client_id);
+      expect(auth.resolveAccessGrantEpoch!(epochRequest)).toBeUndefined();
+      update.run(originalScopes, saved.id, oauthClient.client_id);
+      expect(auth.resolveAccessGrantEpoch!(epochRequest)).not.toBe(beforeEpoch);
+      expect(auth.resolveAccessGrantEpoch!(epochRequest)).toMatch(/^[a-f0-9]{64}$/);
+
       const replay = await fetch(tokenEndpoint, {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -474,6 +501,7 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
           sessionId,
           riskLevel: 'write',
           toolName: 'easyeda_schematic_add_text',
+          actionSummary: expect.stringContaining('until access or project selection changes'),
         });
         expect(dispatched).toHaveLength(2);
 

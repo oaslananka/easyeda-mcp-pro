@@ -2,22 +2,14 @@
 export const CLOUD_CSS = String.raw`
 :root{
   font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  color-scheme:light dark;
-  --canvas:#f3f5f8;--surface:#ffffff;--surface-muted:#f6f8fb;--ink:#14233a;
-  --muted:#526178;--accent:#234ca8;--accent-rgb:35 76 168;
-  --primary:#234ca8;--primary-hover:#183c91;--on-primary:#ffffff;
-  --edge-rgb:25 42 69;--edge:rgb(var(--edge-rgb)/.15);--success:#176b4d;
-  --success-rgb:23 107 77;--danger:#a02d39;--danger-rgb:160 45 57;
+  color-scheme:dark;
+  --canvas:#0d1117;--surface:#161c26;--surface-muted:#111720;--ink:#f0f4fa;
+  --muted:#b1bed0;--accent:#79b8ff;--accent-rgb:121 184 255;
+  --primary:#225cb3;--primary-hover:#1c4d98;--on-primary:#ffffff;
+  --edge-rgb:225 234 249;--edge:rgb(var(--edge-rgb)/.15);--success:#8bdbb4;
+  --success-rgb:139 219 180;--danger:#ffb2ba;--danger-rgb:255 178 186;
   background:var(--canvas);color:var(--ink);line-height:1.55;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale
-}
-@media(prefers-color-scheme:dark){
-  :root{
-    --canvas:#0d1117;--surface:#161c26;--surface-muted:#111720;--ink:#f0f4fa;
-    --muted:#b1bed0;--accent:#79b8ff;--accent-rgb:121 184 255;
-    --primary:#225cb3;--primary-hover:#1c4d98;--edge-rgb:225 234 249;
-    --success:#8bdbb4;--success-rgb:139 219 180;--danger:#ffb2ba;--danger-rgb:255 178 186
-  }
 }
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;min-height:100vh;background:var(--canvas);color:var(--ink)}
@@ -742,13 +734,13 @@ export const CLOUD_JS = String.raw`
       const info = el('div');
       info.appendChild(el('strong','', s.activeProject?.projectName || 'EasyEDA extension'));
       info.appendChild(el('p','', 'Version ' + s.extensionVersion + ' · ' + (s.mode === 'hosted' ? 'Cloud relay' : 'Remote relay')));
-      const isExpired = !s.connected && typeof s.expiresAt === 'string' &&
+      const isExpired = !s.rememberedDevice && !s.connected && typeof s.expiresAt === 'string' &&
         Date.parse(s.expiresAt) <= Date.now();
       const state = el('span','status' + (s.connected ? '' : ' off'),
         s.connected ? 'Connected' : isExpired ? 'Session expired' : 'Disconnected');
       info.appendChild(state);
       if (isExpired) info.appendChild(el('p','',
-        'Open EasyEDA to reconnect. A remembered device can reconnect automatically while its trust remains valid. Select the document again after reconnecting; otherwise pair with a new code.'));
+        'Open EasyEDA to reconnect. If the previous connection cannot recover, pair with a new code.'));
       if (reference) {
         info.appendChild(el('p','connection-reference','Connection ref ' + reference));
         info.appendChild(el('p','', s.connected
@@ -946,7 +938,7 @@ export const CLOUD_JS = String.raw`
           info.appendChild(el('p', 'client-permission-help', absent.length
             ? 'To enable ' + (absent.length === 2 ? 'write and export' : (canWrite ? 'export' : 'write')) +
               ', reconnect from your MCP client requesting ' + absent.join(' and ') +
-              '. Approve the new permissions when prompted. Eligible routine operations need one native approval per 30-minute project session.'
+              '. Approve the new permissions when prompted. Eligible routine operations need one native approval for the authorized client and selected design.'
             : 'Write and export are authorized. EasyEDA asks once per project session for routine edits and local exports (separate grants, max 30 min). High-risk actions still require individual approval.'));
           card.appendChild(info);
           const manage = el('details', 'client-manage');
@@ -957,7 +949,7 @@ export const CLOUD_JS = String.raw`
           });
           manage.appendChild(permissions);
           manage.appendChild(el('p', 'client-permission-help',
-            'To change scopes, revoke this authorization and reconnect your MCP client. Revoking the client or device ends effective access. Native session approvals only cover verified, selected projects for up to 30 minutes; high-risk actions always ask again.'));
+            'To change scopes, revoke this authorization and reconnect your MCP client. Revoking the client or device ends effective access. Routine native approvals only cover the verified client and selected design; high-risk actions always ask again.'));
           if (typeof consent.id === 'string') {
             const revoke = el('button', 'btn danger small', 'Revoke access');
             revoke.type = 'button';
