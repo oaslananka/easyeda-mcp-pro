@@ -1,4 +1,16 @@
-# Official hosted Cloud — owner-only Oracle pilot
+# Hosted Cloud deployment — portable architecture and current owner pilot
+
+The Hosted Cloud service and its SQLite authorization rules are **provider-independent**.
+It can be deployed on a suitable VPS, private server, Docker host or local machine,
+subject to equivalent transport, identity, storage, backup and isolation safeguards.
+The machine, reverse proxy, secret provider and current host below describe one
+**operational installation**, not product requirements.
+
+The reusable read-only rollback preflight (`scripts/hosted-cloud-rollback-preflight.py`)
+accepts a trusted existing SQLite path. Hosts that do not use the current
+Compose adapter must call this check before an older server image or executable
+is restarted after a failed candidate upgrade; a passing check is necessary but
+not proof of complete semantic downgrade compatibility.
 
 > **Current status (2026-12-14):** The owner-restricted pilot runs on
 > **Oracle Always Free** at https://easyeda-mcp-pro.oaslananka.dev.
@@ -115,8 +127,9 @@ An image rollback to 1.26.2 cannot authenticate remembered signing-key
 devices or preserve continuous native consent. If rollback is needed after
 enrollment, retire the new key associations and their selection/consent state
 through an explicitly reviewed maintenance procedure before reverting the
-server. The Oracle update helper checks the single SQLite volume **read-only
-before any automatic image rollback** and refuses the downgrade when active
+server. The reusable `scripts/hosted-cloud-rollback-preflight.py` checks a supplied SQLite database **read-only**
+before an image rollback. The existing Compose deployment adapter calls this
+check before restoring an older image and refuses the downgrade when active
 signed-device trust, candidate-only selection/consent/revision records, or
 ambiguous native mutations remain. A missing/unreadable or invalid database
 also blocks automatic rollback. In that case the candidate image pin and

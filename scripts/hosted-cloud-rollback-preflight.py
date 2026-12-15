@@ -26,9 +26,10 @@ CANDIDATE_QUERIES = (
 def preflight(path: Path) -> bool:
     if not path.is_file():
         raise ValueError("SQLite database file is missing")
-    # The caller supplies an already-resolved, trusted Docker-volume pathname.
-    # URI mode=ro never creates the database. The caller's existing single
-    # writer may continue running while this bounded check observes it.
+    # The caller supplies an already-resolved trusted SQLite path. It may be a
+    # Docker volume, VM disk or local data directory; no host provider is assumed.
+    # URI mode=ro neither creates a database nor opens it for writing.
+    # A running single writer may be present during this bounded read-only check.
     with sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=5) as db:
         db.execute("PRAGMA query_only=ON")
         if db.execute("PRAGMA quick_check(1)").fetchone()[0] != "ok":
@@ -62,7 +63,7 @@ def preflight(path: Path) -> bool:
 
 def main() -> int:
     if len(sys.argv) != 2:
-        print("Usage: rollback-preflight.py <existing-hosted-cloud.sqlite>", file=sys.stderr)
+        print("Usage: hosted-cloud-rollback-preflight.py <existing-hosted-cloud.sqlite>", file=sys.stderr)
         return 2
     try:
         if preflight(Path(sys.argv[1]).resolve()):

@@ -1,4 +1,10 @@
-# Oracle Always Free Cloud candidate
+# Current owner-pilot deployment adapter (Oracle VM)
+
+This directory is an **installation-specific example**, not the Hosted Cloud
+product architecture or a requirement for other operators. The authorization
+rollback preflight is shared in `scripts/hosted-cloud-rollback-preflight.py`;
+a Docker host, another VPS or a local machine may use it with its own
+deployment adapter.
 
 This is an alternative **single-VM** deployment for the first-party EasyEDA
 Cloud. It does not provision new infrastructure, change DNS, or enable public

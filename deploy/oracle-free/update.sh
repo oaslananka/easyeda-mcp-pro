@@ -14,7 +14,7 @@ if [[ $# -ne 2 ]]; then usage >&2; exit 2; fi
 deploy_dir="$1"
 image="$2"
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-rollback_guard="$script_dir/rollback-preflight.py"
+rollback_guard="$script_dir/../../scripts/hosted-cloud-rollback-preflight.py"
 if [[ ! -r "$rollback_guard" ]]; then
   echo "Missing read-only Cloud rollback preflight; refusing update." >&2
   exit 2

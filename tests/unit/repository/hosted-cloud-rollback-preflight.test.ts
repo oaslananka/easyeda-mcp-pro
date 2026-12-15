@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
-const script = resolve('deploy/oracle-free/rollback-preflight.py');
+const script = resolve('scripts/hosted-cloud-rollback-preflight.py');
 const operator = resolve('deploy/oracle-free/update.sh');
 const py = spawnSync('python3', ['--version'], { encoding: 'utf8' });
 const enabled = process.platform !== 'win32' && py.status === 0;
@@ -15,7 +15,7 @@ let pathname: string;
 let db: DatabaseSync;
 
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), 'easyeda-oracle-rollback-'));
+  folder = mkdtempSync(join(tmpdir(), 'easyeda-hosted-rollback-'));
   pathname = join(folder, 'hosted-cloud.sqlite');
   db = new DatabaseSync(pathname);
 });
@@ -43,7 +43,7 @@ function makeDeviceTable(withKey = false) {
   );
 }
 
-describe('Oracle update rollback guard wiring', () => {
+describe('Hosted Cloud deployment adapter rollback guard wiring', () => {
   it('runs the read-only safety check before the old image pin is restored', () => {
     const update = readFileSync(operator, 'utf8');
     const rollback = update.slice(
@@ -56,11 +56,11 @@ describe('Oracle update rollback guard wiring', () => {
     );
     expect(rollback).toContain('exit 1');
     expect(update).toContain('flock -n 9');
-    expect(update).toContain('rollback-preflight.py');
+    expect(update).toContain('scripts/hosted-cloud-rollback-preflight.py');
   });
 });
 
-describe.skipIf(!enabled)('Oracle SQL preflight (real read-only SQLite)', () => {
+describe.skipIf(!enabled)('Hosted Cloud SQL preflight (real read-only SQLite)', () => {
   it('allows a verified unchanged 1.26.2 legacy device schema and preserves bytes', () => {
     makeDeviceTable();
     db.exec("INSERT INTO hostedDeviceResume VALUES ('old-device',NULL)");
