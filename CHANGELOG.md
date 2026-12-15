@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.26.3](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.2...easyeda-mcp-pro-v1.26.3) (2026-12-15)
+
+
+### Bug Fixes
+
+* **cloud:** portable authorization rollback guard ([#1267](https://github.com/oaslananka/easyeda-mcp-pro/issues/1267)) ([1484cba](https://github.com/oaslananka/easyeda-mcp-pro/commit/1484cba3acefc6082535b56e321875e1c99bc236))
+* **cloud:** preserve authorized workflow across reconnects ([#1264](https://github.com/oaslananka/easyeda-mcp-pro/issues/1264)) ([1d7ce78](https://github.com/oaslananka/easyeda-mcp-pro/commit/1d7ce787b237100a086b34996fff91d905abc32e))
+
 ## [1.26.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.1...easyeda-mcp-pro-v1.26.2) (2026-12-14)
 
 

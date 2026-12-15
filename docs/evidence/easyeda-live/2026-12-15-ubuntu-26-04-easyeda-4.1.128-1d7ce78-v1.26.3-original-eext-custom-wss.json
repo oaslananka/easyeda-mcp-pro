@@ -1,0 +1,45 @@
+{
+  "recordType": "isolated-exact-package-native-live-acceptance",
+  "date": "2026-12-15",
+  "sourceCommit": "1d7ce787b237100a086b34996fff91d905abc32e",
+  "versionEmbedded": "1.26.2",
+  "futureReleaseMetadataBump": "1.26.3-unpublished",
+  "easyedaPro": "4.1.128.eafc08c8",
+  "os": "Ubuntu 26.04.1 LTS",
+  "arch": "x86_64",
+  "exactUnmodifiedExtensionSha256": "32791af6669f957d9c4a55ed7434f9b80a7b9cff06b25abeae6fb81b32e1b55a",
+  "packageSizeBytes": 258078,
+  "bakedRuntimeSha256": "077a9c0601c96092588b6123925cfc6c33d3966eae779ecea5ebb34b19075710",
+  "testMode": "exact EEXT installed via EasyEDA GUI; Custom Remote WSS to local synthetic owner fixture, not official hosted URL",
+  "results": {
+    "guiInstall": true,
+    "externalInteractionEnabledInDisposableProfile": true,
+    "tlsWebSocketUpgradeObserved": true,
+    "syntheticOneTimePairing": true,
+    "nativeSchematicP1Selected": true,
+    "gatewayRoutedReadSuccess": true,
+    "nativeReadResultKeys": ["currentPage", "pages", "source", "focusedDocument", "diagnostics"]
+  },
+  "scopeExclusions": [
+    "No exact-package Hosted P256 recovery tested in this run; previous QA-variant native Hosted evidence is distinct",
+    "No production OAuth or deployed pilot",
+    "No native mutation, save, file export or independent human acceptance",
+    "No public release approval",
+    "No reproduction of extension installed file hash verified beyond GUI installation and exact archive"
+  ],
+  "originalFixtureSha256Preserved": true,
+  "disposableCopySha256Preserved": true,
+  "schemaVersion": 1,
+  "validationTimestampUtc": "2026-12-15T06:37:26Z",
+  "sourceValidationBranch": "main at exact merge commit",
+  "candidateRuntimeSourceCommit": "1d7ce787b237100a086b34996fff91d905abc32e",
+  "releaseStatus": "pending; no release or hosted deployment performed",
+  "notes": [
+    "Exact unmodified 258078-byte EEXT imported via actual EasyEDA GUI; native loader JS was not independently re-extracted from EasyEDA extension storage in this pass.",
+    "Custom WSS mode used the unmodified package with a per-profile temporary CA, loopback synthetic relay, and one-time synthetic owner code. No production hostname or account was connected.",
+    "The signed Hosted P-256 recovery scenario was tested separately with a QA-only variant that modified only the relay URL, prompt and display name; it is NOT exact-package Hosted acceptance.",
+    "Full server test suite, negative-path invariants and deterministic source build are separately covered by exact-commit CI; not performed as part of this bounded native test.",
+    "Device/session stopped, temporary CA removed from disposable NSS database, no live synthetic pairing material retained. Both original and disposable copied five-file fixture hashes matched baselines."
+  ],
+  "evidenceReviewBy": "2027-03-15"
+}
