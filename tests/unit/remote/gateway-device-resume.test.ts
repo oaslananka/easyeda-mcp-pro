@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket, type RawData } from 'ws';
 import { HostedDeviceResumeStore } from '../../../src/cloud/device-resume.js';
 import { RemoteGateway } from '../../../src/remote/gateway.js';
@@ -119,6 +119,41 @@ async function challengeFor(socket: WebSocket): Promise<string> {
 }
 
 describe('Remembered device proof-of-possession', () => {
+  it('recovers a consumed pairing code only with proof of the already enrolled key', async () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      const { gateway, socket, server } = await openGateway(new HostedDeviceResumeStore(db));
+      const owner = { userId: 'owner-a', scopes: ['easyeda.read'] as const };
+      const code = gateway.createPairingCode({ identity: owner });
+      const key = signingFixture();
+      const first = await register(socket, {
+        pairingCode: code,
+        deviceProof: key.proof(await challengeFor(socket)),
+      });
+      expect(first).toMatchObject({ paired: true, deviceKeyAccepted: true });
+      expect(gateway.selectPairedProject(owner, String(first.sessionId))).toBe(true);
+      const wrong = await openSocket(server);
+      const wrongKey = signingFixture();
+      expect(
+        await register(wrong, {
+          pairingCode: code,
+          deviceProof: wrongKey.proof(await challengeFor(wrong)),
+        }),
+      ).toMatchObject({ paired: false, deviceKeyAccepted: false });
+      const next = await openSocket(server);
+      const recovered = await register(next, {
+        pairingCode: code,
+        deviceProof: key.proof(await challengeFor(next)),
+      });
+      expect(recovered).toMatchObject({ paired: true, deviceKeyAccepted: true });
+      expect(gateway.listPairedExtensions(owner)).toHaveLength(1);
+      expect(gateway.getSelectedProject(owner)?.sessionId).toBe(recovered.sessionId);
+    } finally {
+      await closeOpened();
+      db.close();
+    }
+  });
+
   it('restores the exact design after a long offline period and database reopen, never reuses a signed challenge', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'easyeda-key-recovery-'));
     const path = join(dir, 'hosted.sqlite');
@@ -226,6 +261,106 @@ describe('Remembered device proof-of-possession', () => {
 });
 
 describe('Hosted Cloud same-device transport recovery', () => {
+  it('fails closed on a lost durable mutation acknowledgement without replaying the native write', async () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      const store = new HostedDeviceResumeStore(db);
+      const { gateway, socket, server } = await openGateway(store);
+      const owner = {
+        userId: 'owner-a',
+        clientId: 'client-a',
+        hostedConsentEpoch: 'fixture-epoch',
+        scopes: ['easyeda.read', 'easyeda.write'] as const,
+      };
+      const first = await register(socket, {
+        pairingCode: gateway.createPairingCode({ identity: owner }),
+      });
+      expect(gateway.selectPairedProject(owner, String(first.sessionId))).toBe(true);
+      const input = {
+        identity: owner,
+        toolName: 'easyeda_schematic_add_text',
+        riskLevel: 'write' as const,
+        sessionApprovalEligible: true,
+        input: { content: 'fixture only' },
+      };
+      const approval = await gateway.authorizeToolInvocation(input);
+      if (approval.ok || !approval.approvalId) throw Error('Expected approval');
+      expect(
+        gateway.resolveApprovalFromExtension({
+          sessionId: String(first.sessionId),
+          approvalId: approval.approvalId,
+          result: 'approved',
+        }),
+      ).toBe(true);
+      const authorized = await gateway.authorizeToolInvocation({
+        ...input,
+        approvalId: approval.approvalId,
+      });
+      if (!authorized.ok) throw Error('Expected invocation authorization');
+      const nativeRequest = new Promise<Record<string, unknown>>((resolve) => {
+        socket.on('message', (raw) => {
+          const message = JSON.parse(raw.toString());
+          if (message.type === 'tool_request') resolve(message);
+        });
+      });
+      const call = gateway.routeToolRequest({
+        ...input,
+        toolName: 'schematic.addText',
+        grantId: authorized.grantId,
+      });
+      const request = await nativeRequest;
+      expect(db.prepare('SELECT COUNT(*) AS count FROM "hostedPendingMutation"').get()?.count).toBe(
+        1,
+      );
+      const ackFailure = vi.spyOn(store, 'completePendingMutation').mockImplementation(() => {
+        throw Error('fixture ack DB fault');
+      });
+      const clearFailure = vi.spyOn(store, 'clearSelectedDesign').mockImplementation(() => {
+        throw Error('fixture clear DB fault');
+      });
+      socket.send(
+        JSON.stringify({
+          protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
+          type: 'tool_response',
+          messageId: 'fixture-response',
+          sessionId: first.sessionId,
+          requestMessageId: request.messageId,
+          timestamp: new Date().toISOString(),
+          ok: true,
+          result: { success: true },
+          durationMs: 1,
+        }),
+      );
+      expect(await call).toMatchObject({
+        ok: false,
+        code: 'SESSION_DISCONNECTED',
+        outcomeUnknown: true,
+      });
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      expect(db.prepare('SELECT COUNT(*) AS count FROM "hostedPendingMutation"').get()?.count).toBe(
+        1,
+      );
+      ackFailure.mockRestore();
+      clearFailure.mockRestore();
+      const resumed = await register(await openSocket(server), {
+        resumeCredential: first.resumeCredential,
+      });
+      expect(resumed.paired).toBe(true);
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      expect(db.prepare('SELECT COUNT(*) AS count FROM "hostedPendingMutation"').get()?.count).toBe(
+        0,
+      );
+      expect(gateway.selectPairedProject(owner, String(resumed.sessionId))).toBe(true);
+      expect(await gateway.authorizeToolInvocation(input)).toMatchObject({
+        ok: false,
+        code: 'APPROVAL_REQUIRED',
+      });
+    } finally {
+      await closeOpened();
+      db.close();
+    }
+  });
+
   it('restores only an already selected exact document on a verified same-device rotation', async () => {
     const db = new DatabaseSync(':memory:');
     try {

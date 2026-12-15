@@ -15,6 +15,66 @@ async function waitFor(check: () => boolean, timeoutMs = 1000): Promise<void> {
 }
 
 describe('RemoteGateway session dispatch concurrency', () => {
+  it.each(['revoked', 'storage-fault'] as const)(
+    'does not dispatch a queued call after hosted consent becomes %s',
+    async (failure) => {
+      const gateway = new RemoteGateway();
+      let authorized = true;
+      gateway.requireExplicitProjectSelection(() => {
+        if (!authorized && failure === 'storage-fault') throw new Error('fixture db closed');
+        return authorized;
+      });
+      const identity = { userId: 'fixture-owner', scopes: ['easyeda.read'] as const };
+      let release: (() => void) | undefined;
+      const dispatched: string[] = [];
+      const session = gateway.registerExtension({
+        connectionId: 'fixture-queued-consent',
+        mode: 'hosted',
+        extensionVersion: 'candidate',
+        activeProject: {
+          projectId: 'fixture-project',
+          documentId: 'fixture-sheet',
+          documentType: 'schematic',
+        },
+        pairingCode: gateway.createPairingCode({ identity }),
+        dispatch: async (request) => {
+          dispatched.push(request.toolName);
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          return {
+            protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
+            type: 'tool_response',
+            messageId: 'response-' + request.messageId,
+            sessionId: request.sessionId,
+            requestMessageId: request.messageId,
+            timestamp: new Date().toISOString(),
+            ok: true,
+            result: {},
+            durationMs: 1,
+          };
+        },
+      });
+      expect(gateway.selectPairedProject(identity, session.sessionId)).toBe(true);
+      const first = gateway.routeToolRequest({
+        identity,
+        toolName: 'schematic.listComponents',
+        riskLevel: 'read',
+      });
+      await waitFor(() => dispatched.length === 1);
+      const second = gateway.routeToolRequest({
+        identity,
+        toolName: 'schematic.listWires',
+        riskLevel: 'read',
+      });
+      authorized = false;
+      release!();
+      expect(await first).toMatchObject({ ok: true });
+      expect(await second).toMatchObject({ ok: false, code: 'IDENTITY_EXPIRED' });
+      expect(dispatched).toEqual(['schematic.listComponents']);
+    },
+  );
+
   it('serializes concurrent tool calls that target the same extension session', async () => {
     const gateway = new RemoteGateway();
     const identity = { userId: 'shared-user', scopes: ['easyeda.read'] as const };

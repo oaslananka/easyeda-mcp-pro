@@ -6,6 +6,9 @@ export interface RemoteIdentity {
   clientId?: string;
   /** Current verified Hosted OAuth consent generation, never caller input. */
   hostedConsentEpoch?: string;
+  /** Original verified OAuth claims for dispatch-time revalidation. */
+  hostedIssuedAt?: number;
+  hostedTokenScopes?: readonly string[];
   scopes: readonly RemoteScope[];
   expiresAt?: Date;
 }

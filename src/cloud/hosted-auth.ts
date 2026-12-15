@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { parseTrustedProxyIp } from './trusted-ingress.js';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
@@ -132,7 +131,7 @@ function activeClientGrantEpoch(
     // Bind reusable native consent to this verified OAuth grant generation,
     // not to a bearer token or a stable client ID alone. Refreshing the
     // same scope set does not alter the generation; revoking or replacing
-    // consent does. Hash only non-secret database identifiers/metadata.
+    // consent does. Compare only non-secret database identifiers/metadata.
     const generation = matching
       .map((grant) =>
         JSON.stringify([
@@ -144,19 +143,16 @@ function activeClientGrantEpoch(
         ]),
       )
       .sort();
-    return createHash('sha256')
-      .update(
-        JSON.stringify([
-          request.ownerId,
-          request.clientId,
-          request.resource,
-          [...new Set(request.scopes)].sort(),
-          revoked?.revokedAt ?? null,
-          revision?.revision ?? 0,
-          generation,
-        ]),
-      )
-      .digest('hex');
+    // This is a non-secret equality key, not a password, signature or
+    // bearer. Owner/client are separately bound in the native grant store.
+    return JSON.stringify([
+      'consent-v1',
+      request.resource,
+      [...new Set(request.scopes)].sort(),
+      revoked?.revokedAt ?? null,
+      revision?.revision ?? 0,
+      generation,
+    ]);
   } catch {
     // No implicit permission on missing DB tables, closed database or storage errors.
     return undefined;

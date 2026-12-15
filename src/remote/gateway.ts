@@ -229,6 +229,12 @@ class RemoteDispatchTimeoutError extends Error {
   }
 }
 
+class RemoteDispatchAuthorizationError extends Error {
+  constructor(readonly failure: RemoteGatewayFailure) {
+    super(failure.message);
+  }
+}
+
 class RemoteSessionUnavailableError extends Error {
   constructor(
     readonly sessionId: string,
@@ -237,6 +243,14 @@ class RemoteSessionUnavailableError extends Error {
     super(`Remote extension session ${sessionId} became unavailable during dispatch.`);
     this.name = 'RemoteSessionUnavailableError';
   }
+}
+
+function dispatchErrorDetails(error: unknown): { code: RemoteGatewayErrorCode; status: number } {
+  if (error instanceof RemoteSessionUnavailableError)
+    return { code: 'SESSION_DISCONNECTED', status: 424 };
+  if (error instanceof RemoteDispatchTimeoutError)
+    return { code: 'REMOTE_EXTENSION_TIMEOUT', status: 504 };
+  return { code: 'REMOTE_EXTENSION_ERROR', status: 502 };
 }
 
 // Only pending socket requests may already have executed; a closed socket
@@ -365,27 +379,42 @@ function normalizeScope(scope: string): string {
     .replace('project-admin', 'project_admin');
 }
 
+function verifiedClaimsIdentity(claims: Record<string, unknown>): RemoteIdentity | undefined {
+  const userId =
+    typeof claims.sub === 'string'
+      ? claims.sub
+      : typeof claims.userId === 'string'
+        ? claims.userId
+        : undefined;
+  if (!userId) return undefined;
+  const scopes = new Set<string>();
+  const originalScopes = new Set<string>();
+  for (const claim of ['scope', 'scp', 'permissions', 'roles']) {
+    for (const scope of scopeStringToList(claims[claim])) {
+      originalScopes.add(scope);
+      scopes.add(normalizeScope(scope));
+    }
+  }
+  const exp = typeof claims.exp === 'number' ? new Date(claims.exp * 1000) : undefined;
+  return {
+    userId,
+    scopes: [...scopes] as RemoteIdentity['scopes'],
+    expiresAt: exp,
+    clientId: typeof claims.azp === 'string' ? claims.azp : undefined,
+    hostedConsentEpoch:
+      typeof claims.hostedConsentEpoch === 'string' ? claims.hostedConsentEpoch : undefined,
+    hostedIssuedAt: typeof claims.iat === 'number' ? claims.iat : undefined,
+    hostedTokenScopes: [...originalScopes],
+  };
+}
+
 export function identityFromRequest(
   req: Request,
   res: Response,
   config: EnvConfig,
 ): RemoteIdentity | undefined {
   const claims = res.locals.claims as Record<string, unknown> | undefined;
-  if (claims) {
-    const userId =
-      typeof claims.sub === 'string'
-        ? claims.sub
-        : typeof claims.userId === 'string'
-          ? claims.userId
-          : undefined;
-    if (!userId) return undefined;
-    const scopes = new Set<string>();
-    for (const claim of ['scope', 'scp', 'permissions', 'roles']) {
-      for (const scope of scopeStringToList(claims[claim])) scopes.add(normalizeScope(scope));
-    }
-    const exp = typeof claims.exp === 'number' ? new Date(claims.exp * 1000) : undefined;
-    return { userId, scopes: [...scopes] as RemoteIdentity['scopes'], expiresAt: exp };
-  }
+  if (claims) return verifiedClaimsIdentity(claims);
 
   if (config.OAUTH_ENABLED || config.NODE_ENV === 'production') return undefined;
 
@@ -579,6 +608,7 @@ export class RemoteGateway {
   readonly audit: RemoteAuditLog;
   private readonly connections = new Map<string, RegisteredConnection>();
   private readonly selectedProjects = new Map<string, SelectedProject>();
+  private readonly blockedSelectionOwners = new Set<string>();
   private readonly resumeStore?: RemoteDeviceResumeStore;
   private readonly now: () => Date;
   private readonly makeId: () => string;
@@ -592,10 +622,12 @@ export class RemoteGateway {
   private wsAttached = false;
   private relayMaxPayloadSize = 1_048_576;
   private explicitSelectionRequired = false;
+  private validateHostedConsent?: (identity: RemoteIdentity) => boolean;
 
   /** Called only for the first-party Hosted Cloud transport; preserves Custom Remote compatibility. */
-  requireExplicitProjectSelection(): void {
+  requireExplicitProjectSelection(validateConsent?: (identity: RemoteIdentity) => boolean): void {
     this.explicitSelectionRequired = true;
+    this.validateHostedConsent = validateConsent;
   }
 
   constructor(options: RemoteGatewayOptions = {}) {
@@ -762,8 +794,13 @@ export class RemoteGateway {
   private durableSelectionMatches(owner: string, session: ExtensionSession): boolean {
     if (!this.resumeStore || !this.explicitSelectionRequired || session.mode !== 'hosted')
       return true;
-    const selected = this.resumeStore.getSelectedDesign(owner, session.sessionId);
-    return Boolean(selected && matchesExpectedDocument(session.activeProject, selected));
+    if (this.blockedSelectionOwners.has(owner)) return false;
+    try {
+      const selected = this.resumeStore.getSelectedDesign(owner, session.sessionId);
+      return Boolean(selected && matchesExpectedDocument(session.activeProject, selected));
+    } catch {
+      return false;
+    }
   }
 
   private missingOwnerSelection(identity: RemoteIdentity): RemoteGatewayFailure {
@@ -1167,7 +1204,9 @@ export class RemoteGateway {
       );
       return publicKey ? undefined : credential;
     }
-    if (session.userId || pairingCode) return undefined;
+    // A lost enrollment acknowledgement may leave the code consumed but
+    // the key already enrolled. Only a fresh proof of that exact key may resume.
+    if (session.userId || (pairingCode && !publicKey)) return undefined;
     const resumed = publicKey
       ? store.redeemKey(publicKey, session.sessionId, session.extensionVersion)
       : resumeCredential
@@ -1190,6 +1229,13 @@ export class RemoteGateway {
 
   private restoreDurableSelection(session: ExtensionSession): void {
     if (!this.explicitSelectionRequired || !session.userId || !this.resumeStore) return;
+    if (this.blockedSelectionOwners.has(session.userId)) {
+      // A prior storage fault prevented durable invalidation. Never inherit
+      // that selection when the store becomes reachable again.
+      this.resumeStore.clearSelectedDesign(session.userId, session.sessionId);
+      this.blockedSelectionOwners.delete(session.userId);
+      return;
+    }
     const selected = this.resumeStore.getSelectedDesign(session.userId, session.sessionId);
     if (!selected) return;
     if (!matchesExpectedDocument(session.activeProject, selected)) {
@@ -1272,6 +1318,7 @@ export class RemoteGateway {
     }
     if (!matchesExpectedDocument(session.activeProject, expected)) return false;
     if (!this.persistSelectedDesign(identity.userId, session)) return false;
+    this.blockedSelectionOwners.delete(identity.userId);
     this.applySelectedProject(identity.userId, session, projectKey);
     return true;
   }
@@ -1413,7 +1460,15 @@ export class RemoteGateway {
     if (owner && this.selectedProjects.get(owner)?.sessionId === sessionId) {
       this.selectedProjects.delete(owner);
     }
-    if (owner) this.resumeStore?.clearSelectedDesign(owner, sessionId);
+    if (owner) {
+      try {
+        this.resumeStore?.clearSelectedDesign(owner, sessionId);
+      } catch {
+        // The live route is invalidated even when SQLite is unavailable.
+        // Never restore a possibly stale selection in this gateway.
+        this.blockedSelectionOwners.add(owner);
+      }
+    }
   }
 
   private quarantineSession(sessionId: string): void {
@@ -1474,10 +1529,8 @@ export class RemoteGateway {
     sessionApprovalEligible?: boolean;
   }): Promise<RemoteGatewayAuthorizationResult> {
     const effectiveRisk = this.resolveEffectiveRisk(input.toolName, input.riskLevel);
-    const scope = checkRemoteScope(input.identity, effectiveRisk, this.now());
-    if (!scope.ok) {
-      return gatewayError(scope.code === 'SCOPE_MISSING' ? 403 : 401, scope.code, scope.message);
-    }
+    const scopeFailure = this.dispatchScopeFailure(input, effectiveRisk);
+    if (scopeFailure) return scopeFailure;
     const identity = input.identity;
     if (!identity) return gatewayError(401, 'IDENTITY_MISSING', 'Remote identity is required.');
 
@@ -1604,10 +1657,26 @@ export class RemoteGateway {
     return undefined;
   }
 
+  private hostedConsentIsCurrent(identity: RemoteIdentity | undefined): boolean {
+    if (!this.validateHostedConsent) return true;
+    try {
+      return Boolean(identity && this.validateHostedConsent(identity));
+    } catch {
+      return false;
+    }
+  }
+
   private dispatchScopeFailure(
     input: { identity?: RemoteIdentity; sessionId?: string; toolName: string },
     effectiveRisk: RemoteRiskLevel,
   ): RemoteGatewayFailure | undefined {
+    if (!this.hostedConsentIsCurrent(input.identity)) {
+      return gatewayError(
+        401,
+        'IDENTITY_EXPIRED',
+        'Cloud client authorization changed or is unavailable.',
+      );
+    }
     const scope = checkRemoteScope(input.identity, effectiveRisk, this.now());
     if (!scope.ok) {
       this.audit.record({
@@ -1752,7 +1821,11 @@ export class RemoteGateway {
             inputHash,
           });
           try {
-            return await dispatchWithDeadline(connection.dispatch, request);
+            return await dispatchWithDeadline((nativeRequest) => {
+              const failure = this.dispatchScopeFailure(input, effectiveRisk);
+              if (failure) throw new RemoteDispatchAuthorizationError(failure);
+              return connection.dispatch(nativeRequest);
+            }, request);
           } catch (error) {
             if (error instanceof RemoteDispatchTimeoutError) {
               // The extension may still be executing after the caller's deadline. Quarantine
@@ -1798,13 +1871,8 @@ export class RemoteGateway {
         durationMs: response.durationMs,
       };
     } catch (error) {
-      const timedOut = error instanceof RemoteDispatchTimeoutError;
-      const sessionUnavailable = error instanceof RemoteSessionUnavailableError;
-      const errorCode: RemoteGatewayErrorCode = sessionUnavailable
-        ? 'SESSION_DISCONNECTED'
-        : timedOut
-          ? 'REMOTE_EXTENSION_TIMEOUT'
-          : 'REMOTE_EXTENSION_ERROR';
+      if (error instanceof RemoteDispatchAuthorizationError) return error.failure;
+      const { code: errorCode, status } = dispatchErrorDetails(error);
       this.audit.record({
         event: 'remote.tool.failed',
         mode: route.session.mode,
@@ -1818,7 +1886,7 @@ export class RemoteGateway {
         durationMs: Date.now() - startedAt,
       });
       const failure = gatewayError(
-        sessionUnavailable ? 424 : timedOut ? 504 : 502,
+        status,
         errorCode,
         error instanceof Error ? error.message : String(error),
       );
@@ -2040,10 +2108,10 @@ export class RemoteGateway {
       if (handler.mutation) this.completeDurableDispatch(sessionId, response.requestMessageId);
       handler.resolve(response);
       return true;
-    } catch (error) {
-      handler.reject(
-        error instanceof Error ? error : new Error('Durable response acknowledgement failed'),
-      );
+    } catch {
+      // The native call was dispatched, but its durable acknowledgement
+      // failed. Preserve the pending mutation marker and report uncertainty.
+      handler.reject(new RemoteSessionUnavailableError(sessionId, true));
       return false;
     }
   }
@@ -2149,7 +2217,13 @@ export class RemoteGateway {
       if (Object.hasOwn(heartbeat, 'activeProject')) {
         const previousProject = this.router.getSession(sessionId)?.activeProject?.projectId;
         const incomingProject = heartbeat.activeProject?.projectId;
-        this.invalidateChangedDurableDesign(sessionId, heartbeat.activeProject ?? undefined);
+        try {
+          this.invalidateChangedDurableDesign(sessionId, heartbeat.activeProject ?? undefined);
+        } catch {
+          disconnectCurrentSession();
+          ws.close(1011, 'device_resume_unavailable');
+          return;
+        }
         if (previousProject !== incomingProject) this.revokeProjectSessionGrants(sessionId);
         this.router.updateActiveProject(sessionId, heartbeat.activeProject ?? undefined);
       }

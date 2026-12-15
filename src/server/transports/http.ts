@@ -241,7 +241,7 @@ function completeVerifiedOAuthRequest(
     // consent lookup may supply this value.
     extra: { ...claims, hostedConsentEpoch },
   };
-  res.locals.claims = payload;
+  res.locals.claims = { ...claims, hostedConsentEpoch };
   next();
 }
 
@@ -602,7 +602,27 @@ export function createHttpTransport(
   }
   const logger = getLogger();
   const gateway = options.gateway ?? new RemoteGateway();
-  if (options.hostedAuth) gateway.requireExplicitProjectSelection();
+  if (options.hostedAuth) {
+    const resolveEpoch = options.hostedAuth.resolveAccessGrantEpoch;
+    gateway.requireExplicitProjectSelection(
+      resolveEpoch
+        ? (identity) =>
+            Boolean(
+              identity.clientId &&
+              identity.hostedConsentEpoch &&
+              identity.hostedIssuedAt !== undefined &&
+              identity.hostedTokenScopes &&
+              resolveEpoch({
+                ownerId: identity.userId,
+                clientId: identity.clientId,
+                issuedAt: identity.hostedIssuedAt,
+                scopes: [...identity.hostedTokenScopes],
+                resource: config.OAUTH_AUDIENCE,
+              }) === identity.hostedConsentEpoch,
+            )
+        : undefined,
+    );
+  }
   const sessions = new Map<string, McpHttpSession>();
   const serverFactory = options.serverFactory;
   const modernHandler =

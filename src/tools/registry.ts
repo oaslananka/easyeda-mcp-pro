@@ -413,6 +413,8 @@ function remoteIdentityFromExtra(extra: unknown): RemoteIdentity | undefined {
       clientId: auth.clientId,
       hostedConsentEpoch:
         typeof claims.hostedConsentEpoch === 'string' ? claims.hostedConsentEpoch : undefined,
+      hostedIssuedAt: typeof claims.iat === 'number' ? claims.iat : undefined,
+      hostedTokenScopes: auth.scopes,
       scopes: (auth.scopes ?? []).map(normalizeRemoteScope) as RemoteIdentity['scopes'],
       expiresAt: auth.expiresAt ? new Date(auth.expiresAt * 1000) : undefined,
     };

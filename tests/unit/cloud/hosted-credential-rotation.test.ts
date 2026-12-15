@@ -195,7 +195,7 @@ describe('Hosted credential incident recovery (in-memory synthetic identities)',
         issuedAt: initialClaims.iat!,
       };
       const epoch = auth.resolveAccessGrantEpoch!(grant);
-      expect(epoch).toMatch(/^[a-f0-9]{64}$/);
+      expect(epoch).toMatch(/^\["consent-v1",/);
       const store = new HostedDeviceResumeStore(database);
       store.issue(owner.id, 'refresh-fixture-session', 'candidate');
       const design = { projectId: 'fixture-project', documentId: 'fixture-document' };

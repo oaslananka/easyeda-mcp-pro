@@ -275,7 +275,7 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
         issuedAt: tokenClaims.iat!,
       };
       const beforeEpoch = auth.resolveAccessGrantEpoch!(epochRequest);
-      expect(beforeEpoch).toMatch(/^[a-f0-9]{64}$/);
+      expect(beforeEpoch).toMatch(/^\["consent-v1",/);
       expect(
         auth.resolveAccessGrantEpoch!({ ...epochRequest, issuedAt: epochRequest.issuedAt + 1 }),
       ).toBe(beforeEpoch);
@@ -289,7 +289,7 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
       expect(auth.resolveAccessGrantEpoch!(epochRequest)).toBeUndefined();
       update.run(originalScopes, saved.id, oauthClient.client_id);
       expect(auth.resolveAccessGrantEpoch!(epochRequest)).not.toBe(beforeEpoch);
-      expect(auth.resolveAccessGrantEpoch!(epochRequest)).toMatch(/^[a-f0-9]{64}$/);
+      expect(auth.resolveAccessGrantEpoch!(epochRequest)).toMatch(/^\["consent-v1",/);
 
       const replay = await fetch(tokenEndpoint, {
         method: 'POST',

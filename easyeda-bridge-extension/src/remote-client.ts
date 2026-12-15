@@ -500,13 +500,8 @@ export class RemoteRelayClient {
       this.handleSessionRegistered(message);
       return;
     }
-    if (message.type === 'error' && message.code === 'DEVICE_PROOF_INVALID') {
-      this.disconnect('user_disabled');
-      this.options.showToast('Cloud device authentication failed. Reconnect explicitly.');
-      return;
-    }
-    if (message.type === 'error' && message.code === 'SESSION_REVOKED') {
-      this.handleRevokedSession(message);
+    if (message.type === 'error') {
+      this.handleRelayError(message);
       return;
     }
     if (message.type === 'heartbeat') {
@@ -524,6 +519,31 @@ export class RemoteRelayClient {
     }
     if (message.type === 'tool_request') {
       void this.trackToolRequest(socket, message);
+    }
+  }
+
+  private handleRelayError(message: RemoteEnvelope): void {
+    if (
+      this.desiredConnection?.deviceKey &&
+      (message.code === 'BAD_MESSAGE' || message.code === 'DEVICE_RESUME_UNAVAILABLE') &&
+      this.status.state === 'connected'
+    ) {
+      // Old server or temporary store failure: retain existing trusted key,
+      // never silently fall back to a legacy bearer or loop on registration.
+      this.disconnect('disconnected');
+      this.options.showToast(
+        'Cloud device authentication unavailable. Reconnect when Cloud is ready.',
+      );
+      return;
+    }
+    if (message.code === 'DEVICE_PROOF_INVALID') {
+      this.disconnect('user_disabled');
+      this.options.showToast('Cloud device authentication failed. Reconnect explicitly.');
+      return;
+    }
+    if (message.code === 'SESSION_REVOKED') {
+      this.handleRevokedSession(message);
+      return;
     }
   }
 

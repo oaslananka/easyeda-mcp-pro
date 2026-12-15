@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { RemoteRelayClient } from '../src/remote-client.js';
+import { RemoteRelayClient, OFFICIAL_HOSTED_RELAY_URL } from '../src/remote-client.js';
+import { createHostedDeviceKey } from '../src/hosted-device-trust.js';
 import { createRuntimeTimers } from '../src/runtime-timers.js';
 
 const OPEN = 1;
@@ -89,6 +90,65 @@ describe('RemoteRelayClient resilience', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it.each(['BAD_MESSAGE', 'DEVICE_RESUME_UNAVAILABLE'])(
+    'stops key enrollment safely on %s without fallback to a bearer',
+    async (code) => {
+      const key = (await createHostedDeviceKey())!;
+      const { client, showToast } = makeClient();
+      client.connect({ mode: 'hosted', relayUrl: OFFICIAL_HOSTED_RELAY_URL, deviceKey: key });
+      const socket = FakeWebSocket.instances[0];
+      socket.open();
+      socket.receive(relayMessage('error', { code }));
+      expect(client.getStatus().state).toBe('disconnected');
+      expect(showToast).toHaveBeenCalledWith(
+        expect.stringContaining('Cloud device authentication unavailable'),
+      );
+      await vi.advanceTimersByTimeAsync(30_000);
+      expect(FakeWebSocket.instances).toHaveLength(1);
+      expect(socket.sent.some((raw) => JSON.parse(raw).type === 'register_session')).toBe(false);
+    },
+  );
+
+  it('refuses a remembered key on an arbitrary relay or combined with a bearer', async () => {
+    const key = (await createHostedDeviceKey())!;
+    const { client, showToast } = makeClient();
+    client.connect({
+      mode: 'self_hosted',
+      relayUrl: 'wss://relay.example/session',
+      deviceKey: key,
+    });
+    client.connect({
+      mode: 'hosted',
+      relayUrl: OFFICIAL_HOSTED_RELAY_URL,
+      deviceKey: key,
+      resumeCredential: 'ers_' + 'a'.repeat(64),
+    });
+    expect(FakeWebSocket.instances).toHaveLength(0);
+    expect(showToast).toHaveBeenCalledWith('Remembered device keys are only for official Cloud.');
+  });
+
+  it('rejects an invalid signing challenge and prevents stale async proof from opening another session', async () => {
+    const key = (await createHostedDeviceKey())!;
+    const { client, showToast } = makeClient();
+    client.connect({ mode: 'hosted', relayUrl: OFFICIAL_HOSTED_RELAY_URL, deviceKey: key });
+    const socket = FakeWebSocket.instances[0];
+    socket.open();
+    socket.receive(relayMessage('device_challenge', { challenge: 'bad' }));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(client.getStatus().state).toBe('disconnected');
+    expect(showToast).toHaveBeenCalledWith(
+      expect.stringContaining('authentication is unavailable'),
+    );
+    client.connect({ mode: 'hosted', relayUrl: OFFICIAL_HOSTED_RELAY_URL, deviceKey: key });
+    const next = FakeWebSocket.instances[1];
+    next.open();
+    next.receive(relayMessage('device_challenge', { challenge: 'a'.repeat(64) }));
+    client.disconnect();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(next.sent.some((raw) => JSON.parse(raw).type === 'register_session')).toBe(false);
   });
 
   it('schedules and performs reconnect after a transient close', async () => {
