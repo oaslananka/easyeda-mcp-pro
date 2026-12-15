@@ -6,7 +6,53 @@
 
 `MCP_BRIDGE_BACKEND=remote_relay` is an implemented, explicitly selected runtime path. It is not the default and is not yet advertised as Beta or production-ready. Local bridge mode remains the supported default.
 
-## Latest recorded owner-pilot deployment (2026-12-14 UTC)
+## Current owner-only Hosted Cloud pilot (2026-12-15 UTC, stable 1.26.4)
+
+**Owner pilot operational; public rollout remains HOLD.** The owner-operated
+Hosted Cloud service was upgraded in place to official stable **1.26.4**,
+source 7a74fc543855118357a77517f1ed3e03e8c61e79, pinned to immutable
+GHCR image sha256:ecbd072b1ec9a5b7f91fb104093fec615a4dacd08b713fa613d3814ef14b0056.
+The upgrade preserved the sole healthy SQLite writer, a verified consistent
+backup, original tables/row counts, OAuth workspace and the controlled
+rollback image. Anonymous /mcp and /cloud/api/me return 401;
+OAuth resource discovery returns 200. The authenticated workspace renders
+dark independent of OS preference, with accurate continuous consent text.
+
+The unmodified official
+[1.26.4 EEXT](https://github.com/oaslananka/easyeda-mcp-pro/releases/tag/easyeda-mcp-pro-v1.26.4)
+(SHA-256 fc42f2e4f57b252094a970dd434214de2d500ddcffe92dc5abae7344996d9c44)
+was independently installed in **real EasyEDA Pro 4.1.128** on Ubuntu Linux
+and paired to this owner pilot with an isolated disposable five-file schematic.
+
+- Signed-in owner one-time pairing and opted-in P-256 Remember device;
+  explicit P1 selection and real MCP read of 33 title-block fields passed.
+- First routine Reviewed-field write needed native approval; the next write
+  succeeded **without another prompt**, and unrelated fields were preserved.
+- Separate first export approval was granted; the second inline CSV export
+  succeeded **without another prompt**. A real 97-byte CSV was saved,
+  reopened and parsed as R1/R2 quantity 2.
+- A full editor stop/cold reopen restored the exact selected design without
+  a new code or manual re-selection. Another routine write succeeded
+  **without renewed consent**; a second GUI save and cold reopen independently
+  verified restoration of the blank Reviewed field.
+- The isolated QA device was explicitly revoked in the authenticated
+  Cloud workspace, resulting in **zero connected devices** and denied MCP
+  access. All five original fixture files remained unchanged; the QA editor
+  was stopped.
+
+See [actual native 1.26.4 owner evidence](./evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.4-hosted-owner-qa.json).
+
+**Evidence boundary:** One owner, one Linux EasyEDA build and one
+disposable project. Independent second-human OAuth isolation,
+Windows/macOS native coverage, broader public ingress/provider testing
+and unaided external-user onboarding were not tested in this run.
+Continuous same-authorized-device/client/design use does **not** impose
+recurring user-facing time-only consent prompts; revoked/changed
+permissions and high-risk operations retain their safety boundaries.
+The **public rollout remains HOLD** despite successful owner pilot.
+Local MCP remains account-free.
+
+## Historical owner-pilot deployment (2026-12-14 UTC, stable 1.26.2)
 
 **Experimental; public rollout #850 remains HOLD.** Hosted Cloud 1.26.2
 runs in the existing owner-restricted Oracle pilot, pinned to the published
@@ -81,8 +127,8 @@ Those controlled tests and the bounded native observations describe the recorded
 supersedes legacy user-facing timed approval and forced reselection acceptance
 goals. The corrected target is continuous scoped authorization, secure internal
 credential renewal, same-device/same-design reconnection, and dark-by-default
-Cloud UI. Existing exact-pilot proof remains historical and is not evidence that
-the corrected behavior has been deployed.
+Cloud UI. The 1.26.2 proof is historical; corrected 1.26.4 Hosted behavior is now
+deployed and independently owner-verified as described above.
 
 Independent second-human acceptance, live insufficient OAuth scope, continuous
 authorization and transparent interruption recovery, broader ingress and

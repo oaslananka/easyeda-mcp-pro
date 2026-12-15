@@ -12,13 +12,14 @@ Compose adapter must call this check before an older server image or executable
 is restarted after a failed candidate upgrade; a passing check is necessary but
 not proof of complete semantic downgrade compatibility.
 
-> **Current status (2026-12-14):** The owner-restricted pilot runs on
+> **Current status (2026-12-15):** The owner-restricted pilot runs on
 > **Oracle Always Free** at https://easyeda-mcp-pro.oaslananka.dev.
 > The previous VPS/Coolify application and its dedicated data/image resources
 > have been decommissioned. **Do not use the historical Coolify deployment
-> steps below to deploy or roll back this service.** Public rollout #850
-> remains HOLD; the real acceptance criteria in #849 and
-> [Remote Relay maturity](./REMOTE_RELAY_STATUS.md) remain authoritative.
+> steps below to deploy or roll back this service.** General-public
+> rollout remains HOLD pending separately verified independent-user,
+> ingress and supported-editor gates. See
+> [Remote Relay maturity](./REMOTE_RELAY_STATUS.md) for current boundaries.
 > Local MCP remains account-free and does not require this service.
 >
 > The Oracle Compose deployment definition is under
@@ -29,7 +30,24 @@ not proof of complete semantic downgrade compatibility.
 > SQLite writer and do not create another Cloud instance or add paid services.
 > This is **not** a general-release or multi-user acceptance claim.
 
-## Current Oracle ingress and credential recovery (2026-12-14)
+## Current owner-pilot deployment (2026-12-15)
+
+The owner-only Cloud pilot now runs official stable **1.26.4**, source
+7a74fc543855118357a77517f1ed3e03e8c61e79, pinned to
+GHCR image sha256:ecbd072b1ec9a5b7f91fb104093fec615a4dacd08b713fa613d3814ef14b0056.
+The same Compose service and SQLite volume were upgraded in place, with
+fresh consistent backup, all 19 original tables and row counts preserved,
+database and foreign-key integrity checks, one healthy writer and prior
+rollback image retained. The existing signed-in owner workspace survived
+the upgrade and shows the correct dark theme and scoped continuous consent.
+
+[Actual installed 1.26.4 native owner acceptance](./evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.4-hosted-owner-qa.json)
+passed same-design cold recovery, routine write/export consent reuse, GUI
+save/reopen and device revocation. **Public rollout remains HOLD** until
+its independent-user/provider, other supported-platform and wider
+security/ingress acceptance requirements are separately satisfied.
+
+## Oracle ingress and credential recovery (2026-12-14, historical)
 
 The **owner pilot** now runs the published Cloud **1.26.2** image pinned by
 immutable GHCR digest through a dedicated Cloudflare Tunnel. See the
@@ -111,15 +129,15 @@ approved write/CSV/save/restore evidence are recorded in the canonical status.
 The timed user interruptions above are historical implementation behavior, not the target acceptance criteria. Fresh provider callbacks and independent-user acceptance remain open. Preserve existing encrypted recovery points and never restore retired
 authority as part of a normal image rollback.
 
-## Continuous-workflow candidate migration (not deployed)
+## Continuous-workflow migration and downgrade safeguards (1.26.4 deployed)
 
-The #850 candidate adds a nullable public-key column and unique index to the
+The 1.26.4 continuous-workflow release added a nullable public-key column and unique index to the
 existing device table, plus separate selected-design, routine-consent,
 pending-mutation and OAuth-consent-revision records. The existing bounded
-bearer records are not silently promoted. Before an authorized rollout,
-rehearse schema initialization against a disposable copy, verify integrity,
-preserve a restricted consistent backup, and update the existing single
-writer before installing the matching extension. The new key handshake is
+bearer records are not silently promoted. Before the actual 1.26.4 owner-pilot update, the additive schema was
+rehearsed with disposable SQLite; the live update took a fresh restricted
+backup, verified integrity and retained its sole writer. Repeat the
+checks for any subsequent upgrade or broader rollout. The new key handshake is
 not supported by older Cloud servers; the candidate stops without falling
 back to a persistent bearer when the server rejects that handshake.
 

@@ -1,0 +1,59 @@
+{
+  "kind": "actual-official-1.26.4-EEXT-native-HOSTED-owner-QA",
+  "date": "2026-12-15",
+  "sourceCommit": "7a74fc543855118357a77517f1ed3e03e8c61e79",
+  "release": "easyeda-mcp-pro-v1.26.4",
+  "realNativeEditor": "EasyEDA Pro 4.1.128.eafc08c8 / Ubuntu Linux x86_64",
+  "archive": {
+    "bytes": 258078,
+    "sha256": "fc42f2e4f57b252094a970dd434214de2d500ddcffe92dc5abae7344996d9c44",
+    "extensionVersion": "1.26.4"
+  },
+  "pilot": {
+    "singleSQLiteWriter": true,
+    "preUpgradeBackupIntegrityVerified": true,
+    "signedInOwnerDarkWorkspace": true,
+    "anonymousMcpAndMeHttpStatus": 401,
+    "oauthResourceMetadataHttpStatus": 200,
+    "publicRolloutApproved": false
+  },
+  "fixture": {
+    "description": "Five-file isolated disposable schematic copy; original kept separate",
+    "page": "Schematic1/P1",
+    "originalFileCount": 5,
+    "originalHashesPreserved": true,
+    "disposableReadWriteSaveAndRestore": true
+  },
+  "observed": {
+    "officialEextGuiImported": true,
+    "externalInteractionPermissionInIsolatedProfile": true,
+    "ownerAuthenticatedCloudPairing": true,
+    "rememberedP256Device": true,
+    "explicitExactSchematicSelection": true,
+    "remoteReadTitleBlockFieldCount": 33,
+    "firstNativeRoutineWriteApproved": true,
+    "secondRoutineWriteWithoutPrompt": true,
+    "readbackOtherTitleFieldsPreserved": true,
+    "firstSeparateNativeExportApproved": true,
+    "secondExportWithoutPrompt": true,
+    "inlineCsvBytes": 97,
+    "csvReopenedAndParsedQuantity": 2,
+    "csvSha256": "1f2dd32278a7c75251095b615141d85e2d7ea0e3ddf45ee001c7fbc93954ce7d",
+    "fullEditorColdReopenWithoutNewCode": true,
+    "sameDesignAutoRestoredOnPageOpen": true,
+    "routineWriteConsentAfterColdReopenReused": true,
+    "secondGuiSaveAndColdReopenRestoredReviewedToBlank": true,
+    "ownerCloudDeviceRemoval": true,
+    "connectedTestDevicesAfterRevocation": 0,
+    "mcpAccessDeniedAfterRevocation": true,
+    "originalFiveFilesUnchanged": true,
+    "editorStopped": true
+  },
+  "limitations": [
+    "One real owner account and one Linux EasyEDA Pro 4.1.128 runtime; no independent second-human testing or Windows/macOS GUI sign-off.",
+    "Native test covers routine title-block writing and inline CSV, not every write/export or high-risk action.",
+    "Live independent-user OAuth insufficient-scope attacks, broader public ingress/provider security and unaided external-new-user onboarding were not performed.",
+    "Prior 1.26.2 timed grant behavior is superseded as a user-facing acceptance target; internal credentials may be securely renewed."
+  ],
+  "redaction": "No passwords, keys, tokens, pairing codes, local absolute paths, client or session IDs included."
+}
