@@ -939,7 +939,7 @@ export const CLOUD_JS = String.raw`
             ? 'To enable ' + (absent.length === 2 ? 'write and export' : (canWrite ? 'export' : 'write')) +
               ', reconnect from your MCP client requesting ' + absent.join(' and ') +
               '. Approve the new permissions when prompted. Eligible routine operations need one native approval for the authorized client and selected design.'
-            : 'Write and export are authorized. EasyEDA asks once per project session for routine edits and local exports (separate grants, max 30 min). High-risk actions still require individual approval.'));
+            : 'Write and export are authorized. Routine edits and local exports each need one native approval for the selected design and MCP client; those grants remain until revoked or access/selection changes. High-risk actions still require individual approval.'));
           card.appendChild(info);
           const manage = el('details', 'client-manage');
           manage.appendChild(el('summary', '', 'Manage access'));
