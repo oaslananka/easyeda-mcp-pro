@@ -1,4 +1,10 @@
-# Oracle Always Free Cloud candidate
+# Current owner-pilot deployment adapter (Oracle VM)
+
+This directory is an **installation-specific example**, not the Hosted Cloud
+product architecture or a requirement for other operators. The authorization
+rollback preflight is shared in `scripts/hosted-cloud-rollback-preflight.py`;
+a Docker host, another VPS or a local machine may use it with its own
+deployment adapter.
 
 This is an alternative **single-VM** deployment for the first-party EasyEDA
 Cloud. It does not provision new infrastructure, change DNS, or enable public
@@ -8,7 +14,7 @@ remain the production gates.
 
 ## Active owner pilot (2026-12-14)
 
-The current owner-operated Oracle pilot uses the published **1.26.1**
+The current owner-operated Oracle pilot uses the published **1.26.2**
 image pinned by immutable GHCR digest, an **outbound-only Cloudflare Tunnel** named
 `easyeda-cloud-oracle-850`, and the existing loopback binding
 `127.0.0.1:13000`. The proxied DNS name is
@@ -151,8 +157,15 @@ without printing secrets, creates an independent consistent SQLite online
 backup, retains the original non-secret image pin, and replaces the **same**
 Compose container with no second database writer. It verifies exact running
 image identity and local health, and attempts to restore the previous image
-on failure. SQLite backups are retained for explicit recovery; the helper
-does **not** blindly overwrite live data or claim schema rollback safety.
+on failure **only when a read-only SQLite rollback preflight confirms no active
+new signing-key associations, saved design selection, routine consent, pending
+native mutation, or newer OAuth consent revisions**. The check fails closed if
+the database cannot be read, is corrupt, or its device state is unknown. If
+candidate-era authorization exists, the helper preserves the candidate image
+pin and verified pre-upgrade backup but **does not** start the older image;
+keep the service owner-restricted and use an explicit reviewed recovery to
+retire the new trust before any downgrade. The helper never mutates the SQLite
+database during the preflight and never blindly overwrites live data.
 
 The current owner-operated VPS has a working authenticated Doppler CLI session.
 For sustainable unattended operation, provision a **project/config-scoped
