@@ -4,6 +4,119 @@
   "reviewPolicyDays": 90,
   "records": [
     {
+      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-15-b56c095-live-hosted-1-26-3",
+      "status": "live-validated",
+      "validatedAt": "2026-12-15T17:43:30.000Z",
+      "reviewBy": "2027-03-15",
+      "environment": {
+        "operatingSystem": "Ubuntu 26.04.1 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-48-generic",
+        "nodeVersion": "24.23.0"
+      },
+      "easyedaPro": {
+        "version": "4.1.128.eafc08c8",
+        "versionProvenance": "Genuine EasyEDA Pro 4.1.128 GUI, isolated Linux CLI doctor version 4.1.128.eafc08c8, native editor with focused P1 open.",
+        "electronVersion": "not independently recorded",
+        "chromiumVersion": "not independently recorded",
+        "chromiumVersionProvenance": "Chromium version not independently measured during this bounded GUI validation.",
+        "electronVersionProvenance": "Electron version not independently measured during this bounded GUI validation."
+      },
+      "server": {
+        "validationPackageVersion": "1.26.3",
+        "releaseContainingFixes": "1.26.3",
+        "commit": "b56c095fed1c3641bba070439d3c25c9004ee532",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "128f4b5be97ae6025e397509cb862615dffdcf6d",
+            "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+            "src/remote": "ace09364a5dcde3021b4681aca4899e2582ce495",
+            "src/server/transports": "43c4bbfb5b70449daac4b158bc5d36b979aec076",
+            "src/tools": "c5e90faf7bd611f3cb3d87ebeace9b33436f21fc",
+            "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.26.3",
+        "loaderReportedVersion": "1.26.3",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "4ae75b786795fddb",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d666ax3f66x836f",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "3219f9f40d8cff2a85e45c30382750fb51cf8222c6928bde01ef399d48359220",
+        "packageSizeBytes": 258078
+      },
+      "fixture": {
+        "project": "Five-file isolated disposable schematic project copy, original kept separate",
+        "schematic": "Schematic1 / P1",
+        "disposable": true,
+        "readOnly": true
+      },
+      "capabilities": [
+        {
+          "id": "v1264-exact-official-eext-native",
+          "name": "Official 1.26.3 EEXT imported and executed in EasyEDA",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Official GitHub Release EEXT SHA-256 3219f9... (258078 bytes), installed extension manager confirmed 1.26.3, external-interaction permission enabled only for isolated test profile.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json"
+          ]
+        },
+        {
+          "id": "v1264-signed-real-cloud-pair-and-read",
+          "name": "Real owner-authenticated Cloud pairing, selection, scoped native read",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Actual signed-in owner browser generated initial one-time pairing; official untouched EEXT 1.26.3 was connected as a remembered signing-key device to live deployed Cloud1.26.3. Only the isolated five-file test schematic P1 was selected and actual remoteSessionId-scoped schematic.getSheetInfo returned P1.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json"
+          ]
+        },
+        {
+          "id": "v1264-cold-resume-with-same-project",
+          "name": "Real signed remembered-device cold reconnect and exact design auto-restore",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Native CLI session close --destroy and stop, isolated editor reopened in a new CLI session with the SAME isolated profile and without entering any new code/login. Cloud reported rememberedDevice true and connected; after schematic P1 opened, stored selection returned and remoteSessionId read returned P1 again.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json"
+          ]
+        },
+        {
+          "id": "v1264-revoke-disposable-test-device",
+          "name": "Owner revoked disposable Cloud device pairing; server session removed",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Authenticated owner workspace Remove access/Confirm removal action for the isolated test device; fresh Cloud extensions API returned sessions 0 and selectedDesign absent. Native test editor stopped, both original and isolated project-copy five-file hashes unchanged.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json"
+          ]
+        },
+        {
+          "id": "v1264-independent-account-and-write-boundary",
+          "name": "Independent human OAuth, write/export and final 1.26.4 archive acceptance",
+          "evidenceLevel": "live",
+          "status": "limited",
+          "summary": "No independent second human OAuth identity, no live high-risk write/export, and no 1.26.4 final archive was tested. The 1.26.4 release candidate differs from the exact 1.26.3 native-tested source only by release-managed extension version literal; acceptance and publication remain separate gates.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "Native-tested package was the immutable official 1.26.3 GitHub Release EEXT with direct Cloud owner pilot at 1.26.3, NOT a 1.26.4 EEXT artifact. The 1.26.4 candidate changes only the release-managed extension version literal in compatibility-sensitive source.",
+        "Single Ubuntu 26.04.1 LTS x86_64 EasyEDA Pro 4.1.128 native editor and one authorized owner account, using an entirely disposable five-file project copy; a second independent human account and other platforms were not acceptance-tested.",
+        "Native sheet metadata P1 identity returned correctly through Cloud; geometry itself was not exposed by this EasyEDA version (read returned geometry_available=false).",
+        "No real signed high-risk write, export/save/physical fabrication, independently reviewed new-user onboarding or multi-client cross-project permission adversarial trial was performed. No original project files were modified.",
+        "OAuth and Cloudflare security controls were not bypassed; the QA signing key and pairing were revoked through the authenticated owner UI and ephemeral test session ended."
+      ]
+    },
+    {
       "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-15-1d7ce78-cloud-candidate-readonly",
       "status": "live-validated",
       "validatedAt": "2026-12-15T06:37:26.000Z",

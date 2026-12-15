@@ -32,6 +32,7 @@ A record can remain historically valid while being stale for a new release candi
 
 | EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated | Extension package | Evidence status | Validated  | Review by  |
 | -------------------- | ------------------------------------------- | -------------------- | --------------------- | ----------------- | --------------- | ---------- | ---------- |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.3               | 1.26.3                | 1.26.3            | Live validated  | 2026-12-15 | 2027-03-15 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.2               | 1.26.2                | 1.26.2            | Live validated  | 2026-12-15 | 2027-03-15 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.2               | 1.26.2                | 1.26.2            | Live validated  | 2026-12-14 | 2027-03-14 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.1               | 1.26.1                | 1.26.1            | Live validated  | 2026-12-14 | 2027-03-14 |
@@ -103,6 +104,54 @@ A record can remain historically valid while being stale for a new release candi
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-15-b56c095-live-hosted-1-26-3
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-15-b56c095-live-hosted-1-26-3`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                                                    |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                                                             |
+| Electron                                 | `not independently recorded`                                                                                   |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured during this bounded GUI validation.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                                                             |
+| Architecture                             | `x86_64`                                                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                                                      |
+| Validation package version               | `1.26.3`                                                                                                       |
+| Fix version represented by evidence      | `1.26.3`                                                                                                       |
+| Compatibility-sensitive base commit      | `b56c095fed1c3641bba070439d3c25c9004ee532`                                                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                                       |
+| Installed extension package metadata     | `1.26.3`                                                                                                       |
+| Live-validated extension package SHA-256 | `3219f9f40d8cff2a85e45c30382750fb51cf8222c6928bde01ef399d48359220`                                             |
+| Live-validated extension package size    | `258078 bytes`                                                                                                 |
+| Loader-reported version                  | `1.26.3`                                                                                                       |
+| Bridge contract                          | `1.0.0`                                                                                                        |
+| Dispatcher                               | `baked`                                                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                                              |
+
+The installed extension package and loader both reported version `1.26.3` during this validation.
+
+### Capability evidence
+
+| Capability                                                                 | Level  | Status    | Result                                                                                                                                                                                                                                                                                                                  | Evidence                                                                                                                                                                                                                    |
+| -------------------------------------------------------------------------- | ------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Official 1.26.3 EEXT imported and executed in EasyEDA                      | `live` | `passed`  | Official GitHub Release EEXT SHA-256 3219f9... (258078 bytes), installed extension manager confirmed 1.26.3, external-interaction permission enabled only for isolated test profile.                                                                                                                                    | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json) |
+| Real owner-authenticated Cloud pairing, selection, scoped native read      | `live` | `passed`  | Actual signed-in owner browser generated initial one-time pairing; official untouched EEXT 1.26.3 was connected as a remembered signing-key device to live deployed Cloud1.26.3. Only the isolated five-file test schematic P1 was selected and actual remoteSessionId-scoped schematic.getSheetInfo returned P1.       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json) |
+| Real signed remembered-device cold reconnect and exact design auto-restore | `live` | `passed`  | Native CLI session close --destroy and stop, isolated editor reopened in a new CLI session with the SAME isolated profile and without entering any new code/login. Cloud reported rememberedDevice true and connected; after schematic P1 opened, stored selection returned and remoteSessionId read returned P1 again. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json) |
+| Owner revoked disposable Cloud device pairing; server session removed      | `live` | `passed`  | Authenticated owner workspace Remove access/Confirm removal action for the isolated test device; fresh Cloud extensions API returned sessions 0 and selectedDesign absent. Native test editor stopped, both original and isolated project-copy five-file hashes unchanged.                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json) |
+| Independent human OAuth, write/export and final 1.26.4 archive acceptance  | `live` | `limited` | No independent second human OAuth identity, no live high-risk write/export, and no 1.26.4 final archive was tested. The 1.26.4 release candidate differs from the exact 1.26.3 native-tested source only by release-managed extension version literal; acceptance and publication remain separate gates.                | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/release-please--branches--main--components--easyeda-mcp-pro/docs/evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.3-live-hosted-owner-qa.json) |
+
+### Known limitations
+
+- Native-tested package was the immutable official 1.26.3 GitHub Release EEXT with direct Cloud owner pilot at 1.26.3, NOT a 1.26.4 EEXT artifact. The 1.26.4 candidate changes only the release-managed extension version literal in compatibility-sensitive source.
+- Single Ubuntu 26.04.1 LTS x86_64 EasyEDA Pro 4.1.128 native editor and one authorized owner account, using an entirely disposable five-file project copy; a second independent human account and other platforms were not acceptance-tested.
+- Native sheet metadata P1 identity returned correctly through Cloud; geometry itself was not exposed by this EasyEDA version (read returned geometry_available=false).
+- No real signed high-risk write, export/save/physical fabrication, independently reviewed new-user onboarding or multi-client cross-project permission adversarial trial was performed. No original project files were modified.
+- OAuth and Cloudflare security controls were not bypassed; the QA signing key and pairing were revoked through the authenticated owner UI and ephemeral test session ended.
 
 ## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-15-1d7ce78-cloud-candidate-readonly
 
