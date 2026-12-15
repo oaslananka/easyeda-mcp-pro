@@ -51,8 +51,23 @@ describe('Remote Relay documentation policy', () => {
     const guide = read('docs/guide/cloud-ai-connectors.md');
 
     expect(status).not.toContain('not-yet-released');
-    const latest = status.split('## Latest recorded owner-pilot deployment')[1]?.split('\n## ')[0];
-    expect(latest).toContain('Hosted Cloud 1.26.2');
+    const latest = status
+      .split('## Current owner-only Hosted Cloud pilot (2026-12-15 UTC, stable 1.26.4)')[1]
+      ?.split('\n## ')[0];
+    expect(latest).toContain('official stable **1.26.4**');
+    expect(latest).toContain('real EasyEDA Pro 4.1.128');
+    expect(latest).toContain('without another prompt');
+    expect(latest).toContain('without renewed consent');
+    expect(latest).toContain('97-byte CSV');
+    expect(latest).toContain('zero connected devices');
+    expect(latest).toContain('five original fixture files');
+    expect(latest).toContain('public rollout remains HOLD');
+
+    // Version-specific legacy claims must remain in the dated 1.26.2 section.
+    const historical1262 = status
+      .split('## Historical owner-pilot deployment (2026-12-14 UTC, stable 1.26.2)')[1]
+      ?.split('\n## ')[0];
+    expect(historical1262).toContain('Hosted Cloud 1.26.2');
     for (const evidence of [
       'issuecomment-7699084655',
       'issuecomment-7699570642',
@@ -66,20 +81,20 @@ describe('Remote Relay documentation policy', () => {
       'issuecomment-7703230506',
       'issuecomment-7703799678',
     ]) {
-      expect(latest).toContain(evidence);
+      expect(historical1262).toContain(evidence);
     }
-    expect(latest).toContain('other 32 fields and visibility');
-    expect(latest).toContain('second cold reopen');
-    expect(latest).toContain('byte-identical after saves');
-    expect(latest).toContain('automatic dialog dismissal remains a UX limitation');
-    expect(latest).toContain('not all write/export tools');
-    expect(latest).toContain('supersedes legacy user-facing timed approval');
-    expect(latest).toContain('same-device/same-design reconnection');
-    expect(latest).toContain('live insufficient OAuth scope');
-    expect(latest).toContain('authorization and transparent interruption recovery');
-    expect(latest).toContain('not evidence that');
-    expect(latest).toContain('Independent second-human acceptance');
-    expect(latest).toContain('public rollout #850 remains HOLD');
+    expect(historical1262).toContain('other 32 fields and visibility');
+    expect(historical1262).toContain('second cold reopen');
+    expect(historical1262).toContain('byte-identical after saves');
+    expect(historical1262).toContain('automatic dialog dismissal remains a UX limitation');
+    expect(historical1262).toContain('not all write/export tools');
+    expect(historical1262).toContain('supersedes legacy user-facing timed approval');
+    expect(historical1262).toContain('same-device/same-design reconnection');
+    expect(historical1262).toContain('live insufficient OAuth scope');
+    expect(historical1262).toContain('authorization and transparent interruption recovery');
+    expect(historical1262).toContain('1.26.2 proof is historical');
+    expect(historical1262).toContain('Independent second-human acceptance');
+    expect(historical1262).toContain('public rollout #850 remains HOLD');
     const prior1261 = status
       .split('## Earlier recorded owner-pilot deployment (1.26.1, 2026-12-14 UTC)')[1]
       ?.split('\n## ')[0];
