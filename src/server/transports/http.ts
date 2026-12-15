@@ -603,16 +603,16 @@ export function createHttpTransport(
   const logger = getLogger();
   const gateway = options.gateway ?? new RemoteGateway();
   if (options.hostedAuth) {
-    const resolveEpoch = options.hostedAuth.resolveAccessGrantEpoch;
+    const hostedAuth = options.hostedAuth;
     gateway.requireExplicitProjectSelection(
-      resolveEpoch
+      hostedAuth.resolveAccessGrantEpoch
         ? (identity) =>
             Boolean(
               identity.clientId &&
               identity.hostedConsentEpoch &&
               identity.hostedIssuedAt !== undefined &&
               identity.hostedTokenScopes &&
-              resolveEpoch({
+              hostedAuth.resolveAccessGrantEpoch?.({
                 ownerId: identity.userId,
                 clientId: identity.clientId,
                 issuedAt: identity.hostedIssuedAt,

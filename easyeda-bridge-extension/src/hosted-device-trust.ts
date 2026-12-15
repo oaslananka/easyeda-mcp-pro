@@ -48,21 +48,26 @@ function validDeviceKey(value: unknown): value is HostedDeviceKey {
   );
 }
 
+// EasyEDA's extension sandbox can omit Web Crypto despite the DOM typings.
+function nativeSubtleCrypto(): SubtleCrypto | undefined {
+  return (globalThis as { crypto?: { subtle?: SubtleCrypto } }).crypto?.subtle;
+}
+
 export async function createHostedDeviceKey(): Promise<HostedDeviceKey | undefined> {
-  try {
-    const subtle = globalThis.crypto?.subtle;
-    if (!subtle) return undefined;
-    const keys = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
-      'sign',
-      'verify',
-    ]);
-    const privateKey = await subtle.exportKey('jwk', keys.privateKey);
-    const publicKey = hex(new Uint8Array(await subtle.exportKey('raw', keys.publicKey)));
-    const record: HostedDeviceKey = { version: 2, privateKey, publicKey };
-    return validDeviceKey(record) ? record : undefined;
-  } catch {
-    return undefined;
-  }
+  const subtle = nativeSubtleCrypto();
+  if (!subtle) return undefined;
+  return generateDeviceKey(subtle).catch(() => undefined);
+}
+
+async function generateDeviceKey(subtle: SubtleCrypto): Promise<HostedDeviceKey | undefined> {
+  const keys = await subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, [
+    'sign',
+    'verify',
+  ]);
+  const privateKey = await subtle.exportKey('jwk', keys.privateKey);
+  const publicKey = hex(new Uint8Array(await subtle.exportKey('raw', keys.publicKey)));
+  const record: HostedDeviceKey = { version: 2, privateKey, publicKey };
+  return validDeviceKey(record) ? record : undefined;
 }
 
 export async function signHostedDeviceChallenge(
@@ -71,7 +76,7 @@ export async function signHostedDeviceChallenge(
 ): Promise<string | undefined> {
   if (!validDeviceKey(key) || !/^[a-f0-9]{64}$/.test(challenge)) return undefined;
   try {
-    const subtle = globalThis.crypto?.subtle;
+    const subtle = nativeSubtleCrypto();
     if (!subtle) return undefined;
     const privateKey = await subtle.importKey(
       'jwk',

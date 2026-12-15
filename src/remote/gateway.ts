@@ -389,8 +389,8 @@ function verifiedClaimsIdentity(claims: Record<string, unknown>): RemoteIdentity
   if (!userId) return undefined;
   const scopes = new Set<string>();
   const originalScopes = new Set<string>();
-  for (const claim of ['scope', 'scp', 'permissions', 'roles']) {
-    for (const scope of scopeStringToList(claims[claim])) {
+  for (const claim of [claims.scope, claims.scp, claims.permissions, claims.roles]) {
+    for (const scope of scopeStringToList(claim)) {
       originalScopes.add(scope);
       scopes.add(normalizeScope(scope));
     }
