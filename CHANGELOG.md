@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.26.4](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.3...easyeda-mcp-pro-v1.26.4) (2026-12-15)
+
+
+### Bug Fixes
+
+* **cloud:** correct continuous consent language in signed-in workspace ([#1268](https://github.com/oaslananka/easyeda-mcp-pro/issues/1268)) ([3594087](https://github.com/oaslananka/easyeda-mcp-pro/commit/3594087b50dd31842654227b482fadf8fb32c744))
+
 ## [1.26.3](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.2...easyeda-mcp-pro-v1.26.3) (2026-12-15)
 
 
