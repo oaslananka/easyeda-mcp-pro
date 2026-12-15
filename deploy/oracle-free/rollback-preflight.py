@@ -13,11 +13,13 @@ import sys
 from pathlib import Path
 
 
-CANDIDATE_TABLES = (
-    "hostedSelectedDesign",
-    "hostedRoutineConsent",
-    "hostedPendingMutation",
-    "cloudClientConsentRevision",
+# All queries are literal SQL. Never interpolate a table or column name,
+# including from this internal allowlist, into a database query.
+CANDIDATE_QUERIES = (
+    ("hostedSelectedDesign", 'SELECT 1 FROM "hostedSelectedDesign" LIMIT 1'),
+    ("hostedRoutineConsent", 'SELECT 1 FROM "hostedRoutineConsent" LIMIT 1'),
+    ("hostedPendingMutation", 'SELECT 1 FROM "hostedPendingMutation" LIMIT 1'),
+    ("cloudClientConsentRevision", 'SELECT 1 FROM "cloudClientConsentRevision" LIMIT 1'),
 )
 
 
@@ -52,10 +54,8 @@ def preflight(path: Path) -> bool:
         # These candidate-owned states are not understood by a legacy image.
         # A pending native write must never be replayed or silently accepted,
         # and consent revisions must not be forgotten by an older service.
-        for table in CANDIDATE_TABLES:
-            if table in known and db.execute(
-                f'SELECT 1 FROM "{table}" LIMIT 1'
-            ).fetchone():
+        for table, query in CANDIDATE_QUERIES:
+            if table in known and db.execute(query).fetchone():
                 return False
     return True
 
