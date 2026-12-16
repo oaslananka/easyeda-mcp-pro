@@ -35,8 +35,9 @@ replace** the remote MCP submission, and existing private ChatGPT plugin
 records are not a public listing.
 
 The public listing can use the project-owned square 512×512
-[PNG logo](../logo-512.png), derived from the same circuit mark as the
-[SVG logo](../logo.svg). The name **EasyEDA MCP Pro** is an independently
+[PNG logo](../logo-512.png), using the supplied blue cloud-and-circuit
+brand mark. The [SVG logo](../logo.svg) is its vector-traced site version;
+the submission icon package preserves the uploaded transparent artwork. The name **EasyEDA MCP Pro** is an independently
 maintained open-source integration, not a vendor endorsement. Keep the
 directory-facing short description within the current **30-character**
 limit, with at most three distinct starter prompts (each at most 128

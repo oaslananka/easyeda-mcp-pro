@@ -8,7 +8,7 @@ export default defineConfig({
   appearance: 'dark',
   srcExclude: ['superpowers/**'],
   head: [
-    ['meta', { name: 'theme-color', content: '#091c1b' }],
+    ['meta', { name: 'theme-color', content: '#020b23' }],
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/easyeda-mcp-pro/logo.svg' }],
     ['meta', { property: 'og:type', content: 'website' }],
     [
