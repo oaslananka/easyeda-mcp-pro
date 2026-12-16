@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.29.1...easyeda-mcp-pro-v1.30.0) (2026-12-16)
+
+
+### Features
+
+* **cloud:** add verified self-service account deletion ([#1284](https://github.com/oaslananka/easyeda-mcp-pro/issues/1284)) ([c60b75a](https://github.com/oaslananka/easyeda-mcp-pro/commit/c60b75a5375a0476c3cad25137cc2cf796d56c91))
+
 ## [1.29.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.29.0...easyeda-mcp-pro-v1.29.1) (2026-12-16)
 
 
