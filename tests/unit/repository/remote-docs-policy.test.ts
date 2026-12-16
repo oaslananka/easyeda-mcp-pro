@@ -185,6 +185,12 @@ describe('Remote Relay documentation policy', () => {
     expect(directory).toContain('**and a specific justification**');
     expect(directory).toContain('**exact provider-issued token**');
     expect(directory).toContain('unauthorized unofficial third-party');
+    const vendorTerms = read('docs/vendor-terms.md');
+    expect(vendorTerms).toContain('pro-api-sdk guide');
+    expect(vendorTerms).toContain('Apache-2.0');
+    expect(vendorTerms).toContain('do not** prove');
+    expect(directory).toContain('separate OpenAI listing and trademark authority');
+
     expect(directory).toContain('does **not**');
     expect(navigation).toContain("link: '/guide/official-directory-readiness'");
   });

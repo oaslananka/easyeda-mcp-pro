@@ -62,7 +62,9 @@ approve plugins that primarily act as unauthorized unofficial third-party
 connectors. An open-source EasyEDA extension SDK, a local project owner
 connecting their own editor, or the absence of vendor branding does **not**
 alone establish directory authorization. Determine the actual integration
-rights before making the required publication attestation. Do not send a
+rights before making the required publication attestation. The [vendor terms and
+SDK evidence](../vendor-terms.md) distinguish documented third-party EEXT
+development from separate OpenAI listing and trademark authority. Do not send a
 vendor support request without separate owner approval.
 
 ## Before submitting
