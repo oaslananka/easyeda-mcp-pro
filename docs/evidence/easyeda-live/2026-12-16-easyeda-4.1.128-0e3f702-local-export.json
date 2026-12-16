@@ -1,0 +1,185 @@
+{
+  "environment": {
+    "operatingSystem": "Ubuntu 26.04.1 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-48-generic",
+    "nodeVersion": "24.23.0"
+  },
+  "easyedaPro": {
+    "version": "4.1.128.eafc08c8",
+    "versionProvenance": "Installed CLI help reported 4.1.128.eafc08c8; native handshake reported 4.1.128.",
+    "electronVersion": "not independently recorded",
+    "chromiumVersion": "not independently recorded",
+    "electronVersionProvenance": "Runtime version was not independently measured.",
+    "chromiumVersionProvenance": "Runtime version was not independently measured."
+  },
+  "server": {
+    "validationPackageVersion": "1.29.0",
+    "releaseContainingFixes": "1.29.0",
+    "commit": "0e3f702b86707954d1cca0808f336915a683aba1",
+    "compatibilitySnapshot": {
+      "algorithm": "git-tree-sha1",
+      "paths": {
+        "easyeda-bridge-extension/src": "09265e751a70bdd633688e1fd465b5ad39464d44",
+        "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+        "src/remote": "9036bf1ef32ed063c6636592240b1ec3305a553b",
+        "src/server/transports": "43c4bbfb5b70449daac4b158bc5d36b979aec076",
+        "src/tools": "528d2b69050d6599e423adf417af6b025c03dd73",
+        "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+      }
+    }
+  },
+  "extension": {
+    "installedPackageVersion": "1.29.0",
+    "loaderReportedVersion": "1.29.0",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d666ax3f66x836f",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "1ee66ae6f19816e7d6ccc923e9aaf00828c0d598d564ed7fd53fde86fb6f6a07",
+    "packageSizeBytes": 403635
+  },
+  "fixture": {
+    "project": "Isolated disposable five-file folder project copy",
+    "schematic": "Schematic1 / P1",
+    "disposable": true,
+    "readOnly": true
+  },
+  "knownLimitations": [
+    "All six required read-only native checks passed, and a real PADS netlist was exported through the registered Local tool handler into a new nested directory. A second request to the exact destination refused replacement; content SHA256 was unchanged. The five design file hashes were unchanged after graceful close. No design mutation was requested.",
+    "The tested server commit is an unreleased candidate built with package version 1.29.0, not the published 1.29.0 server source. The installed EEXT is byte-identical to the published 1.29.0 archive; extension source is unchanged from prior native evidence.",
+    "This exact native test covers Linux Local only. The link-path refusal scenarios use automated regression fixtures. Cloud host file rendering, Hosted follow-mode, Windows/macOS native runtime and provider directory acceptance are outside this test. The local artifact root and its ancestors remain an operator-controlled workspace."
+  ],
+  "recordId": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-0e3f702-local-export",
+  "nativeStatus": {
+    "bridgeVersion": "1.0.0",
+    "easyedaVersion": "4.1.128",
+    "dispatcherBuildId": "d666ax3f66x836f",
+    "hasEda": true,
+    "hasDMT": false
+  },
+  "serverHello": {
+    "type": "hello",
+    "bridgeVersion": "1.29.0",
+    "contractVersion": 1,
+    "supportedProtocolVersions": ["1.0.0"],
+    "easyedaVersion": "4.1.128",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "maxPayloadSize": 1048576,
+    "supportsChunking": true,
+    "maxAggregatePayloadSize": 8388608,
+    "devMode": false
+  },
+  "advertisedMethods": 89,
+  "loaderHandshake": {
+    "loaderVersion": "1.29.0",
+    "extensionVersion": "1.29.0",
+    "methodRegistryHash": "4ae75b786795fddb"
+  },
+  "smoke": {
+    "status": "passed",
+    "generatedAt": "2026-12-16T05:56:37.205Z",
+    "easyedaVersion": "4.1.128",
+    "bridgeVersion": "1.29.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "writeEnabled": false,
+    "checks": [
+      {
+        "id": "system_status",
+        "title": "Read EasyEDA bridge system status",
+        "kind": "system",
+        "method": "system.getStatus",
+        "status": "passed",
+        "durationMs": 9,
+        "mutates": false
+      },
+      {
+        "id": "api_inventory",
+        "title": "Read EasyEDA runtime API inventory",
+        "kind": "system",
+        "method": "system.apiInventory",
+        "status": "passed",
+        "durationMs": 16,
+        "mutates": false
+      },
+      {
+        "id": "schematic_nets",
+        "title": "List schematic nets",
+        "kind": "schematic",
+        "method": "schematic.listNets",
+        "status": "passed",
+        "durationMs": 38,
+        "mutates": false
+      },
+      {
+        "id": "schematic_components",
+        "title": "List schematic components",
+        "kind": "schematic",
+        "method": "schematic.listComponents",
+        "status": "passed",
+        "durationMs": 14,
+        "mutates": false
+      },
+      {
+        "id": "bom_generate",
+        "title": "Generate BOM snapshot",
+        "kind": "bom",
+        "method": "bom.generate",
+        "status": "passed",
+        "durationMs": 8,
+        "mutates": false
+      },
+      {
+        "id": "erc_check",
+        "title": "Run ERC check",
+        "kind": "design",
+        "method": "design.erc",
+        "status": "passed",
+        "durationMs": 804,
+        "mutates": false
+      }
+    ]
+  },
+  "localExport": {
+    "nativeMethod": "export.netlist",
+    "first": {
+      "exported": true,
+      "delivery": "file",
+      "bytes": 243,
+      "sha256": "99543f348102dcb6de7e3dd73a23e255d4b9178488ce69a5d0fc55a21b2329ac"
+    },
+    "repeat": {
+      "exported": false,
+      "error": "Artifact already exists. Choose a new filePath; existing data was not overwritten.",
+      "unchanged": true
+    }
+  },
+  "fixtureFileHashes": {
+    "issue-1223-autofix-disposable.eprj3": {
+      "before": "92fa929947936553bf177a58832b947b456f67930715301a9fe6d27fd00c42cf",
+      "after": "92fa929947936553bf177a58832b947b456f67930715301a9fe6d27fd00c42cf"
+    },
+    "pcb/PCB1.epcb2": {
+      "before": "2b2c863c293b9c1484009088d73d233bc819c34f5108271bc0f095aa04b3aae7",
+      "after": "2b2c863c293b9c1484009088d73d233bc819c34f5108271bc0f095aa04b3aae7"
+    },
+    "sch/Schematic1/P1.esch2": {
+      "before": "fcd70229ad82f4810616e36ec4b62de7867b6ff0398260f7dff0704e13198633",
+      "after": "fcd70229ad82f4810616e36ec4b62de7867b6ff0398260f7dff0704e13198633"
+    },
+    "sch/Schematic1/Schematic1.ecfg": {
+      "before": "c6da57192f01e52972f749f80fce6a9cc12d3d47eab56bdfeaf1a2b81e055842",
+      "after": "c6da57192f01e52972f749f80fce6a9cc12d3d47eab56bdfeaf1a2b81e055842"
+    },
+    "sch/Schematic1/Schematic1.evar": {
+      "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "sourceIdentity": {
+    "testedCommit": "0e3f702b86707954d1cca0808f336915a683aba1",
+    "testedGitTree": "d92cc2e5cc521a3715e32717dcba2b41244febd5"
+  }
+}

@@ -381,6 +381,8 @@ Every unsafe configuration override has a safe default. The following table docu
 
 Path traversal protection is enforced in all export tools — artifact paths are validated against the resolved `ARTIFACT_DIR` before read or write operations, whether that directory was derived from `DATA_DIR` or explicitly configured.
 
+Gerber, pick-and-place, PDF, netlist, 3D, ODB++ and DSN local delivery rejects a symbolic-link artifact root or descendant directory, checks each canonical parent, and opens the new file exclusively (no overwrite; no-follow where supported). The configured local artifact workspace and its ancestors must remain under the operator’s control; portable Node filesystem APIs cannot lock all ancestors against concurrent changes by another process with the same OS privileges. Cloud inline delivery does not open a server artifact path.
+
 ---
 
 ## 9. CI/CD Security

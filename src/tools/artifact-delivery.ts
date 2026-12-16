@@ -41,23 +41,66 @@ function containedRelative(root: string, target: string): string | undefined {
     : relative;
 }
 
-/** Create only contained directories; refuse preexisting symlink parents. */
-function ensureContainedParent(root: string, target: string): void {
+/** The configured root belongs to the local operator, not to the MCP caller. */
+function canonicalArtifactRoot(root: string): string {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Operator-configured ARTIFACT_DIR, not an MCP input.
+  fs.mkdirSync(root, { recursive: true, mode: 0o700 });
+  return canonicalDirectory(root);
+}
+
+function canonicalDirectory(directory: string): string {
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Only the configured root or an already lexically confined descendant reaches this check.
+  const stat = fs.lstatSync(directory);
+  if (stat.isSymbolicLink() || !stat.isDirectory()) {
+    throw new Error('Artifact parent must be a real directory, not a symbolic link.');
+  }
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Resolve the inspected directory to verify its actual filesystem boundary.
+  return fs.realpathSync(directory);
+}
+
+/**
+ * Create only contained directories. Reject links and verify each canonical
+ * child against its already verified parent. The local workspace must remain
+ * under the operator's control; portable Node APIs cannot lock every ancestor
+ * against concurrent modifications by another process running as that user.
+ */
+function ensureContainedParent(root: string, target: string): string {
   const relative = containedRelative(root, target);
   if (!relative) throw new Error('File path must be inside the artifact directory.');
-  fs.mkdirSync(root, { recursive: true });
-  let parent = root;
+  let parent = canonicalArtifactRoot(root);
   for (const component of relative.split(path.sep).slice(0, -1)) {
-    parent = path.join(parent, component);
+    const child = path.join(parent, component);
     try {
-      fs.mkdirSync(parent);
+      // eslint-disable-next-line security/detect-non-literal-fs-filename -- One path component from the confined relative path, under its verified canonical parent.
+      fs.mkdirSync(child, { mode: 0o700 });
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     }
-    const stat = fs.lstatSync(parent);
-    if (stat.isSymbolicLink() || !stat.isDirectory()) {
-      throw new Error('Artifact parent must be a real directory, not a symbolic link.');
+    const canonical = canonicalDirectory(child);
+    if (path.relative(parent, canonical) !== component) {
+      throw new Error('Artifact parent resolves outside its expected directory.');
     }
+    parent = canonical;
+  }
+  return path.join(parent, path.basename(relative));
+}
+
+function writeNewArtifact(root: string, target: string, bytes: Buffer): void {
+  const destination = ensureContainedParent(root, target);
+  // eslint-disable-next-line security/detect-non-literal-fs-filename -- Canonically confined parent verified above; exclusive creation and no-follow protect existing files and final-component links.
+  const fd = fs.openSync(
+    destination,
+    fs.constants.O_WRONLY |
+      fs.constants.O_CREAT |
+      fs.constants.O_EXCL |
+      (Object.hasOwn(fs.constants, 'O_NOFOLLOW') ? fs.constants.O_NOFOLLOW : 0),
+    0o600,
+  );
+  try {
+    // eslint-disable-next-line security/detect-non-literal-fs-filename -- Numeric descriptor of the exclusively created, confined file; no pathname is resolved by this write.
+    fs.writeFileSync(fd, bytes);
+  } finally {
+    fs.closeSync(fd);
   }
 }
 
@@ -97,9 +140,8 @@ export function deliverArtifact(
   const root = path.resolve(context.config.artifactDir);
   let target =
     requestedPath !== undefined ? path.resolve(requestedPath) : path.join(root, safeName);
-  ensureContainedParent(root, target);
   try {
-    fs.writeFileSync(target, bytes, { flag: 'wx', mode: 0o600 });
+    writeNewArtifact(root, target, bytes);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
     if (requestedPath !== undefined) {
@@ -110,7 +152,7 @@ export function deliverArtifact(
     }
     const parsed = path.parse(target);
     target = path.join(parsed.dir, `${parsed.name}-${randomUUID()}${parsed.ext}`);
-    fs.writeFileSync(target, bytes, { flag: 'wx', mode: 0o600 });
+    writeNewArtifact(root, target, bytes);
   }
   return {
     ok: true,

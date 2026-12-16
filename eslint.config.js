@@ -143,6 +143,7 @@ export default tseslint.config(
     files: [
       'src/bridge/native-zone-host-writer.ts',
       'src/tools/L1_fabrication_package.ts',
+      'src/tools/artifact-delivery.ts',
       'src/tools/L1_pcb_outline_dxf.ts',
     ],
     plugins: { security },

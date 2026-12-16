@@ -4,6 +4,107 @@
   "reviewPolicyDays": 90,
   "records": [
     {
+      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-0e3f702-local-export",
+      "status": "live-validated",
+      "validatedAt": "2026-12-16T05:56:37.205Z",
+      "reviewBy": "2027-03-16",
+      "environment": {
+        "operatingSystem": "Ubuntu 26.04.1 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-48-generic",
+        "nodeVersion": "24.23.0"
+      },
+      "easyedaPro": {
+        "version": "4.1.128.eafc08c8",
+        "versionProvenance": "Installed CLI help reported 4.1.128.eafc08c8; native handshake reported 4.1.128.",
+        "electronVersion": "not independently recorded",
+        "chromiumVersion": "not independently recorded",
+        "electronVersionProvenance": "Runtime version was not independently measured.",
+        "chromiumVersionProvenance": "Runtime version was not independently measured."
+      },
+      "server": {
+        "validationPackageVersion": "1.29.0",
+        "releaseContainingFixes": "1.29.0",
+        "commit": "0e3f702b86707954d1cca0808f336915a683aba1",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "09265e751a70bdd633688e1fd465b5ad39464d44",
+            "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+            "src/remote": "9036bf1ef32ed063c6636592240b1ec3305a553b",
+            "src/server/transports": "43c4bbfb5b70449daac4b158bc5d36b979aec076",
+            "src/tools": "528d2b69050d6599e423adf417af6b025c03dd73",
+            "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.29.0",
+        "loaderReportedVersion": "1.29.0",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "4ae75b786795fddb",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d666ax3f66x836f",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "1ee66ae6f19816e7d6ccc923e9aaf00828c0d598d564ed7fd53fde86fb6f6a07",
+        "packageSizeBytes": 403635
+      },
+      "fixture": {
+        "project": "Isolated disposable five-file folder project copy",
+        "schematic": "Schematic1 / P1",
+        "disposable": true,
+        "readOnly": true
+      },
+      "capabilities": [
+        {
+          "id": "artifact-0e3f702-native-handshake",
+          "name": "Exact candidate native handshake",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Cold-started native editor and loader matched 1.29.0, expected registry and archive identity.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json"
+          ]
+        },
+        {
+          "id": "artifact-0e3f702-six-check-local",
+          "name": "Six-check read-only smoke matrix",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "System status, API inventory, schematic nets, components, BOM and ERC passed.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json"
+          ]
+        },
+        {
+          "id": "artifact-0e3f702-local-export-no-overwrite",
+          "name": "Local PADS netlist export and non-overwrite",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Native export delivered 243 bytes into a new nested file, returned the correct SHA256, refused repeat destination and preserved content.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json"
+          ]
+        },
+        {
+          "id": "artifact-0e3f702-fixture-integrity",
+          "name": "Disposable fixture integrity",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "All five recorded design file hashes match before and after the smoke and local export.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "All six required read-only native checks passed, and a real PADS netlist was exported through the registered Local tool handler into a new nested directory. A second request to the exact destination refused replacement; content SHA256 was unchanged. The five design file hashes were unchanged after graceful close. No design mutation was requested.",
+        "The tested server commit is an unreleased candidate built with package version 1.29.0, not the published 1.29.0 server source. The installed EEXT is byte-identical to the published 1.29.0 archive; extension source is unchanged from prior native evidence.",
+        "This exact native test covers Linux Local only. The link-path refusal scenarios use automated regression fixtures. Cloud host file rendering, Hosted follow-mode, Windows/macOS native runtime and provider directory acceptance are outside this test. The local artifact root and its ancestors remain an operator-controlled workspace."
+      ]
+    },
+    {
       "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-4f9851a-local-readonly",
       "status": "live-validated",
       "validatedAt": "2026-12-16T05:18:55.376Z",
