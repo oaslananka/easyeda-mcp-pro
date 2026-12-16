@@ -30,82 +30,127 @@ A record can remain historically valid while being stale for a new release candi
 
 ## Exact-version matrix
 
-| EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated | Extension package | Evidence status | Validated  | Review by  |
-| -------------------- | ------------------------------------------- | -------------------- | --------------------- | ----------------- | --------------- | ---------- | ---------- |
-| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.28.0               | 1.28.0                | 1.28.0            | Live validated  | 2026-12-16 | 2027-03-16 |
-| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.27.0               | 1.27.0                | 1.27.0            | Live validated  | 2026-12-16 | 2027-03-16 |
-| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.3               | 1.26.3                | 1.26.3            | Live validated  | 2026-12-15 | 2027-03-15 |
-| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.2               | 1.26.2                | 1.26.2            | Live validated  | 2026-12-15 | 2027-03-15 |
-| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.2               | 1.26.2                | 1.26.2            | Live validated  | 2026-12-14 | 2027-03-14 |
-| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.1               | 1.26.1                | 1.26.1            | Live validated  | 2026-12-14 | 2027-03-14 |
-| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.0               | 1.26.0                | 1.26.0            | Live validated  | 2026-12-13 | 2027-03-13 |
-| 4.1.105.0339a6cd     | Ubuntu 26.04.1 LTS / x86_64                 | 1.24.8               | 1.24.8                | 1.24.8            | Live validated  | 2026-12-05 | 2027-03-05 |
-| 4.1.105.0339a6cd     | Ubuntu 26.04.1 LTS / x86_64                 | 1.24.7               | 1.24.7                | 1.24.7            | Live validated  | 2026-12-05 | 2027-03-05 |
-| 4.1.105.0339a6cd     | Windows 11 Pro / x86_64                     | 1.24.7               | 1.24.7                | 1.24.7            | Live validated  | 2026-12-02 | 2027-03-01 |
-| 4.1.105.0339a6cd     | Windows 11 Pro / x86_64                     | 1.24.6               | 1.24.6                | 1.24.6            | Live validated  | 2026-12-02 | 2027-03-01 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                | 1.24.5            | Live validated  | 2026-11-29 | 2027-02-26 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                | 1.24.5            | Live validated  | 2026-11-28 | 2027-02-26 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.4               | 1.24.4                | 1.24.4            | Live validated  | 2026-11-28 | 2027-02-26 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.2               | 1.24.2                | 1.24.2            | Live validated  | 2026-11-27 | 2027-02-25 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.1               | 1.24.1                | 1.24.1            | Live validated  | 2026-11-27 | 2027-02-25 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.0               | 1.24.0                | 1.24.0            | Live validated  | 2026-11-27 | 2027-02-25 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.23.1               | 1.23.1                | 1.23.1            | Live validated  | 2026-11-27 | 2027-02-25 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.23.0               | 1.23.0                | 1.23.0            | Live validated  | 2026-11-27 | 2027-02-25 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.22.0               | 1.22.0                | 1.22.0            | Live validated  | 2026-11-27 | 2027-02-25 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.21.0               | 1.21.0                | 1.21.0            | Live validated  | 2026-11-27 | 2027-02-25 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.20.0               | 1.20.0                | 1.20.0            | Live validated  | 2026-11-27 | 2027-02-25 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.19.1               | 1.19.1                | 1.19.1            | Live validated  | 2026-11-25 | 2027-02-23 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.19.0               | 1.19.0                | 1.19.0            | Live validated  | 2026-11-24 | 2027-02-22 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.3               | 1.18.3                | 1.18.3            | Live validated  | 2026-11-24 | 2027-02-22 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.2               | 1.18.2                | 1.18.2            | Live validated  | 2026-11-24 | 2027-02-22 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.1               | 1.18.1                | 1.18.1            | Live validated  | 2026-11-24 | 2027-02-22 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.0               | 1.18.0                | 1.18.0            | Live validated  | 2026-11-24 | 2027-02-22 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.17.0               | 1.17.0                | 1.17.0            | Live validated  | 2026-11-20 | 2027-02-18 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.16.1               | 1.16.1                | 1.16.1            | Live validated  | 2026-11-19 | 2027-02-17 |
-| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.16.0               | 1.16.0                | 1.16.0            | Live validated  | 2026-11-19 | 2027-02-17 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.6               | 1.15.6                | 1.15.6            | Live validated  | 2026-11-15 | 2027-02-13 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.5               | 1.15.5                | 1.15.5            | Live validated  | 2026-11-14 | 2027-02-12 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.5               | 1.15.5                | 1.15.5            | Live validated  | 2026-11-14 | 2027-02-12 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.3               | 1.15.3                | 1.15.3            | Live validated  | 2026-11-13 | 2027-02-11 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.2               | 1.15.2                | 1.15.2            | Live validated  | 2026-11-13 | 2027-02-11 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.0               | 1.15.0                | 1.15.0            | Live validated  | 2026-11-13 | 2027-02-11 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.0               | 1.15.0                | 1.15.0            | Live validated  | 2026-11-12 | 2027-02-10 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.14.0               | 1.14.0                | 1.14.0            | Live validated  | 2026-11-12 | 2027-02-09 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.13.0               | 1.13.0                | 1.13.0            | Live validated  | 2026-11-09 | 2027-02-06 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.2               | 1.11.2                | 1.11.2            | Live validated  | 2026-11-08 | 2027-02-06 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.1               | 1.11.1                | 1.11.1            | Live validated  | 2026-11-08 | 2027-02-06 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.0               | 1.11.0                | 1.11.0            | Live validated  | 2026-11-08 | 2027-02-06 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.0               | 1.11.0                | 1.11.0            | Live validated  | 2026-11-07 | 2027-02-05 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.10.2               | 1.10.2                | 1.10.2            | Live validated  | 2026-11-06 | 2027-02-02 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.10.0               | 1.10.0                | 1.10.0            | Live validated  | 2026-11-06 | 2027-02-02 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.8.1                | 1.8.1                 | 1.8.1             | Live validated  | 2026-11-04 | 2027-01-31 |
-| 3.2.209 (Web editor) | Ubuntu 24.04.5 LTS / x86_64                 | 1.8.1                | 1.8.1                 | 1.8.1             | Live validated  | 2026-11-02 | 2027-01-31 |
-| 3.2.209 (Web editor) | Ubuntu 24.04.5 LTS / x86_64                 | 1.8.0                | 1.8.0                 | 1.8.0             | Live validated  | 2026-11-02 | 2027-01-31 |
-| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.7.0                | 1.7.0                 | 1.7.0             | Live validated  | 2026-11-02 | 2027-01-31 |
-| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.6.0                | 1.6.0                 | 1.6.0             | Live validated  | 2026-10-28 | 2027-01-26 |
-| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.5                | 1.5.5                 | 1.5.5             | Live validated  | 2026-10-27 | 2027-01-23 |
-| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.3                | 1.5.3                 | 1.5.3             | Live validated  | 2026-10-24 | 2027-01-21 |
-| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.1                | 1.5.1                 | 1.5.1             | Live validated  | 2026-10-23 | 2027-01-21 |
-| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.0                | 1.5.0                 | 1.5.0             | Live validated  | 2026-10-23 | 2027-01-21 |
-| 3.2.206.715d940d     | Ubuntu 24.04.5 LTS / x86_64                 | 1.3.0                | 1.3.0                 | 1.3.0             | Live validated  | 2026-10-16 | 2027-01-14 |
-| 3.2.206.715d940d     | Ubuntu 24.04.5 LTS / x86_64                 | 1.2.1                | 1.2.1                 | 1.2.1             | Live validated  | 2026-10-16 | 2027-01-14 |
-| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.2.0                | 1.2.0                 | 1.2.0             | Live validated  | 2026-10-09 | 2027-01-07 |
-| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.5           | 1.1.0-rc.5            | 1.1.0-rc.5        | Live validated  | 2026-09-29 | 2026-12-28 |
-| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.4           | 1.1.0-rc.4            | 1.1.0-rc.4        | Live validated  | 2026-09-29 | 2026-12-28 |
-| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.3           | 1.1.0-rc.3            | 1.1.0-rc.3        | Live validated  | 2026-09-29 | 2026-12-28 |
-| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.2           | 1.1.0-rc.2            | 1.1.0-rc.2        | Live validated  | 2026-09-28 | 2026-12-27 |
-| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0                | 1.1.0                 | 1.1.0             | Live validated  | 2026-09-15 | 2026-12-14 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.1-rc.1           | 1.0.1-rc.1            | 1.0.1-rc.1        | Live validated  | 2026-08-28 | 2026-11-26 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.8           | 1.0.0-rc.8            | 0.99.8            | Live validated  | 2026-08-27 | 2026-11-25 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.7           | 1.0.0-rc.7            | 0.99.7            | Live validated  | 2026-08-27 | 2026-11-25 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.6           | 1.0.0-rc.6            | 0.99.6            | Live validated  | 2026-08-22 | 2026-11-20 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.5           | 1.0.0-rc.5            | 0.99.5            | Live validated  | 2026-08-21 | 2026-11-19 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.4           | 1.0.0-rc.4            | 0.99.4            | Live validated  | 2026-08-17 | 2026-11-15 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.3           | 1.0.0-rc.3            | 0.99.3            | Live validated  | 2026-08-11 | 2026-11-09 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-10 | 2026-11-08 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
-| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+| EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated                         | Extension package | Evidence status | Validated  | Review by  |
+| -------------------- | ------------------------------------------- | -------------------- | --------------------------------------------- | ----------------- | --------------- | ---------- | ---------- |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.29.0               | Unreleased candidate (package version 1.29.0) | 1.29.0            | Live validated  | 2026-12-16 | 2027-03-16 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.28.0               | 1.28.0                                        | 1.28.0            | Live validated  | 2026-12-16 | 2027-03-16 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.27.0               | 1.27.0                                        | 1.27.0            | Live validated  | 2026-12-16 | 2027-03-16 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.3               | 1.26.3                                        | 1.26.3            | Live validated  | 2026-12-15 | 2027-03-15 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.2               | 1.26.2                                        | 1.26.2            | Live validated  | 2026-12-15 | 2027-03-15 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.2               | 1.26.2                                        | 1.26.2            | Live validated  | 2026-12-14 | 2027-03-14 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.1               | 1.26.1                                        | 1.26.1            | Live validated  | 2026-12-14 | 2027-03-14 |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.0               | 1.26.0                                        | 1.26.0            | Live validated  | 2026-12-13 | 2027-03-13 |
+| 4.1.105.0339a6cd     | Ubuntu 26.04.1 LTS / x86_64                 | 1.24.8               | 1.24.8                                        | 1.24.8            | Live validated  | 2026-12-05 | 2027-03-05 |
+| 4.1.105.0339a6cd     | Ubuntu 26.04.1 LTS / x86_64                 | 1.24.7               | 1.24.7                                        | 1.24.7            | Live validated  | 2026-12-05 | 2027-03-05 |
+| 4.1.105.0339a6cd     | Windows 11 Pro / x86_64                     | 1.24.7               | 1.24.7                                        | 1.24.7            | Live validated  | 2026-12-02 | 2027-03-01 |
+| 4.1.105.0339a6cd     | Windows 11 Pro / x86_64                     | 1.24.6               | 1.24.6                                        | 1.24.6            | Live validated  | 2026-12-02 | 2027-03-01 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                                        | 1.24.5            | Live validated  | 2026-11-29 | 2027-02-26 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.5               | 1.24.5                                        | 1.24.5            | Live validated  | 2026-11-28 | 2027-02-26 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.4               | 1.24.4                                        | 1.24.4            | Live validated  | 2026-11-28 | 2027-02-26 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.2               | 1.24.2                                        | 1.24.2            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.1               | 1.24.1                                        | 1.24.1            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.24.0               | 1.24.0                                        | 1.24.0            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.23.1               | 1.23.1                                        | 1.23.1            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.23.0               | 1.23.0                                        | 1.23.0            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.22.0               | 1.22.0                                        | 1.22.0            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.21.0               | 1.21.0                                        | 1.21.0            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.20.0               | 1.20.0                                        | 1.20.0            | Live validated  | 2026-11-27 | 2027-02-25 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.19.1               | 1.19.1                                        | 1.19.1            | Live validated  | 2026-11-25 | 2027-02-23 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.19.0               | 1.19.0                                        | 1.19.0            | Live validated  | 2026-11-24 | 2027-02-22 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.3               | 1.18.3                                        | 1.18.3            | Live validated  | 2026-11-24 | 2027-02-22 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.2               | 1.18.2                                        | 1.18.2            | Live validated  | 2026-11-24 | 2027-02-22 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.1               | 1.18.1                                        | 1.18.1            | Live validated  | 2026-11-24 | 2027-02-22 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.18.0               | 1.18.0                                        | 1.18.0            | Live validated  | 2026-11-24 | 2027-02-22 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.17.0               | 1.17.0                                        | 1.17.0            | Live validated  | 2026-11-20 | 2027-02-18 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.16.1               | 1.16.1                                        | 1.16.1            | Live validated  | 2026-11-19 | 2027-02-17 |
+| 4.1.105.0339a6cd     | Ubuntu 24.04.5 LTS / x86_64                 | 1.16.0               | 1.16.0                                        | 1.16.0            | Live validated  | 2026-11-19 | 2027-02-17 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.6               | 1.15.6                                        | 1.15.6            | Live validated  | 2026-11-15 | 2027-02-13 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.5               | 1.15.5                                        | 1.15.5            | Live validated  | 2026-11-14 | 2027-02-12 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.5               | 1.15.5                                        | 1.15.5            | Live validated  | 2026-11-14 | 2027-02-12 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.3               | 1.15.3                                        | 1.15.3            | Live validated  | 2026-11-13 | 2027-02-11 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.2               | 1.15.2                                        | 1.15.2            | Live validated  | 2026-11-13 | 2027-02-11 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.0               | 1.15.0                                        | 1.15.0            | Live validated  | 2026-11-13 | 2027-02-11 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.15.0               | 1.15.0                                        | 1.15.0            | Live validated  | 2026-11-12 | 2027-02-10 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.14.0               | 1.14.0                                        | 1.14.0            | Live validated  | 2026-11-12 | 2027-02-09 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.13.0               | 1.13.0                                        | 1.13.0            | Live validated  | 2026-11-09 | 2027-02-06 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.2               | 1.11.2                                        | 1.11.2            | Live validated  | 2026-11-08 | 2027-02-06 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.1               | 1.11.1                                        | 1.11.1            | Live validated  | 2026-11-08 | 2027-02-06 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.0               | 1.11.0                                        | 1.11.0            | Live validated  | 2026-11-08 | 2027-02-06 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.11.0               | 1.11.0                                        | 1.11.0            | Live validated  | 2026-11-07 | 2027-02-05 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.10.2               | 1.10.2                                        | 1.10.2            | Live validated  | 2026-11-06 | 2027-02-02 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.10.0               | 1.10.0                                        | 1.10.0            | Live validated  | 2026-11-06 | 2027-02-02 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.8.1                | 1.8.1                                         | 1.8.1             | Live validated  | 2026-11-04 | 2027-01-31 |
+| 3.2.209 (Web editor) | Ubuntu 24.04.5 LTS / x86_64                 | 1.8.1                | 1.8.1                                         | 1.8.1             | Live validated  | 2026-11-02 | 2027-01-31 |
+| 3.2.209 (Web editor) | Ubuntu 24.04.5 LTS / x86_64                 | 1.8.0                | 1.8.0                                         | 1.8.0             | Live validated  | 2026-11-02 | 2027-01-31 |
+| 3.2.209.8a704eab     | Ubuntu 24.04.5 LTS / x86_64                 | 1.7.0                | 1.7.0                                         | 1.7.0             | Live validated  | 2026-11-02 | 2027-01-31 |
+| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.6.0                | 1.6.0                                         | 1.6.0             | Live validated  | 2026-10-28 | 2027-01-26 |
+| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.5                | 1.5.5                                         | 1.5.5             | Live validated  | 2026-10-27 | 2027-01-23 |
+| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.3                | 1.5.3                                         | 1.5.3             | Live validated  | 2026-10-24 | 2027-01-21 |
+| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.1                | 1.5.1                                         | 1.5.1             | Live validated  | 2026-10-23 | 2027-01-21 |
+| 3.2.209.8a704eab     | Microsoft Windows 11 Pro (10.0.26300) / x64 | 1.5.0                | 1.5.0                                         | 1.5.0             | Live validated  | 2026-10-23 | 2027-01-21 |
+| 3.2.206.715d940d     | Ubuntu 24.04.5 LTS / x86_64                 | 1.3.0                | 1.3.0                                         | 1.3.0             | Live validated  | 2026-10-16 | 2027-01-14 |
+| 3.2.206.715d940d     | Ubuntu 24.04.5 LTS / x86_64                 | 1.2.1                | 1.2.1                                         | 1.2.1             | Live validated  | 2026-10-16 | 2027-01-14 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.2.0                | 1.2.0                                         | 1.2.0             | Live validated  | 2026-10-09 | 2027-01-07 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.5           | 1.1.0-rc.5                                    | 1.1.0-rc.5        | Live validated  | 2026-09-29 | 2026-12-28 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.4           | 1.1.0-rc.4                                    | 1.1.0-rc.4        | Live validated  | 2026-09-29 | 2026-12-28 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.3           | 1.1.0-rc.3                                    | 1.1.0-rc.3        | Live validated  | 2026-09-29 | 2026-12-28 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0-rc.2           | 1.1.0-rc.2                                    | 1.1.0-rc.2        | Live validated  | 2026-09-28 | 2026-12-27 |
+| 3.2.149.88089769     | Ubuntu 24.04.5 LTS / x86_64                 | 1.1.0                | 1.1.0                                         | 1.1.0             | Live validated  | 2026-09-15 | 2026-12-14 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.1-rc.1           | 1.0.1-rc.1                                    | 1.0.1-rc.1        | Live validated  | 2026-08-28 | 2026-11-26 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.8           | 1.0.0-rc.8                                    | 0.99.8            | Live validated  | 2026-08-27 | 2026-11-25 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.7           | 1.0.0-rc.7                                    | 0.99.7            | Live validated  | 2026-08-27 | 2026-11-25 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.6           | 1.0.0-rc.6                                    | 0.99.6            | Live validated  | 2026-08-22 | 2026-11-20 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.5           | 1.0.0-rc.5                                    | 0.99.5            | Live validated  | 2026-08-21 | 2026-11-19 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.4           | 1.0.0-rc.4                                    | 0.99.4            | Live validated  | 2026-08-17 | 2026-11-15 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.3           | 1.0.0-rc.3                                    | 0.99.3            | Live validated  | 2026-08-11 | 2026-11-09 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2                                    | 0.99.2            | Live validated  | 2026-08-10 | 2026-11-08 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2                                    | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1                                    | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
+| 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                                        | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-4f9851a-local-readonly
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-4f9851a-local-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                             |
+| Electron                                 | `not independently recorded`                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                             |
+| Architecture                             | `x86_64`                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                      |
+| Validation package version               | `1.29.0`                                                                       |
+| Fix version represented by evidence      | `Unreleased candidate (package version 1.29.0)`                                |
+| Compatibility-sensitive base commit      | `4f9851a57ce5ea0e0d50697ba67e50e456748eb6`                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                       |
+| Installed extension package metadata     | `1.29.0`                                                                       |
+| Live-validated extension package SHA-256 | `1ee66ae6f19816e7d6ccc923e9aaf00828c0d598d564ed7fd53fde86fb6f6a07`             |
+| Live-validated extension package size    | `403635 bytes`                                                                 |
+| Loader-reported version                  | `1.29.0`                                                                       |
+| Bridge contract                          | `1.0.0`                                                                        |
+| Dispatcher                               | `baked`                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                              |
+
+The installed extension package and loader both reported version `1.29.0` during this validation.
+
+### Capability evidence
+
+| Capability                       | Level  | Status   | Result                                                                                                                | Evidence                                                                                                                                              |
+| -------------------------------- | ------ | -------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact candidate native handshake | `live` | `passed` | Cold-started native editor, loader and server matched 1.29.0; matching registry and archive SHA256.                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json) |
+| Six-check read-only smoke matrix | `live` | `passed` | System status, API inventory, schematic nets, components, BOM and ERC passed on the disposable P1 after cold restart. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json) |
+| Disposable fixture integrity     | `live` | `passed` | All five recorded fixture file hashes match after graceful close; no explicit design write was requested.             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json) |
+
+### Known limitations
+
+- Native read-only matrix: all six checks passed after cold restart; no explicit design-write test enabled, all five fixture hashes unchanged.
+- First attempt after in-place import saw the old 1.28.0 running loader and blocked BOM by the version guard. Closing and restarting the isolated editor resolved the mismatch.
+- Local Linux desktop evidence only, not a real Hosted Cloud follow-mode, new export delivery native acceptance, web-editor, Windows/macOS native runtime, Marketplace approval or provider-directory acceptance.
 
 ## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-095d558-local-readonly
 
