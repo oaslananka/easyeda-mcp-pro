@@ -86,6 +86,8 @@ that path; it is tracked in #1060. Do not bypass with direct SQLite edits.
 
 See [official directory readiness](official-directory-readiness.md) for the ChatGPT
 and Claude requirements, review fixtures, and remaining independent acceptance gates.
+See [privacy and support](privacy-and-support.md) for current data handling,
+revocation controls and account-deletion limitations.
 
 ## Test with MCPJam
 

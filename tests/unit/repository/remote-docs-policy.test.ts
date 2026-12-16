@@ -52,16 +52,29 @@ describe('Remote Relay documentation policy', () => {
 
     expect(status).not.toContain('not-yet-released');
     const latest = status
-      .split('## Current owner-only Hosted Cloud pilot (2026-12-15 UTC, stable 1.26.4)')[1]
+      .split('## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.29.1)')[1]
       ?.split('\n## ')[0];
-    expect(latest).toContain('official stable **1.26.4**');
-    expect(latest).toContain('real EasyEDA Pro 4.1.128');
-    expect(latest).toContain('without another prompt');
-    expect(latest).toContain('without renewed consent');
-    expect(latest).toContain('97-byte CSV');
-    expect(latest).toContain('zero connected devices');
-    expect(latest).toContain('five original fixture files');
+    expect(latest).toContain('official stable **1.29.1**');
+    expect(latest).toContain('EasyEDA Pro 4.1.128');
+    expect(latest).toContain('97 bytes, one entry, no file path');
+    expect(latest?.replace(/\s+/g, ' ')).toContain('did not prompt again');
+    expect(latest).toContain('required a new native approval');
+    expect(latest).toContain('blocked subsequent reads');
+    expect(latest).toContain('five disposable design files remained');
     expect(latest).toContain('public rollout remains HOLD');
+    expect(latest).toContain('Live write-grant invalidation');
+    expect(latest).toContain('remain separately unverified');
+    const historical1264 = status
+      .split('## Historical owner-only Hosted Cloud pilot (2026-12-15 UTC, stable 1.26.4)')[1]
+      ?.split('\n## ')[0];
+    expect(historical1264).toContain('official stable **1.26.4**');
+    expect(historical1264).toContain('real EasyEDA Pro 4.1.128');
+    expect(historical1264).toContain('without another prompt');
+    expect(historical1264).toContain('without renewed consent');
+    expect(historical1264).toContain('97-byte CSV');
+    expect(historical1264).toContain('zero connected devices');
+    expect(historical1264).toContain('five original fixture files');
+    expect(historical1264).toContain('public rollout remains HOLD');
 
     // Version-specific legacy claims must remain in the dated 1.26.2 section.
     const historical1262 = status
@@ -146,5 +159,21 @@ describe('Remote Relay documentation policy', () => {
   it('links the canonical status page from VitePress navigation', () => {
     const config = read('docs/.vitepress/config.ts');
     expect(config).toContain("{ text: 'Remote Relay Status', link: '/REMOTE_RELAY_STATUS' }");
+  });
+  it('documents privacy controls without implying complete account deletion or public availability', () => {
+    const guide = read('docs/guide/privacy-and-support.md');
+    expect(guide).toContain('owner-restricted Experimental pilot');
+    expect(guide).toContain('**Revoke access**');
+    expect(guide).toContain('**Remove access**');
+    expect(guide).toContain('it is not account deletion');
+    expect(guide.replace(/\s+/g, ' ')).toContain(
+      'does not expose a complete self-service account-deletion workflow',
+    );
+    expect(guide).toContain('not private data-request channels');
+    expect(guide).toContain('no enforced');
+    expect(read('docs/.vitepress/config.ts')).toContain("link: '/guide/privacy-and-support'");
+    expect(read('docs/guide/official-directory-readiness.md')).toContain(
+      'Privacy lifecycle acceptance',
+    );
   });
 });
