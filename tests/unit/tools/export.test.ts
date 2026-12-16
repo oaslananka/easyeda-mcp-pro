@@ -198,6 +198,59 @@ describe('Export Tools', () => {
     }
   });
 
+  it('refuses an artifact root that is itself a symbolic link', async () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'export-root-outside-'));
+    try {
+      const linkedRoot = path.join(tmpArtifactDir, 'linked-root');
+      fs.symlinkSync(outside, linkedRoot, 'junction');
+      context.config.artifactDir = linkedRoot;
+      bridgeCall.mockResolvedValue({ base64: Buffer.from('new').toString('base64') });
+      const result = await registry.get('easyeda_export_gerbers')!.handler(context, {
+        projectId: 'disposable',
+      });
+      expect(result).toMatchObject({ exported: false, not_available: true });
+      expect(fs.readdirSync(outside)).toEqual([]);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
+  it('creates a nested local destination without overwriting', async () => {
+    bridgeCall.mockResolvedValue({ base64: Buffer.from('new').toString('base64') });
+    const filePath = path.join(tmpArtifactDir, 'new', 'nested', 'gerbers.zip');
+    const result = await registry.get('easyeda_export_gerbers')!.handler(context, {
+      projectId: 'disposable',
+      filePath,
+    });
+    expect(result).toMatchObject({ exported: true, artifact_path: filePath });
+    expect(fs.readFileSync(filePath, 'utf8')).toBe('new');
+  });
+
+  it('refuses final-component symbolic links without changing the linked target', async () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'export-link-outside-'));
+    try {
+      const original = path.join(outside, 'original.zip');
+      fs.writeFileSync(original, 'preserved');
+      const filePath = path.join(tmpArtifactDir, 'linked.zip');
+      if (process.platform === 'win32') {
+        // Directory junctions are available without Windows developer-mode privileges.
+        fs.symlinkSync(outside, filePath, 'junction');
+      } else {
+        fs.symlinkSync(original, filePath);
+      }
+      bridgeCall.mockResolvedValue({ base64: Buffer.from('new').toString('base64') });
+      const result = await registry.get('easyeda_export_gerbers')!.handler(context, {
+        projectId: 'disposable',
+        filePath,
+      });
+      expect(result).toMatchObject({ exported: false });
+      expect(fs.readFileSync(original, 'utf8')).toBe('preserved');
+      expect(fs.readdirSync(outside)).toEqual(['original.zip']);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   it('rejects blank project IDs for Gerber and pick-and-place exports at the public schema boundary', () => {
     for (const name of ['easyeda_export_gerbers', 'easyeda_export_pick_place']) {
       const tool = registry.get(name);
