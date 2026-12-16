@@ -4,7 +4,7 @@ import { getMigrations } from 'better-auth/db/migration';
 import { describe, expect, it } from 'vitest';
 import { createHostedAuth } from '../../../src/cloud/hosted-auth.js';
 import { createHttpTransport } from '../../../src/server/transports/http.js';
-import { EnvSchema } from '../../../src/config/env.js';
+import { EnvSchema, detectUnknownEnvVars } from '../../../src/config/env.js';
 
 describe('explicitly hosted HTTP auth', () => {
   it('serves provider OAuth discovery, resource metadata and secure sessions without local MCP sign-in', async () => {
@@ -29,7 +29,10 @@ describe('explicitly hosted HTTP auth', () => {
       OAUTH_AUDIENCE: 'http://127.0.0.1:3996/mcp',
       OAUTH_JWKS_URI: 'http://127.0.0.1:3996/api/auth/jwks',
     });
-    const transport = createHttpTransport(config, { hostedAuth: auth });
+    const transport = createHttpTransport(config, {
+      hostedAuth: auth,
+      openAiDomainChallengeToken: 'openai-verify=fixture-token-1234567890',
+    });
     const server = http.createServer(transport.app);
     await new Promise<void>((resolve) => server.listen(3996, '127.0.0.1', resolve));
     try {
@@ -40,6 +43,21 @@ describe('explicitly hosted HTTP auth', () => {
       const readiness = await fetch('http://127.0.0.1:3996/readyz');
       expect(readiness.status).toBe(200);
       await expect(readiness.json()).resolves.toMatchObject({ status: 'ok' });
+      const challenge = await fetch('http://127.0.0.1:3996/.well-known/openai-apps-challenge');
+      expect(challenge.status).toBe(200);
+      expect(challenge.headers.get('content-type')).toMatch(/^text\/plain/);
+      expect(challenge.headers.get('cache-control')).toBe('no-store');
+      expect(await challenge.text()).toBe('openai-verify=fixture-token-1234567890');
+      const challengeHead = await fetch('http://127.0.0.1:3996/.well-known/openai-apps-challenge', {
+        method: 'HEAD',
+      });
+      expect(challengeHead.status).toBe(200);
+      expect(await challengeHead.text()).toBe('');
+      const challengePost = await fetch('http://127.0.0.1:3996/.well-known/openai-apps-challenge', {
+        method: 'POST',
+      });
+      expect(challengePost.status).not.toBe(200);
+
       const protectedMcp = await fetch('http://127.0.0.1:3996/mcp');
       expect(protectedMcp.status).toBe(401);
       const protectedSessions = await fetch('http://127.0.0.1:3996/remote/sessions');
@@ -92,6 +110,55 @@ describe('explicitly hosted HTTP auth', () => {
     }
   });
 
+  it('accepts a private Hosted Cloud publisher challenge variable without making it public metadata', () => {
+    expect(
+      detectUnknownEnvVars({ CLOUD_OPENAI_APPS_CHALLENGE_TOKEN: 'fixture-token-12345678' }),
+    ).toEqual([]);
+  });
+
+  it('fails closed without the provider token and rejects unsafe token content', async () => {
+    const database = new DatabaseSync(':memory:');
+    const auth = createHostedAuth({
+      origin: 'http://127.0.0.1:3999',
+      secret: '1234567890abcdef1234567890abcdef1234567890abcdef',
+      database,
+      github: { clientId: 'fake-github', clientSecret: 'fake-secret' },
+      google: { clientId: 'fake-google', clientSecret: 'fake-secret' },
+    });
+    await (await getMigrations(auth.options)).runMigrations();
+    await auth.ready();
+    const config = EnvSchema.parse({
+      NODE_ENV: 'test',
+      TRANSPORT: 'http',
+      HTTP_HOST: '127.0.0.1',
+      OAUTH_ENABLED: true,
+      OAUTH_ISSUER: 'http://127.0.0.1:3999/api/auth',
+      OAUTH_AUDIENCE: 'http://127.0.0.1:3999/mcp',
+      OAUTH_JWKS_URI: 'http://127.0.0.1:3999/api/auth/jwks',
+    });
+    for (const token of ['', 'short', 'bad\r\nheader: injected', 'bad\nstring']) {
+      expect(() =>
+        createHttpTransport(config, { hostedAuth: auth, openAiDomainChallengeToken: token }),
+      ).toThrow(/OpenAI domain challenge token/i);
+    }
+    const transport = createHttpTransport(config, { hostedAuth: auth });
+    const server = http.createServer(transport.app);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+      const addr = server.address();
+      if (!addr || typeof addr === 'string') throw Error('No listener');
+      const base = 'http://127.0.0.1:' + addr.port;
+      const missing = await fetch(base + '/.well-known/openai-apps-challenge');
+      expect(missing.status).toBe(404);
+      expect(missing.headers.get('cache-control')).toBe('no-store');
+      expect((await fetch(base + '/mcp')).status).toBe(401);
+      expect((await fetch(base + '/cloud/api/me')).status).toBe(401);
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      database.close();
+    }
+  });
+
   it('refuses to enable hosted Cloud when MCP bearer-token authentication is disabled', async () => {
     const database = new DatabaseSync(':memory:');
     try {
@@ -125,6 +192,9 @@ describe('explicitly hosted HTTP auth', () => {
     try {
       const address = server.address();
       if (!address || typeof address === 'string') throw new Error('No HTTP address');
+      expect(
+        (await fetch(`http://127.0.0.1:${address.port}/.well-known/openai-apps-challenge`)).status,
+      ).not.toBe(200);
       expect(
         (
           await fetch(

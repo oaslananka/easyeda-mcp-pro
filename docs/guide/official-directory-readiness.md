@@ -56,6 +56,19 @@ Tools** action, not inferred solely from source metadata. Explicit hint
 tests across the registered source tools are **not** evidence of an
 approved scan or all actual live tool justifications passing review.
 
+**Domain verification implementation:** Hosted Cloud supports a single
+optional, deployment-private `CLOUD_OPENAI_APPS_CHALLENGE_TOKEN` setting.
+Without a token, `GET /.well-known/openai-apps-challenge` returns
+**404 with no-store** (rather than an OAuth-protected 401); it has no
+fabricated value. When the OpenAI portal provides its exact challenge,
+configure that unmodified token via the existing authorized deployment
+secret flow and restart the same container after a protected release.
+The endpoint responds `text/plain` with precisely that value and
+`Cache-Control: no-store`; other MCP and Cloud account paths still
+require OAuth. **Until the portal token is issued and verified from
+the public URL, domain ownership is NOT verified.** Never put an actual
+challenge into source, fixtures, a public PR or logging.
+
 OpenAI public review additionally requires a real reviewer login without
 unavailable MFA/email/SMS steps, a current domain challenge served using
 the **exact provider-issued token**, five positive and three negative

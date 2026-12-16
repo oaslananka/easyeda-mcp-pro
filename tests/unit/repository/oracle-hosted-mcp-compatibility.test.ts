@@ -36,6 +36,14 @@ describe('Oracle Hosted Cloud cross-client MCP deployment contract', () => {
 });
 
 describe('optional Hosted ingress', () => {
+  it('preserves the OAuth boundary while accepting a future exact OpenAI domain challenge', () => {
+    expect(compose).toContain(
+      "CLOUD_OPENAI_APPS_CHALLENGE_TOKEN: '${CLOUD_OPENAI_APPS_CHALLENGE_TOKEN:-}'",
+    );
+    expect(compose).toContain("OAUTH_ENABLED: 'true'");
+    expect(compose).toContain("HTTP_AUTH_DISABLED: 'false'");
+  });
+
   it('passes the exact peer setting without enabling it by default', () => {
     const compose = readFileSync(
       new URL('../../../deploy/oracle-free/compose.yaml', import.meta.url),

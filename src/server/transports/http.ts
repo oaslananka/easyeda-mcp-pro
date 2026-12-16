@@ -42,6 +42,8 @@ export interface HttpTransportOptions {
   /** Optional first-party OAuth; Local mode never creates or mounts it. */
   hostedAuth?: HostedAuth;
   hostedUsage?: HostedUsageStore;
+  /** Optional exact OpenAI-issued domain challenge. Hosted Cloud only; never synthesize it. */
+  openAiDomainChallengeToken?: string;
 }
 
 interface McpHttpSession {
@@ -586,6 +588,26 @@ function registerHealthRoutes(app: Express): void {
   });
 }
 
+/**
+ * The OpenAI publisher portal must GET one exact provider-issued challenge from
+ * the public MCP host. It has no OAuth token, so mount before the bearer guard;
+ * preserve trusted ingress, rate limiting, security headers and origin checks.
+ * An absent token has no public value and returns 404. Never infer/create one.
+ */
+function mountOpenAiDomainChallenge(app: Express, rawToken?: string): void {
+  if (rawToken !== undefined && !/^[!-~]{8,2048}$/.test(rawToken)) {
+    throw new Error('Invalid OpenAI domain challenge token: expected one non-empty ASCII line.');
+  }
+  app.get('/.well-known/openai-apps-challenge', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    if (!rawToken) {
+      res.type('text/plain').sendStatus(404);
+      return;
+    }
+    res.type('text/plain').status(200).send(rawToken);
+  });
+}
+
 /** Only Hosted Cloud health probes bypass bearer auth; existing Local OAuth stays unchanged. */
 function mountHealthAndOAuthRoutes(app: Express, config: EnvConfig, hostedAuth?: HostedAuth): void {
   if (hostedAuth) registerHealthRoutes(app);
@@ -671,6 +693,12 @@ export function createHttpTransport(
   // preflight can complete without a bearer token while still enforcing origin.
   app.use(createOriginValidator(config, options.hostedAuth?.origin));
   app.use(handleCorsPreflight);
+
+  // Only the exact Hosted publisher challenge path is anonymously readable.
+  // Ordinary OAuth, Cloud account and MCP authorization remain unchanged.
+  if (options.hostedAuth) {
+    mountOpenAiDomainChallenge(app, options.openAiDomainChallengeToken);
+  }
 
   // The provider consumes raw POST bodies for sign-in, consent and OAuth code
   // exchange. Mount before express.json() and the MCP OAuth bearer guard.
