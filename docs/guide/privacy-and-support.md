@@ -51,17 +51,30 @@ require separate approval.
 
 ## Retention and deletion
 
-Revocation removes effective access; it is not account deletion. The current
-pilot does not expose a complete self-service account-deletion workflow.
-A complete deletion workflow must address account and OAuth records, paired
-devices, consent/revocation metadata, usage counters and any remaining
-operational records or backups.
+Revocation removes effective access; it is not account deletion. On a Hosted
+Cloud server running version **1.30.0 or later**, signed-in owners can open
+**Account → Delete Cloud account**. The action is collapsed by default,
+requires the exact phrase `DELETE MY CLOUD ACCOUNT`, and accepts only a
+recently created sign-in session (within 10 minutes). Sign out and sign in
+again first when prompted. Deletion is permanent and cannot be undone.
+
+When confirmed, the service disconnects the owner's associated editors,
+invalidates previous account sessions and MCP access, and deletes that
+owner's active account, social sign-in, OAuth permissions, paired-editor,
+design-selection, consent and usage records from the active database.
+Other owners' accounts and shared OAuth clients are not deleted. Your local
+EasyEDA designs remain in your editor.
+
+**Deletion from the active database is not an immediate complete erasure
+guarantee.** Retained operational logs and recovery backups, third-party AI
+client copies, and separate identity provider records are not automatically
+removed by this action. Versions earlier than 1.30.0 have per-client and
+per-editor revocation but not this account deletion control.
 
 The project has not published a verified service-wide retention schedule or a
-dedicated private privacy-request channel. Do not infer an immediate erasure
-guarantee from a session expiry, disconnected editor, or revoked credential.
-These are outstanding prerequisites for broader Hosted Cloud availability
-and official directory submission.
+dedicated private privacy-request channel. These outstanding issues and
+independent reviewer verification remain prerequisites for broader Hosted
+Cloud availability and official directory submission.
 
 ## Get help
 

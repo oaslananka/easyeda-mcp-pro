@@ -28,7 +28,7 @@ release and provider-review gates pass.
 
 | Requirement                                | Evidence or outstanding work                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public HTTPS, transport, auth discovery    | Deployed 1.29.1; anonymous protected calls reject. Confirm with each provider's real scan.                                                                                                                                                                                             |
+| Public HTTPS, transport, auth discovery    | Deployed 1.30.0; anonymous protected calls reject. Confirm with each provider's real scan.                                                                                                                                                                                             |
 | Actual ChatGPT and Claude account journeys | Not verified end-to-end for the release. Test web and supported mobile UI, OAuth, tool discovery, resource rendering, read, revoke and permitted native action.                                                                                                                        |
 | Publisher identity and domain              | Verify the intended OpenAI organization identity, Apps Management permission and the exact provider-issued domain challenge. Do not manufacture a token. Claude requires a Team or Enterprise organization and appropriate directory management permission.                            |
 | Rights to integration                      | Confirm the relevant EasyEDA extension/API usage, branding and third-party service authorization. OpenAI's unofficial-connector rule is material; an EEXT upload or open-source license alone is not approval of a directory listing.                                                  |
@@ -53,13 +53,21 @@ release. The deletion contract must cover these categories:
 | Usage                      | Lifetime and monthly owner-scoped counters.                                                                                                                                              |
 | Shared or indirect records | OAuth resources, signing keys, assertion and verification records. Do not delete shared signing or resource state as if it belonged to one user.                                         |
 
-Before enabling deletion, verify the requesting identity and deliberate
-confirmation, terminate that owner's active sessions and pending grants,
-remove only their durable records, handle dependent client ownership safely,
-and prove that previously issued credentials cannot regain access. Test an
-unrelated owner and shared OAuth resources remain intact. Address expiry and
-cleanup of logs, backups, provider-side records and external client copies
-separately. The current portal does not implement this complete workflow.
+Version 1.30.0 adds a self-service Account control that verifies an actual
+signed-in identity, a fresh session, same-origin confirmation and an exact
+typed phrase before revoking that owner's paired editor sessions. Better Auth's
+user deletion and an application-owned SQLite trigger remove active records in
+one database transaction. Isolated tests use two synthetic owners and a shared
+OAuth client to prove that deleted-session and previously issued MCP grants
+cannot regain access while the other owner's records remain intact. No
+production user account was deleted to prove this feature.
+
+This does **not** implement service-wide erasure or a complete retention
+policy. Backups, operational logs, identity-provider records and data previously
+delivered to external AI clients require their own retention, deletion and
+verification controls. Independent reviewer journeys and service-wide deletion
+attestations remain unfinished; do not mark directory privacy approval complete
+solely because the active database deletion test passes.
 
 No production account should be deleted merely to test the feature. Use
 isolated synthetic identities, an in-memory or disposable database, and

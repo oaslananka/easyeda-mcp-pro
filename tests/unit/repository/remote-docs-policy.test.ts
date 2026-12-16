@@ -52,18 +52,34 @@ describe('Remote Relay documentation policy', () => {
 
     expect(status).not.toContain('not-yet-released');
     const latest = status
-      .split('## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.29.1)')[1]
+      .split('## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.0)')[1]
       ?.split('\n## ')[0];
-    expect(latest).toContain('official stable **1.29.1**');
-    expect(latest).toContain('EasyEDA Pro 4.1.128');
-    expect(latest).toContain('97 bytes, one entry, no file path');
-    expect(latest?.replace(/\s+/g, ' ')).toContain('did not prompt again');
-    expect(latest).toContain('required a new native approval');
-    expect(latest).toContain('blocked subsequent reads');
-    expect(latest).toContain('five disposable design files remained');
     expect(latest).toContain('public rollout remains HOLD');
-    expect(latest).toContain('Live write-grant invalidation');
-    expect(latest).toContain('remain separately unverified');
+    expect(latest).toContain('workflow');
+    expect(latest).toContain('49745951754');
+    expect(latest).toContain('9580624eb1f7a44c2beb8c8a057cdaa162282bba');
+    expect(latest).toContain(
+      'sha256:00d79e68350c95c2edde42199379fe4f15e8c1638e5fe5a7b022f45b187fe27f',
+    );
+    expect(latest).toContain('one** healthy SQLite writer');
+    expect(latest).toContain('Account → Delete Cloud account');
+    expect(latest).toContain('No production account was deleted');
+    expect(latest?.replace(/\s+/g, ' ')).toContain('are **not** immediately erased');
+    expect(latest).toContain('Live');
+    expect(latest).toContain('remain unverified');
+    const previous1291 = status
+      .split('## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.29.1)')[1]
+      ?.split('\n## ')[0];
+    expect(previous1291).toContain('official stable **1.29.1**');
+    expect(previous1291).toContain('EasyEDA Pro 4.1.128');
+    expect(previous1291).toContain('97 bytes, one entry, no file path');
+    expect(previous1291?.replace(/\s+/g, ' ')).toContain('did not prompt again');
+    expect(previous1291).toContain('required a new native approval');
+    expect(previous1291).toContain('blocked subsequent reads');
+    expect(previous1291).toContain('five disposable design files remained');
+    expect(previous1291).toContain('public rollout remains HOLD');
+    expect(previous1291).toContain('Live write-grant invalidation');
+    expect(previous1291).toContain('remain separately unverified');
     const historical1264 = status
       .split('## Historical owner-only Hosted Cloud pilot (2026-12-15 UTC, stable 1.26.4)')[1]
       ?.split('\n## ')[0];
@@ -160,15 +176,17 @@ describe('Remote Relay documentation policy', () => {
     const config = read('docs/.vitepress/config.ts');
     expect(config).toContain("{ text: 'Remote Relay Status', link: '/REMOTE_RELAY_STATUS' }");
   });
-  it('documents privacy controls without implying complete account deletion or public availability', () => {
+  it('documents self-service deletion without promising complete erasure or public availability', () => {
     const guide = read('docs/guide/privacy-and-support.md');
     expect(guide).toContain('owner-restricted Experimental pilot');
     expect(guide).toContain('**Revoke access**');
     expect(guide).toContain('**Remove access**');
     expect(guide).toContain('it is not account deletion');
-    expect(guide.replace(/\s+/g, ' ')).toContain(
-      'does not expose a complete self-service account-deletion workflow',
-    );
+    expect(guide).toContain('**Account → Delete Cloud account**');
+    expect(guide).toContain('within 10 minutes');
+    expect(guide).toContain('DELETE MY CLOUD ACCOUNT');
+    expect(guide).toContain('Other owners');
+    expect(guide.replace(/\s+/g, ' ')).toContain('Retained operational logs and recovery backups');
     expect(guide).toContain('not private data-request channels');
     expect(guide).toContain('no enforced');
     expect(read('docs/.vitepress/config.ts')).toContain("link: '/guide/privacy-and-support'");
