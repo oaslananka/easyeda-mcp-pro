@@ -51,6 +51,13 @@ export interface McpServerInstance {
   shutdown: () => Promise<void>;
 }
 
+function hostedToolObserver(config: EnvConfig, options: CreateServerOptions) {
+  if (config.TRANSPORT !== 'http' || !options.hostedOAuthResource || !options.hostedUsage) {
+    return undefined;
+  }
+  return createHostedToolObserver(options.hostedUsage);
+}
+
 async function connectLocalBridge(
   bridge: BridgeManager | CdpBridgeManager,
   logger: ReturnType<typeof createLogger>,
@@ -185,10 +192,7 @@ export async function createServer(
   // Load and validate packaged skills before accepting new MCP connections.
   const skillCatalog = await maybeLoadBundledSkills(config.MCP_SKILLS_ENABLED);
 
-  const hostedObserver =
-    options.hostedUsage && options.hostedOAuthResource && config.TRANSPORT === 'http'
-      ? createHostedToolObserver(options.hostedUsage)
-      : undefined;
+  const hostedObserver = hostedToolObserver(config, options);
   const createSessionServer = (): McpServer => {
     const sessionServer = new McpServer(
       {

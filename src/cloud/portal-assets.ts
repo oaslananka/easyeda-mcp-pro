@@ -621,8 +621,11 @@ export const CLOUD_JS = String.raw`
         if (!href || !destinations.has(href.slice(1)) ||
           link.id === 'nav-connect-device' || link.id === 'nav-ai-connections') return;
         link.addEventListener('click', (event) => {
+          if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          const currentHref = link.getAttribute('href');
+          if (!currentHref || !destinations.has(currentHref.slice(1))) return;
           event.preventDefault();
-          setActiveWorkspaceSection(href, true);
+          setActiveWorkspaceSection(currentHref, true);
           get('workspace-view-title')?.focus({preventScroll:true});
           window.scrollTo?.({top:0,behavior:'instant'});
         });
@@ -804,7 +807,7 @@ export const CLOUD_JS = String.raw`
       updateStage('progress-ask', ready ? 'current' : 'waiting');
       setText('guided-device-status', deviceStatusUnavailable ? 'Connection unavailable · refresh to retry' :
         !deviceLoaded ? 'Checking connection…' :
-        hasSelectedDesign ? 'Connected · design selected' : hasOnlineDevice ? 'Connected · choose a design below' :
+        hasSelectedDesign ? 'Connected · design selected' : hasOnlineDevice ? 'Connected · choose a design in Editors' :
         hasPreviousPairings ? 'Saved pairing offline' : 'Not connected');
       setText('guided-access-status', clientStatusUnavailable ? 'Authorization unavailable · refresh to retry' :
         !clientsLoaded ? 'Checking authorization…' :
@@ -823,19 +826,19 @@ export const CLOUD_JS = String.raw`
       setText('guided-hint', deviceStatusUnavailable ?
         'Cloud could not verify the connected EasyEDA editor. Refresh Editors before starting an MCP operation.' :
         clientStatusUnavailable ?
-          'Cloud could not verify your MCP client permissions. Refresh Permissions before sending a question.' :
+          'Cloud could not verify your MCP client permissions. Refresh AI clients before sending a question.' :
         !deviceLoaded || !clientsLoaded ? 'Checking your connection and permissions…' :
         !hasOnlineDevice && hasPreviousPairings ?
           'A saved pairing is offline. Reopen EasyEDA and let MCP Bridge reconnect; pair again only if access expired or was removed.' :
-        !hasOnlineDevice ? 'Next: install the bridge once, then pair EasyEDA below.' :
+        !hasOnlineDevice ? 'Next: install the bridge once, then open Connect editor to pair EasyEDA.' :
         !hasSelectedDesign ? (singleDesign
-          ? 'Select the named open design above. No new pairing needed.'
-          : 'Next: choose the open schematic or PCB on your device card. No new pairing needed.') :
+          ? 'Select the named open design. No new pairing needed.'
+          : 'Next: choose the open schematic or PCB on your editor card. No new pairing needed.') :
         !readClientCount ? 'Next: add the MCP server in your AI app and approve Read access. Write and Export can be added later.' :
         !chosenClientHasReadAccess ? chosenClientName + ' is not listed as Read-authorized. Check Authorized MCP clients, or choose Other MCP app for a custom-named connector.' :
         selectedClient === 'other' ?
-          'Read access is listed for ' + readClientNames[0] + '. Confirm that this is your MCP client in Permissions, then try the sample question.' :
-          'A client with a ' + chosenClientName + ' label has Read access. Check its identity in Permissions, then try the sample question.');
+          'Read access is listed for ' + readClientNames[0] + '. Confirm that this is your MCP client in AI clients, then try the sample question.' :
+          'A client with a ' + chosenClientName + ' label has Read access. Check its identity in AI clients, then try the sample question.');
     };
     const selectClient = (key) => {
       const choice = clientOptions[key];
@@ -988,7 +991,7 @@ export const CLOUD_JS = String.raw`
       confirmation.hidden = true;
       confirmation.appendChild(el('p','',
         s.connected
-          ? 'This disconnects the device from Cloud. Pair it again to reconnect. Your EasyEDA designs are not deleted.' + referenceLabel
+          ? 'This disconnects the editor from Cloud. Pair it again to reconnect. Your EasyEDA designs are not deleted.' + referenceLabel
           : 'This removes the saved Cloud pairing. Your EasyEDA designs are not deleted.' + referenceLabel));
       const keep = el('button','btn secondary small','Keep access');
       keep.type = 'button';
@@ -1181,7 +1184,7 @@ export const CLOUD_JS = String.raw`
           });
           manage.appendChild(permissions);
           manage.appendChild(el('p', 'client-permission-help',
-            'To change scopes, revoke this authorization and reconnect your MCP client. Revoking the client or device ends effective access. Routine native approvals only cover the verified client and selected design; high-risk actions always ask again.'));
+            'To change scopes, revoke this authorization and reconnect your MCP client. Revoking the client or editor ends effective access. Routine native approvals only cover the verified client and selected design; high-risk actions always ask again.'));
           if (typeof consent.id === 'string') {
             const revoke = el('button', 'btn danger small', 'Revoke access');
             revoke.type = 'button';
@@ -1294,7 +1297,7 @@ export const CLOUD_JS = String.raw`
         };
         const expireCode = () => finishCode('Expired', 'This code has expired. Generate a new code to pair your extension.');
         const markCodeUsed = () => {
-          finishCode('Code used', 'Choose the intended schematic or PCB on your connected device. If it is not connected, check EasyEDA and generate a new code if needed.');
+          finishCode('Code used', 'Choose the intended schematic or PCB in your connected editor. If it is not connected, check EasyEDA and generate a new code if needed.');
           setText('notice', 'Pairing code used. Check your editor connection before selecting a design.');
         };
         const updateExpiry = () => {
@@ -1302,7 +1305,7 @@ export const CLOUD_JS = String.raw`
           const remaining = Math.max(0, Math.ceil((codeExpiresAt - now) / 1000));
           if (remaining === 0) { expireCode(); return; }
           const countdown = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0');
-          setText('pairing-hint', 'Expires in ' + countdown + '. Paste the code into EasyEDA. Your device appears automatically; then choose its schematic or PCB.');
+          setText('pairing-hint', 'Expires in ' + countdown + '. Paste the code into EasyEDA. Your editor appears automatically; then choose its schematic or PCB.');
           // Poll only while an owner-generated pairing code is live; no permanent background polling.
           if (now - lastPairingRefreshAt >= 5000 && !pairingRefreshPending) {
             lastPairingRefreshAt = now;
@@ -1382,7 +1385,7 @@ export const CLOUD_JS = String.raw`
           finally { button.disabled = false; }
         });
         get('refresh-extensions').addEventListener('click', async () => {
-          try { await refreshExtensions(); setText('notice', 'Device connections updated.'); }
+          try { await refreshExtensions(); setText('notice', 'Editor connections updated.'); }
           catch(error) { fail(error); }
         });
         get('sign-out').addEventListener('click',async () => {

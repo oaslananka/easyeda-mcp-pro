@@ -1808,7 +1808,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.notice.textContent).toContain('Cannot reach EasyEDA Cloud');
     await result.elements.get('refresh-extensions').dispatch('click');
     expect(deviceRequests).toBe(2);
-    expect(result.notice.textContent).toBe('Device connections updated.');
+    expect(result.notice.textContent).toBe('Editor connections updated.');
     expect(result.redirects).toEqual([]);
   });
 
