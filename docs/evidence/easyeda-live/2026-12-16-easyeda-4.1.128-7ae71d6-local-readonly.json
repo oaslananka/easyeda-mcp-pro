@@ -1,0 +1,170 @@
+{
+  "recordId": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-7ae71d6-local-readonly",
+  "environment": {
+    "operatingSystem": "Ubuntu 26.04.1 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-48-generic",
+    "nodeVersion": "24.23.0"
+  },
+  "easyedaPro": {
+    "version": "4.1.128.eafc08c8",
+    "versionProvenance": "Actual isolated GUI and CLI doctor confirmed exact editor build; MCP bridge reported 4.1.128.",
+    "electronVersion": "not independently recorded",
+    "chromiumVersion": "not independently recorded",
+    "electronVersionProvenance": "Runtime version was not independently measured.",
+    "chromiumVersionProvenance": "Runtime version was not independently measured."
+  },
+  "server": {
+    "validationPackageVersion": "1.27.0",
+    "releaseContainingFixes": "1.27.0",
+    "commit": "7ae71d60831d2a4a1810ff0b9e959153d03acb99",
+    "compatibilitySnapshot": {
+      "algorithm": "git-tree-sha1",
+      "paths": {
+        "easyeda-bridge-extension/src": "9558a04a007de1b6a52f2bdf9ff87fee5debbbbd",
+        "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+        "src/remote": "ace09364a5dcde3021b4681aca4899e2582ce495",
+        "src/server/transports": "43c4bbfb5b70449daac4b158bc5d36b979aec076",
+        "src/tools": "8f764e64cbff8cd2e436cea71fe83958bfbfb25a",
+        "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+      }
+    }
+  },
+  "extension": {
+    "installedPackageVersion": "1.27.0",
+    "loaderReportedVersion": "1.27.0",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d666ax3f66x836f",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "d93862c62594b8beb3a35f5dfd03979c5f459a5f05b9ee507d7355ab0402c98d",
+    "packageSizeBytes": 403635
+  },
+  "fixture": {
+    "project": "Isolated disposable five-file folder project copy",
+    "schematic": "Schematic1 / P1",
+    "disposable": true,
+    "readOnly": true
+  },
+  "nativeStatus": {
+    "bridgeVersion": "1.0.0",
+    "easyedaVersion": "4.1.128",
+    "dispatcherBuildId": "d666ax3f66x836f",
+    "hasEda": true,
+    "hasDMT": false
+  },
+  "serverHello": {
+    "type": "hello",
+    "bridgeVersion": "1.27.0",
+    "contractVersion": 1,
+    "supportedProtocolVersions": ["1.0.0"],
+    "easyedaVersion": "4.1.128",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "maxPayloadSize": 1048576,
+    "supportsChunking": true,
+    "maxAggregatePayloadSize": 8388608,
+    "devMode": false
+  },
+  "advertisedMethods": 89,
+  "smoke": {
+    "status": "passed",
+    "generatedAt": "2026-12-16T02:55:42.163Z",
+    "easyedaVersion": "4.1.128",
+    "bridgeVersion": "1.27.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "writeEnabled": false,
+    "checks": [
+      {
+        "id": "system_status",
+        "title": "Read EasyEDA bridge system status",
+        "kind": "system",
+        "method": "system.getStatus",
+        "status": "passed",
+        "durationMs": 5,
+        "mutates": false
+      },
+      {
+        "id": "api_inventory",
+        "title": "Read EasyEDA runtime API inventory",
+        "kind": "system",
+        "method": "system.apiInventory",
+        "status": "passed",
+        "durationMs": 11,
+        "mutates": false
+      },
+      {
+        "id": "schematic_nets",
+        "title": "List schematic nets",
+        "kind": "schematic",
+        "method": "schematic.listNets",
+        "status": "passed",
+        "durationMs": 31,
+        "mutates": false
+      },
+      {
+        "id": "schematic_components",
+        "title": "List schematic components",
+        "kind": "schematic",
+        "method": "schematic.listComponents",
+        "status": "passed",
+        "durationMs": 22,
+        "mutates": false
+      },
+      {
+        "id": "bom_generate",
+        "title": "Generate BOM snapshot",
+        "kind": "bom",
+        "method": "bom.generate",
+        "status": "passed",
+        "durationMs": 32,
+        "mutates": false
+      },
+      {
+        "id": "erc_check",
+        "title": "Run ERC check",
+        "kind": "design",
+        "method": "design.erc",
+        "status": "passed",
+        "durationMs": 1361,
+        "mutates": false
+      }
+    ]
+  },
+  "fixtureFileHashes": {
+    "issue-1223-autofix-disposable.eprj3": {
+      "before": "92fa929947936553bf177a58832b947b456f67930715301a9fe6d27fd00c42cf",
+      "after": "92fa929947936553bf177a58832b947b456f67930715301a9fe6d27fd00c42cf"
+    },
+    "pcb/PCB1.epcb2": {
+      "before": "2b2c863c293b9c1484009088d73d233bc819c34f5108271bc0f095aa04b3aae7",
+      "after": "2b2c863c293b9c1484009088d73d233bc819c34f5108271bc0f095aa04b3aae7"
+    },
+    "sch/Schematic1/P1.esch2": {
+      "before": "fcd70229ad82f4810616e36ec4b62de7867b6ff0398260f7dff0704e13198633",
+      "after": "fcd70229ad82f4810616e36ec4b62de7867b6ff0398260f7dff0704e13198633"
+    },
+    "sch/Schematic1/Schematic1.ecfg": {
+      "before": "b549f7bf91e0c49d486d707776b7252c11db36d2fa08ac19fb3c05040428f30d",
+      "after": "c6da57192f01e52972f749f80fce6a9cc12d3d47eab56bdfeaf1a2b81e055842"
+    },
+    "sch/Schematic1/Schematic1.evar": {
+      "before": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "after": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "knownLimitations": [
+    "All six required read-only smoke checks passed; no write test was enabled. Four of five file hashes remained identical, including the schematic and PCB. The disposable schematic configuration (.ecfg) changed during the run; its cause was not independently established. No assertion of byte-identical entire fixture or mutation rollback is made.",
+    "This record covers Linux desktop Local MCP using the exact candidate archive. It does not independently establish web-editor, Windows/macOS native runtime, first-party Hosted Cloud, Marketplace approval, ChatGPT directory acceptance or future release artifact identity."
+  ],
+  "loaderHandshake": {
+    "loaderVersion": "1.27.0",
+    "extensionVersion": "1.27.0",
+    "extensionMethodListHash": "4ae75b786795fddb",
+    "registryMismatch": false,
+    "bridgeRole": "owner",
+    "easyedaVersion": "4.1.128",
+    "observedAt": "2026-12-16T03:00:42.604Z"
+  }
+}

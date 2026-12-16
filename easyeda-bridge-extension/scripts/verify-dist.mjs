@@ -9,7 +9,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const root = resolve(__dirname, '..');
 
-const required = ['dist/index.js', 'extension.json', 'images/logo.png'];
+const marketplaceMedia = [
+  'images/marketplace-native-menu.jpg',
+  'images/marketplace-ai-connections.jpg',
+];
+const required = ['dist/index.js', 'extension.json', 'images/logo.png', ...marketplaceMedia];
 const marketplaceSourceFiles = ['README.md', 'CHANGELOG.md'];
 
 function resolvePathWithinRoot(candidate) {
@@ -87,6 +91,38 @@ for (const f of marketplaceSourceFiles) {
       }
     }
   }
+}
+
+// All file paths are fixed, packaged review assets, never user input.
+function verifyMarketplaceJpeg(bytes, media, readme) {
+  if (!readme.includes('](' + media + ')')) {
+    console.error('MARKETPLACE README DOES NOT REFERENCE: ' + media);
+    return false;
+  }
+  if (
+    bytes.length < 4 ||
+    bytes.subarray(0, 2).toString('hex') !== 'ffd8' ||
+    bytes.subarray(-2).toString('hex') !== 'ffd9' ||
+    bytes.length > 150000
+  ) {
+    console.error('INVALID MARKETPLACE JPEG: ' + media);
+    return false;
+  }
+  return true;
+}
+if (ok) {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const nativeMenu = verifyMarketplaceJpeg(
+    readFileSync(join(root, 'images/marketplace-native-menu.jpg')),
+    'images/marketplace-native-menu.jpg',
+    readme,
+  );
+  const aiConnections = verifyMarketplaceJpeg(
+    readFileSync(join(root, 'images/marketplace-ai-connections.jpg')),
+    'images/marketplace-ai-connections.jpg',
+    readme,
+  );
+  ok = nativeMenu && aiConnections;
 }
 
 const manifestPath = join(root, 'extension.json');
@@ -205,6 +241,7 @@ if (existsSync(packagePath)) {
       'extension.json',
       'dist/index.js',
       'images/logo.png',
+      ...marketplaceMedia,
     ]) {
       if (!listing.includes(packagedFile)) {
         console.error(`PACKAGE MISSING MARKETPLACE FILE: ${packagedFile}`);

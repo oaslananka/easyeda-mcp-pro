@@ -11,6 +11,7 @@ const buttons = ['bom', 'pcb', 'erc'].map(
 );
 let projectId: string | undefined;
 let lastReportText = '';
+let reportPending = false;
 
 function renderReport(payload: unknown): void {
   // Never use innerHTML for CAD fields, response text, or other untrusted tool output.
@@ -44,19 +45,19 @@ function configureProject(value: unknown): void {
   } else {
     project.textContent = 'Project: ' + value;
   }
-  for (const button of buttons) button.disabled = false;
+  for (const button of buttons) button.disabled = reportPending;
 }
 
-app.ontoolinput = (input) => {
+app.addEventListener('toolinput', (input) => {
   configureProject(input.arguments?.projectId);
-};
+});
 
-app.ontoolresult = (result) => {
+app.addEventListener('toolresult', (result) => {
   const content = result.structuredContent as { projectId?: unknown } | undefined;
   configureProject(content?.projectId);
   if (result.isError) renderReport({ error: 'MCP host reported an error starting the review.' });
   else renderReport({ status: 'Ready. Select a read-only report to retrieve current data.' });
-};
+});
 
 const toolConfigs = {
   bom: { name: 'easyeda_bom_generate', additional: { format: 'json', groupBy: 'value' } },
@@ -67,12 +68,13 @@ const toolConfigs = {
 for (const button of buttons) {
   button.addEventListener('click', async () => {
     const config = toolConfigs[button.id as keyof typeof toolConfigs];
-    if (!config || !projectId) return;
+    if (!projectId || reportPending) return;
+    reportPending = true;
     setActiveButton(button.id);
     title.textContent = button.textContent ?? 'Report';
     report.textContent = 'Requesting read-only data from MCP host...';
     if (copyBtn) copyBtn.disabled = true;
-    button.disabled = true;
+    for (const action of buttons) action.disabled = true;
     try {
       const response = await app.callServerTool({
         name: config.name,
@@ -84,7 +86,8 @@ for (const button of buttons) {
     } catch (error) {
       renderReport({ unavailable: true, message: String(error) });
     } finally {
-      button.disabled = false;
+      reportPending = false;
+      for (const action of buttons) action.disabled = !projectId;
     }
   });
 }
@@ -104,6 +107,17 @@ if (copyBtn) {
   });
 }
 
+function syncTheme(): void {
+  const theme = app.getHostContext()?.theme;
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+}
+
+app.addEventListener('hostcontextchanged', syncTheme);
+app.addEventListener('toolcancelled', () => {
+  renderReport({ status: 'The host cancelled this request. Retry only if needed.' });
+});
+
 void app
   .connect()
+  .then(syncTheme)
   .catch((error) => renderReport({ hostUnavailable: true, message: String(error) }));

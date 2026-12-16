@@ -147,22 +147,31 @@ describe('Hosted owner tool-call usage', () => {
       const a = await check('session=owner-a');
       expect(a.status).toBe(200);
       expect(a.headers.get('cache-control')).toBe('no-store');
-      expect(await a.json()).toEqual({
+      expect(await a.json()).toMatchObject({
         total: 2,
         succeeded: 1,
         failed: 1,
         lastCallAt: '2026-11-15T18:00:01.000Z',
+        monthly: { referenceAllowance: 10_000, enforcement: false },
       });
       const b = await check('session=owner-b');
-      expect(await b.json()).toEqual({
+      expect(await b.json()).toMatchObject({
         total: 1,
         succeeded: 1,
         failed: 0,
         lastCallAt: expect.any(String),
+        monthly: { referenceAllowance: 10_000, enforcement: false },
       });
 
       const dashboard = await fetch(`${base}/cloud`, { headers: { cookie: 'session=owner-a' } });
-      expect(await dashboard.text()).toContain('id="usage-total"');
+      const dashboardHtml = await dashboard.text();
+      expect(dashboardHtml).toContain('id="usage-total"');
+      expect(dashboardHtml).toContain('id="monthly-meter"');
+      expect(dashboardHtml).toContain('>Editors</a>');
+      expect(dashboardHtml).toContain('>Connect editor</a>');
+      expect(dashboardHtml).toContain('https://pro.easyeda.com/editor');
+      expect(dashboardHtml).toContain('data-workspace-view="usage-title"');
+      expect(dashboardHtml).toContain('No billing or enforced limit');
     });
   });
 });
@@ -847,10 +856,10 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-kicker').textContent).not.toBe('DESIGN SELECTED');
 
     const primary = result.elements.get('guided-primary-action');
-    expect(primary.textContent).toBe('Retry device connection');
+    expect(primary.textContent).toBe('Retry editor connection');
     // Failed retry must remain actionable and must not advertise readiness.
     await primary.dispatch('click');
-    expect(primary.textContent).toBe('Retry device connection');
+    expect(primary.textContent).toBe('Retry editor connection');
     expect(primary.disabled).toBe(false);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
     deviceUnavailable = false;
@@ -1293,14 +1302,14 @@ describe('Hosted Cloud browser recovery', () => {
     expect(getStatus().textContent).toBe('Connected');
     // Simulate a completed prior pairing whose success message remains on screen.
     pairing.textContent = 'Code used';
-    hint.textContent = 'Check your device connection before selecting a design.';
+    hint.textContent = 'Check your editor connection before selecting a design.';
     online = false;
     await result.tickUsage();
     expect(deviceRequests).toBe(2);
     expect(getStatus().textContent).toBe('Disconnected');
     expect(getStatus().className).toContain('off');
     expect(pairing.textContent).toBe('Code used');
-    expect(hint.textContent).toContain('Check your device connection');
+    expect(hint.textContent).toContain('Check your editor connection');
     expect(
       result.elements
         .get('extensions')
@@ -1319,7 +1328,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(deviceRequests).toBe(3);
     expect(getStatus().textContent).toBe('Connected');
     expect(pairing.textContent).toBe('Code used');
-    expect(hint.textContent).toContain('Check your device connection');
+    expect(hint.textContent).toContain('Check your editor connection');
     const card = result.elements.get('extensions').children[0];
     expect(card.children.some((child) => child.textContent === 'Use this PCB')).toBe(true);
     expect(card.children.some((child) => child.textContent === 'Selected PCB')).toBe(false);
@@ -1715,7 +1724,7 @@ describe('Hosted Cloud browser recovery', () => {
       if (deviceId) sessions = [{ ...sessions[0]!, sessionId: 'rotated' }];
       await remove.dispatch('click');
       expect(removed).toEqual([deviceId ?? 'live']);
-      expect(list.children[0].textContent).toContain('No devices connected');
+      expect(list.children[0].textContent).toContain('No editors connected');
       expect(result.notice.textContent).toBe('Extension access removed.');
     },
   );
@@ -1799,7 +1808,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.notice.textContent).toContain('Cannot reach EasyEDA Cloud');
     await result.elements.get('refresh-extensions').dispatch('click');
     expect(deviceRequests).toBe(2);
-    expect(result.notice.textContent).toBe('Device connections updated.');
+    expect(result.notice.textContent).toBe('Editor connections updated.');
     expect(result.redirects).toEqual([]);
   });
 
@@ -2536,7 +2545,7 @@ describe('Hosted Cloud browser portal', () => {
       expect(dashboardHtml).toMatch(/id="copy-pairing"[^>]*disabled hidden/);
       expect(dashboardHtml).toContain('id="pairing-hint"');
       expect(dashboardHtml).toContain('Allow interactive with external');
-      expect(dashboardHtml).toContain('save your work and reload the EasyEDA tab');
+      expect(dashboardHtml).toContain('Reload the web editor tab or restart the desktop editor');
 
       const codeRes = await send('/cloud/api/pairing-code', 'POST', 'session=owner-a');
       expect(codeRes.status).toBe(200);
