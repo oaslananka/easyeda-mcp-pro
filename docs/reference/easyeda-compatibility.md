@@ -4,7 +4,7 @@
 
 This matrix records exact runtime evidence. Broad support ranges elsewhere in the repository are policy targets; only rows below are live-validation claims.
 
-- **Last reviewed:** 2026-12-15
+- **Last reviewed:** 2026-12-16
 - **Review policy:** refresh each live record within 90 days or mark it stale/blocked.
 
 ## Commit-bound release gate
@@ -32,6 +32,7 @@ A record can remain historically valid while being stale for a new release candi
 
 | EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated | Extension package | Evidence status | Validated  | Review by  |
 | -------------------- | ------------------------------------------- | -------------------- | --------------------- | ----------------- | --------------- | ---------- | ---------- |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.27.0               | 1.27.0                | 1.27.0            | Live validated  | 2026-12-16 | 2027-03-16 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.3               | 1.26.3                | 1.26.3            | Live validated  | 2026-12-15 | 2027-03-15 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.2               | 1.26.2                | 1.26.2            | Live validated  | 2026-12-15 | 2027-03-15 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.2               | 1.26.2                | 1.26.2            | Live validated  | 2026-12-14 | 2027-03-14 |
@@ -104,6 +105,50 @@ A record can remain historically valid while being stale for a new release candi
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-7ae71d6-local-readonly
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-7ae71d6-local-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                        |
+| ---------------------------------------- | ------------------------------------------------------------------ |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                 |
+| Electron                                 | `not independently recorded`                                       |
+| Chromium                                 | `not independently recorded` (Not independently measured.)         |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                 |
+| Kernel                                   | `7.0.0-48-generic`                                                 |
+| Architecture                             | `x86_64`                                                           |
+| Node.js used by validation server        | `24.23.0`                                                          |
+| Validation package version               | `1.27.0`                                                           |
+| Fix version represented by evidence      | `1.27.0`                                                           |
+| Compatibility-sensitive base commit      | `7ae71d60831d2a4a1810ff0b9e959153d03acb99`                         |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
+| Installed extension package metadata     | `1.27.0`                                                           |
+| Live-validated extension package SHA-256 | `d93862c62594b8beb3a35f5dfd03979c5f459a5f05b9ee507d7355ab0402c98d` |
+| Live-validated extension package size    | `403635 bytes`                                                     |
+| Loader-reported version                  | `not independently captured`                                       |
+| Bridge contract                          | `1.0.0`                                                            |
+| Dispatcher                               | `baked`                                                            |
+| Method registry hash                     | `4ae75b786795fddb`                                                 |
+| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+
+The installed extension package reported `1.27.0`, while the loader reported `not independently captured`; the distinction is retained as part of the exact runtime evidence.
+
+### Capability evidence
+
+| Capability                                             | Level  | Status    | Result                                                                                                                                                                                           | Evidence                                                                                                                                              |
+| ------------------------------------------------------ | ------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact candidate extension imported into native EasyEDA | `live` | `passed`  | Actual Extension Manager imported and displayed the 403635-byte candidate EEXT, followed by isolated editor restart and Local MCP connection. The archive SHA-256 is bound to the tested source. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-7ae71d6-local-readonly.json) |
+| Six-check read-only smoke matrix                       | `live` | `passed`  | System status, runtime API inventory, schematic nets, components, BOM generation and native ERC all returned structured evidence from the focused disposable P1.                                 | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-7ae71d6-local-readonly.json) |
+| Disposable fixture integrity                           | `live` | `limited` | Four of five file hashes unchanged, including P1 schematic and PCB1. Schematic configuration .ecfg changed; no full-file equality claim. No explicit write operation was requested.              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-7ae71d6-local-readonly.json) |
+
+### Known limitations
+
+- The installed manager displayed 1.27.0; the server hello reported 1.27.0 and the native status reported contract 1.0.0. The loader handshake version field itself was not independently retained.
+- All six required read-only smoke checks passed; no write test was enabled. Four of five file hashes remained identical, including the schematic and PCB. The disposable schematic configuration (.ecfg) changed during the run; its cause was not independently established. No assertion of byte-identical entire fixture or mutation rollback is made.
+- This record covers Linux desktop Local MCP using the exact candidate archive. It does not independently establish web-editor, Windows/macOS native runtime, first-party Hosted Cloud, Marketplace approval, ChatGPT directory acceptance or future release artifact identity.
 
 ## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-15-b56c095-live-hosted-1-26-3
 
