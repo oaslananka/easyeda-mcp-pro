@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.30.1...easyeda-mcp-pro-v1.30.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* **ci:** restore container builds and reconcile 1.30.1 readiness ([#1291](https://github.com/oaslananka/easyeda-mcp-pro/issues/1291)) ([a07acef](https://github.com/oaslananka/easyeda-mcp-pro/commit/a07acef9a99a0f9ce49c052bd84cc0f5d9f3a40e))
+
 ## [1.30.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.30.0...easyeda-mcp-pro-v1.30.1) (2026-12-16)
 
 
