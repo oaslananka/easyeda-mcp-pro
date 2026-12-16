@@ -52,21 +52,30 @@ describe('Remote Relay documentation policy', () => {
 
     expect(status).not.toContain('not-yet-released');
     const latest = status
-      .split('## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.0)')[1]
+      .split('## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.1)')[1]
       ?.split('\n## ')[0];
     expect(latest).toContain('public rollout remains HOLD');
-    expect(latest).toContain('workflow');
-    expect(latest).toContain('49745951754');
-    expect(latest).toContain('9580624eb1f7a44c2beb8c8a057cdaa162282bba');
+    expect(latest).toContain('49779384180');
+    expect(latest).toContain('821830f7366d848cba8bb38e99fa9f70165602f7');
     expect(latest).toContain(
-      'sha256:00d79e68350c95c2edde42199379fe4f15e8c1638e5fe5a7b022f45b187fe27f',
+      'sha256:1fdb3756ede154297f0183dd26e8ee0c21abec1fed2347cfecc745d03696ceb9',
     );
     expect(latest).toContain('one** healthy SQLite writer');
-    expect(latest).toContain('Account → Delete Cloud account');
-    expect(latest).toContain('No production account was deleted');
-    expect(latest?.replace(/\s+/g, ' ')).toContain('are **not** immediately erased');
-    expect(latest).toContain('Live');
-    expect(latest).toContain('remain unverified');
+    expect(latest).toContain('easyeda_health_check');
+    expect(latest).toContain('ChatGPT');
+    expect(latest).toContain('not** a public directory');
+    expect(latest).toContain('remain separate native acceptance gates');
+    const previous1300 = status
+      .split('## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.0)')[1]
+      ?.split('\n## ')[0];
+    expect(previous1300).toContain('49745951754');
+    expect(previous1300).toContain('9580624eb1f7a44c2beb8c8a057cdaa162282bba');
+    expect(previous1300).toContain(
+      'sha256:00d79e68350c95c2edde42199379fe4f15e8c1638e5fe5a7b022f45b187fe27f',
+    );
+    expect(previous1300).toContain('Account → Delete Cloud account');
+    expect(previous1300).toContain('No production account was deleted');
+    expect(previous1300?.replace(/\s+/g, ' ')).toContain('are **not** immediately erased');
     const previous1291 = status
       .split('## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.29.1)')[1]
       ?.split('\n## ')[0];
