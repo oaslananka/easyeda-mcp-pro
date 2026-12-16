@@ -7,6 +7,34 @@
 
 This document records the minimum evidence needed before remote MCP support is described as beta-ready.
 
+## Acceptance boundaries and public launch stop rule (16 Dec 2026)
+
+An owner can finish and use the currently deployed private Cloud pilot
+without recruiting an independent tester. That **owner-pilot acceptance**
+has a smaller scope than **general-public rollout acceptance**:
+
+- **Owner-only pilot:** exact official EEXT live EasyEDA read, scoped routine
+  writes/export, reconnect and revoke, save and readback; security regression
+  tests prove cross-owner, client, scope and changed-design denial using
+  isolated synthetic accounts. The owner does not need repeated sign-in or
+  time-only reauthorization during correctly scoped routine work.
+- **Public Beta / wider rollout (NOT authorized):** requires a separate
+  operator go/no-go with valid independent-user onboarding/provider evidence,
+  supported operating-system coverage, realistic long interruption/token
+  refresh and revocation recovery, unaided new-user journey, and reviewed
+  public ingress/credential management and rollback. Automated fixture
+  identities are **not** independently operated user accounts.
+- **Stop rule:** keep Cloud opt-in and owner-restricted while these broader
+  gates are unverified. Finishing an internal owner-acceptance ticket does
+  not silently promote the public product, turn on invitations, loosen OAuth
+  scopes, change the trusted ingress, or deprecate account-free Local mode.
+  Do not create a recurring user-facing expiry just to simulate security.
+
+This separation prevents public-release work with external dependencies
+from indefinitely blocking the privately usable owner-pilot milestone,
+without hiding the residual public-release requirements. See the
+[canonical status and owner evidence](./REMOTE_RELAY_STATUS.md).
+
 ## Status language
 
 Use the following status terms consistently.

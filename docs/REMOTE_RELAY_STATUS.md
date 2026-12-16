@@ -6,6 +6,44 @@
 
 `MCP_BRIDGE_BACKEND=remote_relay` is an implemented, explicitly selected runtime path. It is not the default and is not yet advertised as Beta or production-ready. Local bridge mode remains the supported default.
 
+## Owner-pilot technical acceptance: bounded milestone (16 Dec 2026)
+
+**Accepted scope: the existing, explicitly opted-in single-owner Hosted Cloud
+pilot.** This is a functional acceptance of the installed release and the
+repeatable owner workflow, **not** approval to invite unrelated users or
+advertise the service as public Beta/production-ready. The original
+[real-user acceptance issue #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)
+contains historical evidence and release-scope concerns; an owner-only
+completion must never be presented as independent external-user testing.
+
+| User journey / trust boundary                           | Verifiable evidence in this milestone                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Login, pairing and exact project                        | Owner's authenticated Cloud portal and official 1.26.4 EEXT on real EasyEDA Pro 4.1.128; deliberately selected P1 and read 33 fields.                                                                                                                                                                                    |
+| Write/export without repetitive prompts                 | First separate native write/export approvals; subsequent eligible operations succeeded without reapproval; correct CSV saved and parsed.                                                                                                                                                                                 |
+| Safe reconnection and explicit revocation               | Fully closed/reopened native editor restored the same design and routine consent; deleting the owner's test device denied access.                                                                                                                                                                                        |
+| Wrong project, stale approval, unexpected design switch | Isolated live P1-to-PCB-to-P1 focused-document checks denied stale/unselected projects; bad expected-page UUID and consumed approval replay failed with unchanged readback.                                                                                                                                              |
+| OAuth owner/client/scope isolation                      | Real in-process HTTP+PKCE token/refresh flows with **distinct synthetic test identities**, client IDs and scoped consents; cross-owner/client/extra-scope access denied and owner revocation invalidated an otherwise signed JWT without changing other clients. The synthetic identities are not outside human testers. |
+| HTTPS and operational safety                            | Private owner-only Cloud behind outbound Tunnel with authenticated MCP, preserved SQLite backup/rollback and a hostname-scoped HTTPS HSTS policy of max-age=86400.                                                                                                                                                       |
+
+This milestone proves a **working owner-operated pilot**, with an opt-in
+Cloud journey and the account-free Local product remaining separate.
+Evidence for exact published 1.26.4 native use is recorded below and in
+[the official-release QA](./evidence/easyeda-live/2026-12-15-easyeda-4.1.128-official-v1.26.4-hosted-owner-qa.json).
+The OAuth contract regressions run in
+tests/unit/cloud/hosted-oauth-consent-flow.test.ts and
+tests/unit/cloud/hosted-credential-rotation.test.ts.
+
+**Unverified public-release gates remain distinct:** genuinely independently
+operated external user/provider onboarding and tenant checks; unaided first
+use; live token expiration after actual elapsed time and wider network
+interruptions; all advertised native platforms; and a complete ingress
+and security review. These are documented in
+[remote release readiness](./REMOTE_RELEASE_READINESS.md).
+They are not replaced by local fixtures, and **the public rollout remains
+HOLD and maturity remains Experimental**. No extra person is required to
+operate or accept the existing _private_ pilot; obtaining independent-user
+evidence would be a separate, later public-rollout decision.
+
 ## Current owner-only Hosted Cloud pilot (2026-12-15 UTC, stable 1.26.4)
 
 **Owner pilot operational; public rollout remains HOLD.** The owner-operated

@@ -229,6 +229,134 @@ describe('Hosted credential incident recovery (in-memory synthetic identities)',
     }
   });
 
+  it('keeps refreshed routine consent isolated by owner, client, scope and risk; revocation fails closed', async () => {
+    const database = new DatabaseSync(':memory:');
+    const secret = randomBytes(32).toString('hex');
+    try {
+      const auth = await open(database, secret);
+      const f = await fixture(database, secret);
+      const owner = await f.saveUser(
+        f.createUser({ email: 'owner-boundary@test.invalid', name: 'Owner fixture' }),
+      );
+      const other = await f.saveUser(
+        f.createUser({ email: 'other-boundary@test.invalid', name: 'Other fixture' }),
+      );
+      const ownerHeaders = await f.getAuthHeaders({ userId: owner.id });
+      const otherHeaders = await f.getAuthHeaders({ userId: other.id });
+      const ownerClient = await register(auth, ownerHeaders);
+      const secondClient = await register(auth, ownerHeaders);
+      const otherClient = await register(auth, otherHeaders);
+      const ownerToken = await issue(auth, ownerHeaders, ownerClient);
+      const secondToken = await issue(auth, ownerHeaders, secondClient);
+      const otherToken = await issue(auth, otherHeaders, otherClient);
+      const keys = await jwks(auth);
+      const ownerClaims = (await verify(keys, ownerToken.access_token)).payload;
+      const secondClaims = (await verify(keys, secondToken.access_token)).payload;
+      const otherClaims = (await verify(keys, otherToken.access_token)).payload;
+      expect(ownerClaims).toMatchObject({ sub: owner.id, azp: ownerClient });
+      expect(secondClaims).toMatchObject({ sub: owner.id, azp: secondClient });
+      expect(otherClaims).toMatchObject({ sub: other.id, azp: otherClient });
+
+      const grant = {
+        ownerId: owner.id,
+        clientId: ownerClient,
+        resource,
+        scopes: scopes.split(' '),
+        issuedAt: ownerClaims.iat!,
+      };
+      const ownerEpoch = auth.resolveAccessGrantEpoch!(grant);
+      expect(ownerEpoch).toMatch(/^\["consent-v1",/);
+      const device = new HostedDeviceResumeStore(database);
+      device.issue(owner.id, 'owner-boundary-session', '1.26.4');
+      const design = { projectId: 'fixture-project', documentId: 'fixture-page' };
+      expect(device.selectDesign(owner.id, 'owner-boundary-session', design)).toBe(true);
+      const writeConsent = {
+        ...design,
+        clientId: ownerClient,
+        consentEpoch: ownerEpoch!,
+        riskLevel: 'write' as const,
+      };
+      expect(device.allowRoutineConsent(owner.id, 'owner-boundary-session', writeConsent)).toBe(
+        true,
+      );
+      expect(device.hasRoutineConsent(owner.id, 'owner-boundary-session', writeConsent)).toBe(true);
+      expect(
+        device.hasRoutineConsent(owner.id, 'owner-boundary-session', {
+          ...writeConsent,
+          clientId: secondClient,
+        }),
+      ).toBe(false);
+      expect(
+        device.hasRoutineConsent(owner.id, 'owner-boundary-session', {
+          ...writeConsent,
+          riskLevel: 'export',
+        }),
+      ).toBe(false);
+      expect(device.hasRoutineConsent(other.id, 'owner-boundary-session', writeConsent)).toBe(
+        false,
+      );
+      expect(auth.checkAccessGrant({ ...grant, scopes: ['easyeda.project_admin'] })).toBe(false);
+      expect(auth.checkAccessGrant({ ...grant, ownerId: other.id })).toBe(false);
+
+      // Real Better Auth refresh grant exchange across server restart, using
+      // distinct fixture users/clients. No production tokens or accounts.
+      const restarted = await open(database, secret);
+      const refreshResponse = await request(
+        restarted,
+        '/api/auth/oauth2/token',
+        undefined,
+        new URLSearchParams({
+          grant_type: 'refresh_token',
+          client_id: ownerClient,
+          refresh_token: ownerToken.refresh_token,
+          resource,
+        }),
+      );
+      expect(refreshResponse.status).toBe(200);
+      const refreshed = (await refreshResponse.json()) as { access_token: string };
+      const refreshedClaims = (await verify(await jwks(restarted), refreshed.access_token)).payload;
+      expect(refreshedClaims).toMatchObject({ sub: owner.id, azp: ownerClient });
+      expect(restarted.checkAccessGrant({ ...grant, issuedAt: refreshedClaims.iat! })).toBe(true);
+      expect(restarted.resolveAccessGrantEpoch!({ ...grant, issuedAt: refreshedClaims.iat! })).toBe(
+        ownerEpoch,
+      );
+      expect(device.hasRoutineConsent(owner.id, 'owner-boundary-session', writeConsent)).toBe(true);
+
+      // Consent removal changes the server-side grant generation even if a
+      // previously minted JWT is cryptographically valid.
+      expect(
+        database
+          .prepare('DELETE FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ?')
+          .run(owner.id, ownerClient).changes,
+      ).toBeGreaterThan(0);
+      expect(restarted.checkAccessGrant(grant)).toBe(false);
+      expect(restarted.checkAccessGrant({ ...grant, issuedAt: refreshedClaims.iat! })).toBe(false);
+      expect(restarted.resolveAccessGrantEpoch!(grant)).toBeUndefined();
+
+      // A different valid client and a different user's grant survive the
+      // owner's explicit revocation, with no cross-account access.
+      expect(
+        restarted.checkAccessGrant({
+          ...grant,
+          clientId: secondClient,
+          issuedAt: secondClaims.iat!,
+        }),
+      ).toBe(true);
+      expect(
+        restarted.checkAccessGrant({
+          ...grant,
+          ownerId: other.id,
+          clientId: otherClient,
+          issuedAt: otherClaims.iat!,
+        }),
+      ).toBe(true);
+      expect((await restarted.getSessionUser(ownerHeaders))?.id).toBe(owner.id);
+      expect((await restarted.getSessionUser(otherHeaders))?.id).toBe(other.id);
+    } finally {
+      database.close();
+    }
+  });
+
   it('requires key retirement and fresh consent, rather than assuming a secret-only change revokes existing authority', async () => {
     const database = new DatabaseSync(':memory:');
     const previousSecret = randomBytes(32).toString('hex');

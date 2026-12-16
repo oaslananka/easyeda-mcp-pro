@@ -129,6 +129,24 @@ describe('Remote Relay documentation policy', () => {
     expect(guide).toContain('MCP OAuth connected does not mean EasyEDA is connected.');
   });
 
+  it('closes the bounded owner journey without upgrading unverified public-release gates', () => {
+    const status = read('docs/REMOTE_RELAY_STATUS.md');
+    const readiness = read('docs/REMOTE_RELEASE_READINESS.md');
+    const milestone = status
+      .split('## Owner-pilot technical acceptance: bounded milestone (16 Dec 2026)')[1]
+      ?.split('\n## ')[0];
+    expect(milestone).toContain('working owner-operated pilot');
+    expect(milestone).toContain('synthetic identities are not outside human testers');
+    expect(milestone).toContain('public rollout remains');
+    expect(milestone).toContain('Experimental');
+    expect(readiness).toContain('Acceptance boundaries and public launch stop rule');
+    expect(readiness).toContain('owner-pilot acceptance');
+    expect(readiness).toContain('Public Beta / wider rollout (NOT authorized)');
+    expect(readiness).toContain('independently operated user accounts');
+    expect(readiness).toContain('keep Cloud opt-in and owner-restricted');
+    expect(status).toContain('Current maturity: Experimental');
+  });
+
   it('makes the owner-pilot boundary visible before Cloud connection instructions', () => {
     const readme = read('README.md');
     expect(readme).toContain('[Cloud pilot (restricted)]');
