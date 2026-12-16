@@ -98,6 +98,16 @@ describe('Hosted owner deletion through verified Better Auth session', () => {
           'INSERT INTO "oauthConsent" ("id","clientId","userId","scopes","createdAt","updatedAt") VALUES (?,?,?,?,?,?)',
         ).run('consent-' + owner, 'shared-client', owner, '["easyeda.read"]', now, now);
       }
+      const accessRequest = (ownerId: string) => ({
+        ownerId,
+        clientId: 'shared-client',
+        scopes: ['easyeda.read'],
+        resource: origin + '/mcp',
+        issuedAt: Math.floor(Date.now() / 1000) + 1,
+      });
+      expect(auth.resolveAccessGrantEpoch?.(accessRequest('owner-a'))).toBeTruthy();
+      const otherEpoch = auth.resolveAccessGrantEpoch?.(accessRequest('owner-b'));
+      expect(otherEpoch).toBeTruthy();
       const revoked: string[] = [];
       auth.setOwnerDeletionHandler((owner) => {
         revoked.push(owner);
@@ -110,6 +120,9 @@ describe('Hosted owner deletion through verified Better Auth session', () => {
       expect(count(db, 'session', 'userId', 'owner-a')).toBe(0);
       expect(count(db, 'hostedDeviceResume', 'userId', 'owner-a')).toBe(0);
       expect(count(db, 'hosted_mcp_usage', 'user_id', 'owner-a')).toBe(0);
+      // Already issued MCP bearer grants cannot regain access on deletion.
+      expect(auth.resolveAccessGrantEpoch?.(accessRequest('owner-a'))).toBeUndefined();
+      expect(auth.resolveAccessGrantEpoch?.(accessRequest('owner-b'))).toBe(otherEpoch);
       expect(count(db, 'oauthConsent', 'userId', 'owner-a')).toBe(0);
       expect(count(db, 'oauthConsent', 'userId', 'owner-b')).toBe(1);
       expect(count(db, 'oauthClient', 'clientId', 'shared-client')).toBe(1);
