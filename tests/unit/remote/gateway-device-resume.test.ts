@@ -154,6 +154,116 @@ describe('Remembered device proof-of-possession', () => {
     }
   });
 
+  it('automatically follows a sole explicitly paired editor and resets consent on focus change', async () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      const store = new HostedDeviceResumeStore(db);
+      const { gateway, socket, server } = await openGateway(store);
+      const owner = {
+        userId: 'owner-a',
+        clientId: 'client',
+        hostedConsentEpoch: 'epoch',
+        scopes: ['easyeda.read', 'easyeda.write'] as const,
+      };
+      const outsider = { userId: 'owner-b', scopes: ['easyeda.read'] as const };
+      const first = await register(socket, {
+        pairingCode: gateway.createPairingRequest(owner, true).code,
+      });
+      const sessionId = String(first.sessionId);
+      const a = { projectId: 'fixture-project', documentId: 'fixture-pcb', documentType: 'pcb' };
+      const b = {
+        projectId: 'different-project',
+        documentId: 'different-schematic',
+        documentType: 'schematic',
+      };
+      const grant = {
+        projectId: a.projectId,
+        documentId: a.documentId,
+        clientId: 'client',
+        consentEpoch: 'epoch',
+        riskLevel: 'write' as const,
+      };
+      expect(gateway.getSelectedProject(owner)).toMatchObject({
+        sessionId,
+        documentId: a.documentId,
+        followActive: true,
+      });
+      expect(gateway.hasRoutableSession(owner)).toBe(true);
+      expect(gateway.hasRoutableSession(outsider)).toBe(false);
+      expect(store.allowRoutineConsent(owner.userId, sessionId, grant)).toBe(true);
+      const guard = gateway.captureFollowedSelection(owner)!;
+      const heartbeat = (activeProject: typeof a | null) =>
+        new Promise<void>((resolve, reject) => {
+          const timeout = setTimeout(() => reject(new Error('Heartbeat timeout')), 1500);
+          const listener = (raw: RawData) => {
+            const message = JSON.parse(raw.toString());
+            if (message.type !== 'heartbeat') return;
+            socket.off('message', listener);
+            clearTimeout(timeout);
+            resolve();
+          };
+          socket.on('message', listener);
+          socket.send(
+            JSON.stringify({
+              protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
+              messageId: 'focus-' + ++sequence,
+              timestamp: new Date().toISOString(),
+              type: 'heartbeat',
+              source: 'extension',
+              sessionId,
+              activeProject,
+            }),
+          );
+        });
+      await heartbeat(b);
+      expect(gateway.getSelectedProject(owner)).toMatchObject({
+        projectId: b.projectId,
+        documentId: b.documentId,
+        followActive: true,
+      });
+      expect(guard()).toBe(false);
+      expect(
+        store.hasRoutineConsent(owner.userId, sessionId, {
+          ...grant,
+          projectId: b.projectId,
+          documentId: b.documentId,
+        }),
+      ).toBe(false);
+      expect(
+        await gateway.routeToolRequest({
+          identity: owner,
+          toolName: 'schematic.listComponents',
+          riskLevel: 'read',
+          selectionGuard: guard,
+        }),
+      ).toMatchObject({ ok: false, code: 'PROJECT_INACTIVE' });
+      await heartbeat(a);
+      expect(guard()).toBe(false);
+      expect(store.hasRoutineConsent(owner.userId, sessionId, grant)).toBe(false);
+      const second = await openSocket(server);
+      const other = await register(second, {
+        pairingCode: gateway.createPairingRequest(owner, true).code,
+      });
+      expect(other.paired).toBe(true);
+      expect(gateway.getSelectedProject(owner)?.sessionId).toBe(sessionId);
+      expect(gateway.hasRoutableSession(owner, String(other.sessionId))).toBe(false);
+      await heartbeat(null);
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      await heartbeat(a);
+      expect(gateway.hasRoutableSession(owner)).toBe(true);
+      // An unresolved write stops follow mode rather than silently authorizing another document.
+      expect(store.markPendingMutation(owner.userId, sessionId, 'pending')).toBe(true);
+      await heartbeat(b);
+      expect(gateway.getSelectedProject(owner)).toBeUndefined();
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      await heartbeat(a);
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+    } finally {
+      await closeOpened();
+      db.close();
+    }
+  });
+
   it('restores the exact design after a long offline period and database reopen, never reuses a signed challenge', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'easyeda-key-recovery-'));
     const path = join(dir, 'hosted.sqlite');
