@@ -871,6 +871,29 @@ describe('Autorouting Tools', () => {
   });
 
   describe('easyeda_pcb_export_route_context', () => {
+    it('returns the DSN inline in Cloud and refuses server-side paths', async () => {
+      const tool = registry.get('easyeda_pcb_export_route_context')!;
+      const remote = {
+        ...context,
+        config: { ...context.config, MCP_BRIDGE_BACKEND: 'remote_relay' as const },
+      };
+      bridgeCall.mockResolvedValue({ base64: Buffer.from('DSN-CONTENT').toString('base64') });
+      const invalid = await tool.handler(remote, { projectId: 'fixture', filePath: 'server.dsn' });
+      expect(invalid).toMatchObject({
+        exported: false,
+        error: expect.stringContaining('Omit filePath'),
+      });
+      expect(bridgeCall).not.toHaveBeenCalled();
+      const result = await tool.handler(remote, { projectId: 'fixture' });
+      expect(result).toMatchObject({
+        exported: true,
+        delivery: 'inline',
+        file_name: 'fixture-route-context.dsn',
+        content_base64: Buffer.from('DSN-CONTENT').toString('base64'),
+      });
+      expect(result.artifact_path).toBeUndefined();
+    });
+
     it('writes the DSN file to the artifact directory on success', async () => {
       bridgeCall.mockResolvedValue({
         base64: Buffer.from('DSN-CONTENT').toString('base64'),

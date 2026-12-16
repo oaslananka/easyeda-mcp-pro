@@ -241,6 +241,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -350,6 +352,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -524,6 +528,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -632,6 +638,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -745,6 +753,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: true,
     },
     inputSchema: searchDeviceInputSchema,
     outputSchema: z.object({
@@ -806,7 +816,12 @@ function registerSchematicReadTools(
     confirmWrite: false,
     group: 'schematic',
     version: '1.0.0',
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: true,
+    },
     inputSchema: deviceSubPartsInputSchema,
     outputSchema: z.object({
       device_uuid: z.string(),
@@ -879,6 +894,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -945,6 +962,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),
@@ -1071,8 +1090,10 @@ function registerSchematicReadTools(
     group: 'schematic',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),
@@ -1183,6 +1204,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       primitiveId: z.string(),
@@ -1250,6 +1273,8 @@ function registerSchematicReadTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID'),
@@ -1358,8 +1383,10 @@ function registerSchematicReadTools(
     group: 'schematic',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -1509,6 +1536,7 @@ function registerSchematicReadTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID to audit'),
@@ -1749,6 +1777,7 @@ function registerSchematicReadTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: importedNormalizationPreviewInputSchema,
     outputSchema: z.object({

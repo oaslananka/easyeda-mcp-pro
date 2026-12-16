@@ -32,6 +32,7 @@ A record can remain historically valid while being stale for a new release candi
 
 | EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated | Extension package | Evidence status | Validated  | Review by  |
 | -------------------- | ------------------------------------------- | -------------------- | --------------------- | ----------------- | --------------- | ---------- | ---------- |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.29.0               | 1.29.0                | 1.29.0            | Live validated  | 2026-12-16 | 2027-03-16 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.28.0               | 1.28.0                | 1.28.0            | Live validated  | 2026-12-16 | 2027-03-16 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.27.0               | 1.27.0                | 1.27.0            | Live validated  | 2026-12-16 | 2027-03-16 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.26.3               | 1.26.3                | 1.26.3            | Live validated  | 2026-12-15 | 2027-03-15 |
@@ -106,6 +107,50 @@ A record can remain historically valid while being stale for a new release candi
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-4f9851a-local-readonly
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-4f9851a-local-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                             |
+| Electron                                 | `not independently recorded`                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                             |
+| Architecture                             | `x86_64`                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                      |
+| Validation package version               | `1.29.0`                                                                       |
+| Fix version represented by evidence      | `1.29.0`                                                                       |
+| Compatibility-sensitive base commit      | `4f9851a57ce5ea0e0d50697ba67e50e456748eb6`                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                       |
+| Installed extension package metadata     | `1.29.0`                                                                       |
+| Live-validated extension package SHA-256 | `1ee66ae6f19816e7d6ccc923e9aaf00828c0d598d564ed7fd53fde86fb6f6a07`             |
+| Live-validated extension package size    | `403635 bytes`                                                                 |
+| Loader-reported version                  | `1.29.0`                                                                       |
+| Bridge contract                          | `1.0.0`                                                                        |
+| Dispatcher                               | `baked`                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                              |
+
+The installed extension package and loader both reported version `1.29.0` during this validation.
+
+### Capability evidence
+
+| Capability                       | Level  | Status   | Result                                                                                                                | Evidence                                                                                                                                              |
+| -------------------------------- | ------ | -------- | --------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact candidate native handshake | `live` | `passed` | Cold-started native editor, loader and server matched 1.29.0; matching registry and archive SHA256.                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json) |
+| Six-check read-only smoke matrix | `live` | `passed` | System status, API inventory, schematic nets, components, BOM and ERC passed on the disposable P1 after cold restart. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json) |
+| Disposable fixture integrity     | `live` | `passed` | All five recorded fixture file hashes match after graceful close; no explicit design write was requested.             | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json) |
+
+### Known limitations
+
+- Native read-only matrix: all six checks passed after cold restart; no explicit design-write test enabled, all five fixture hashes unchanged. The tested server commit is an unreleased candidate built with package version 1.29.0, not the published 1.29.0 server source.
+- First attempt after in-place import saw the old 1.28.0 running loader and blocked BOM by the version guard. Closing and restarting the isolated editor resolved the mismatch.
+- Local Linux desktop evidence only, not a real Hosted Cloud follow-mode, new export delivery native acceptance, web-editor, Windows/macOS native runtime, Marketplace approval or provider-directory acceptance.
 
 ## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-095d558-local-readonly
 

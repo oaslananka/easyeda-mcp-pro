@@ -401,6 +401,7 @@ function registerDiagnosticsApi(
       readOnlyHint: false,
       destructiveHint: true,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: apiCallInputSchema,
     outputSchema: z.object({
@@ -469,6 +470,7 @@ function registerDiagnosticsApi(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: apiReadInputSchema,
     outputSchema: z.object({
@@ -526,6 +528,7 @@ function registerDiagnosticsApi(
         readOnlyHint: false,
         destructiveHint: true,
         idempotentHint: false,
+        openWorldHint: true,
       },
       inputSchema: executeInputSchema,
       outputSchema: z.object({
@@ -581,6 +584,7 @@ function registerDiagnosticsApi(
         readOnlyHint: false,
         destructiveHint: true,
         idempotentHint: false,
+        openWorldHint: true,
       },
       inputSchema: hotSwapInputSchema,
       outputSchema: z.object({
@@ -648,6 +652,8 @@ function registerDiagnosticsApi(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().default(''),
@@ -769,6 +775,8 @@ function registerDiagnosticsApi(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       limit: z.number().int().min(1).max(50).default(10),
@@ -810,6 +818,8 @@ function registerDiagnosticsApi(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       limit: z.number().int().min(1).max(25).default(5),
@@ -863,6 +873,7 @@ function registerDiagnosticsApi(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: liveRegressionInputSchema,
     outputSchema: z.object({

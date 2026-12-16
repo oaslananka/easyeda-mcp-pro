@@ -164,3 +164,16 @@ is enabled. Any future billing requires a published entitlement and retry policy
 idempotency, and compliance with applicable host/platform rules.
 
 An editor connection is a paired MCP Bridge instance, not a computer inventory record. Desktop and browser editors can have separate connections even on the same machine. Hosted setup uses the same pairing code and outbound WSS where supported; if the web editor cannot establish the connection, use the desktop editor. Do not infer a runtime type from a display name. Existing internal device IDs and authorization boundaries are unchanged.
+
+## Downloading generated files
+
+For Gerber, pick-and-place, PDF, netlist, 3D, ODB++ and DSN exports, omit
+`filePath` in Cloud. A successful result contains `delivery: inline`, a
+filename, base64-encoded file content, byte length and SHA-256. The client
+must save the bytes; the server does not create a file on your computer.
+The maximum inline payload is 1 MiB before encoding. For larger files, use
+the Local server and a new destination within its artifact directory.
+Local exports preserve existing files. An explicit existing path is refused;
+an omitted path receives a unique filename if the default already exists.
+Export authorization remains separate from design-edit authorization.
+This contract does not guarantee any particular host's attachment UI.

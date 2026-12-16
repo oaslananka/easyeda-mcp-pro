@@ -4,6 +4,97 @@
   "reviewPolicyDays": 90,
   "records": [
     {
+      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-4f9851a-local-readonly",
+      "status": "live-validated",
+      "validatedAt": "2026-12-16T05:18:55.376Z",
+      "reviewBy": "2027-03-16",
+      "environment": {
+        "operatingSystem": "Ubuntu 26.04.1 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-48-generic",
+        "nodeVersion": "24.23.0"
+      },
+      "easyedaPro": {
+        "version": "4.1.128.eafc08c8",
+        "versionProvenance": "Installed CLI help reported 4.1.128.eafc08c8; native handshake reported 4.1.128.",
+        "electronVersion": "not independently recorded",
+        "chromiumVersion": "not independently recorded",
+        "electronVersionProvenance": "Runtime version was not independently measured.",
+        "chromiumVersionProvenance": "Runtime version was not independently measured."
+      },
+      "server": {
+        "validationPackageVersion": "1.29.0",
+        "releaseContainingFixes": "1.29.0",
+        "commit": "4f9851a57ce5ea0e0d50697ba67e50e456748eb6",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "09265e751a70bdd633688e1fd465b5ad39464d44",
+            "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+            "src/remote": "9036bf1ef32ed063c6636592240b1ec3305a553b",
+            "src/server/transports": "43c4bbfb5b70449daac4b158bc5d36b979aec076",
+            "src/tools": "f98fe97562a5ca4da15cdb19c2ff20fc971192e9",
+            "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.29.0",
+        "loaderReportedVersion": "1.29.0",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "4ae75b786795fddb",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d666ax3f66x836f",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "1ee66ae6f19816e7d6ccc923e9aaf00828c0d598d564ed7fd53fde86fb6f6a07",
+        "packageSizeBytes": 403635
+      },
+      "fixture": {
+        "project": "Isolated disposable five-file folder project copy",
+        "schematic": "Schematic1 / P1",
+        "disposable": true,
+        "readOnly": true
+      },
+      "capabilities": [
+        {
+          "id": "v1290-native-handshake",
+          "name": "Exact candidate native handshake",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Cold-started native editor, loader and server matched 1.29.0; matching registry and archive SHA256.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json"
+          ]
+        },
+        {
+          "id": "v1290-six-check-local-readonly",
+          "name": "Six-check read-only smoke matrix",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "System status, API inventory, schematic nets, components, BOM and ERC passed on the disposable P1 after cold restart.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json"
+          ]
+        },
+        {
+          "id": "v1290-disposable-fixture-integrity",
+          "name": "Disposable fixture integrity",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "All five recorded fixture file hashes match after graceful close; no explicit design write was requested.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-4f9851a-local-readonly.json"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "Native read-only matrix: all six checks passed after cold restart; no explicit design-write test enabled, all five fixture hashes unchanged. The tested server commit is an unreleased candidate built with package version 1.29.0, not the published 1.29.0 server source.",
+        "First attempt after in-place import saw the old 1.28.0 running loader and blocked BOM by the version guard. Closing and restarting the isolated editor resolved the mismatch.",
+        "Local Linux desktop evidence only, not a real Hosted Cloud follow-mode, new export delivery native acceptance, web-editor, Windows/macOS native runtime, Marketplace approval or provider-directory acceptance."
+      ]
+    },
+    {
       "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-095d558-local-readonly",
       "status": "live-validated",
       "validatedAt": "2026-12-16T04:28:31.037Z",

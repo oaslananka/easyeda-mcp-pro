@@ -27,6 +27,8 @@ function registerBomSourcingTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: true,
     },
     inputSchema: z.object({
       projectId: z.string(),
@@ -164,6 +166,8 @@ function registerBomSourcingTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: true,
     },
     inputSchema: z.object({
       projectId: z.string(),

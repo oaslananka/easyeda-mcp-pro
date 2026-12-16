@@ -42,7 +42,12 @@ export const pcb3dPreviewTool: ToolDefinition<typeof inputSchema, typeof outputS
   sideEffect: 'artifact-write',
   group: 'export',
   version: '1.0.0',
-  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+  annotations: {
+    readOnlyHint: false,
+    destructiveHint: false,
+    idempotentHint: true,
+    openWorldHint: false,
+  },
   inputSchema,
   outputSchema,
   imageContentOmitFields: ['image_base64'],

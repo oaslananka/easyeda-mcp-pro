@@ -222,6 +222,8 @@ function registerVisualTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       tabId: z.string().optional(),
@@ -257,8 +259,10 @@ function registerVisualTools(
     group: 'visual',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       left: z.number().describe('First horizontal edge in document/canvas coordinates.'),
@@ -308,8 +312,10 @@ function registerVisualTools(
     group: 'visual',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
@@ -424,8 +430,10 @@ function registerVisualTools(
     group: 'visual',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       x: z.number().finite().optional(),

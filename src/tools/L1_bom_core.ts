@@ -167,6 +167,8 @@ function registerBomCoreTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),
@@ -260,6 +262,8 @@ function registerBomCoreTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: true,
     },
     inputSchema: z.object({
       projectId: z.string(),
@@ -371,7 +375,8 @@ function registerBomCoreTools(
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: _config.MCP_BRIDGE_BACKEND !== 'remote_relay',
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),

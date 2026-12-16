@@ -87,6 +87,117 @@ describe('Export Tools', () => {
     fs.rmSync(tmpArtifactDir, { recursive: true, force: true });
   });
 
+  it.each([
+    ['easyeda_export_gerbers', {}, 'gerber bytes'],
+    ['easyeda_export_pick_place', { format: 'csv' }, 'Reference, X\nR1, 1\n'],
+    ['easyeda_export_pdf', { scope: 'schematic', orientation: 'portrait' }, '%PDF-1.4 fixture'],
+    ['easyeda_export_netlist', { format: 'pads' }, 'netlist bytes'],
+    ['easyeda_export_3d', { fileType: 'step' }, 'ISO-10303-21;'],
+  ])(
+    'returns bounded inline content for %s in Cloud without writing shared files',
+    async (name, args, data) => {
+      const remote = {
+        ...context,
+        config: { ...context.config, MCP_BRIDGE_BACKEND: 'remote_relay' as const },
+      };
+      bridgeCall.mockResolvedValue({ base64: Buffer.from(data).toString('base64') });
+      const tool = registry.get(name)!;
+      const input = tool.inputSchema.parse({ projectId: 'disposable', ...args });
+      const raw = await tool.handler(remote, input);
+      expect(tool.outputSchema.safeParse(raw).success, name).toBe(true);
+      expect(raw).toMatchObject({
+        exported: true,
+        delivery: 'inline',
+        file_name: expect.any(String),
+        content_base64: expect.any(String),
+        sha256: expect.stringMatching(/^[a-f0-9]{64}$/),
+      });
+      expect(raw.file_path).toBeUndefined();
+      expect(raw.artifact_path).toBeUndefined();
+      expect(fs.readdirSync(tmpArtifactDir)).toEqual([]);
+      bridgeCall.mockClear();
+      const rejected = await tool.handler(remote, {
+        ...input,
+        filePath: path.join(tmpArtifactDir, 'rejected'),
+      });
+      expect(tool.outputSchema.safeParse(rejected).success, name).toBe(true);
+      expect(rejected).toMatchObject({ exported: false, not_available: true });
+      expect(bridgeCall).not.toHaveBeenCalled();
+    },
+  );
+
+  it('refuses a Cloud destination before calling the bridge', async () => {
+    const remote = {
+      ...context,
+      config: { ...context.config, MCP_BRIDGE_BACKEND: 'remote_relay' as const },
+    };
+    const result = await registry.get('easyeda_export_gerbers')!.handler(remote, {
+      projectId: 'disposable',
+      filePath: path.join(tmpArtifactDir, 'cloud.zip'),
+    });
+    expect(result).toMatchObject({
+      exported: false,
+      not_available: true,
+      error: expect.stringContaining('Omit filePath'),
+    });
+    expect(bridgeCall).not.toHaveBeenCalled();
+    expect(fs.readdirSync(tmpArtifactDir)).toEqual([]);
+  });
+
+  it('refuses oversized Cloud output without creating a server file', async () => {
+    const remote = {
+      ...context,
+      config: { ...context.config, MCP_BRIDGE_BACKEND: 'remote_relay' as const },
+    };
+    bridgeCall.mockResolvedValue({ base64: Buffer.alloc(1024 * 1024 + 1, 1).toString('base64') });
+    const result = await registry
+      .get('easyeda_export_gerbers')!
+      .handler(remote, { projectId: 'disposable' });
+    expect(result).toMatchObject({
+      exported: false,
+      not_available: true,
+      error: expect.stringContaining('1 MiB'),
+    });
+    expect(fs.readdirSync(tmpArtifactDir)).toEqual([]);
+  });
+
+  it('preserves previous local exports and creates a new default filename', async () => {
+    const tool = registry.get('easyeda_export_gerbers')!;
+    const original = path.join(tmpArtifactDir, 'disposable-gerbers.zip');
+    fs.writeFileSync(original, 'original');
+    bridgeCall.mockResolvedValue({ base64: Buffer.from('new').toString('base64') });
+    const refused = await tool.handler(context, { projectId: 'disposable', filePath: original });
+    expect(refused).toMatchObject({
+      exported: false,
+      error: expect.stringContaining('already exists'),
+    });
+    const result = await tool.handler(context, { projectId: 'disposable' });
+    expect(result).toMatchObject({
+      exported: true,
+      delivery: 'file',
+      artifact_path: expect.any(String),
+    });
+    expect(result.artifact_path).not.toBe(original);
+    expect(fs.readFileSync(original, 'utf8')).toBe('original');
+    expect(fs.readFileSync(result.artifact_path, 'utf8')).toBe('new');
+  });
+
+  it('refuses a symlink parent instead of writing outside the artifact directory', async () => {
+    const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'export-outside-'));
+    try {
+      fs.symlinkSync(outside, path.join(tmpArtifactDir, 'link'), 'junction');
+      bridgeCall.mockResolvedValue({ base64: Buffer.from('new').toString('base64') });
+      const result = await registry.get('easyeda_export_gerbers')!.handler(context, {
+        projectId: 'disposable',
+        filePath: path.join(tmpArtifactDir, 'link', 'outside.zip'),
+      });
+      expect(result).toMatchObject({ exported: false, not_available: true });
+      expect(fs.readdirSync(outside)).toEqual([]);
+    } finally {
+      fs.rmSync(outside, { recursive: true, force: true });
+    }
+  });
+
   it('rejects blank project IDs for Gerber and pick-and-place exports at the public schema boundary', () => {
     for (const name of ['easyeda_export_gerbers', 'easyeda_export_pick_place']) {
       const tool = registry.get(name);

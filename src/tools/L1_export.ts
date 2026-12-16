@@ -1,10 +1,15 @@
-import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { z } from 'zod';
 import { type ToolDefinition, type ToolContext } from './types.js';
 import { type EnvConfig } from '../config/env.js';
+import {
+  deliverArtifact,
+  artifactDeliveryShape,
+  artifactDeliveryFields,
+  hostedArtifactPathError,
+} from './artifact-delivery.js';
 import { validatePcbConstraints } from '../pcb-constraints/index.js';
 import type { PcbConstraintInput } from '../pcb-constraints/types.js';
 import { generateProductionQaArtifacts } from '../production-qa/index.js';
@@ -29,13 +34,6 @@ const DESIGN_FILE_TIMEOUT_MS = 5 * 60 * 1000;
 
 /** Inline (hosted) delivery returns bytes in the MCP response, so keep it bounded. */
 const DESIGN_FILE_INLINE_MAX_BYTES = 1024 * 1024;
-
-interface WriteExportResult {
-  ok: boolean;
-  filePath?: string;
-  byteLength?: number;
-  error?: string;
-}
 
 function validatePdfPayload(data: unknown): string | undefined {
   if (!data || typeof data !== 'object') return 'Bridge did not return a valid PDF payload.';
@@ -111,7 +109,7 @@ function writeExportPayload(
   data: unknown,
   requestedPath: string | undefined,
   defaultFileName: string,
-): WriteExportResult {
+): ReturnType<typeof deliverArtifact> {
   if (
     data === undefined ||
     data === null ||
@@ -138,19 +136,7 @@ function writeExportPayload(
     buffer = Buffer.from(JSON.stringify(data, null, 2), 'utf-8');
   }
 
-  const artifactDir = path.resolve(ctx.config.artifactDir);
-  const target = requestedPath ? path.resolve(requestedPath) : path.resolve(artifactDir, fileName);
-  const relative = path.relative(artifactDir, target);
-  if (relative.startsWith('..') || path.isAbsolute(relative)) {
-    return { ok: false, error: 'File path must be inside the artifact directory.' };
-  }
-
-  const parentDir = path.dirname(target);
-  if (!fs.existsSync(parentDir)) {
-    fs.mkdirSync(parentDir, { recursive: true });
-  }
-  fs.writeFileSync(target, buffer);
-  return { ok: true, filePath: target, byteLength: buffer.byteLength };
+  return deliverArtifact(ctx, buffer, requestedPath, fileName);
 }
 
 type DesignFileDelivery = 'file' | 'inline';
@@ -238,9 +224,8 @@ function deliverDesignFile(
     };
   }
   const written = writeExportPayload(ctx, { base64: payload.base64 }, filePath, fileName);
-  if (!written.ok || !written.filePath) {
-    return { error: written.error ?? 'Export could not be written.' };
-  }
+  if (!written.ok) return { error: written.error };
+  if (!written.filePath) return { error: 'Export could not be written.' };
   return {
     delivery,
     file_path: written.filePath,
@@ -483,6 +468,7 @@ function registerExportTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       provider: z.enum(['jlcpcb', 'custom']).default('jlcpcb'),
@@ -602,6 +588,7 @@ function registerExportTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),
@@ -668,11 +655,17 @@ function registerExportTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
-      idempotentHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().trim().min(1),
-      filePath: z.string().optional(),
+      filePath: z
+        .string()
+        .optional()
+        .describe(
+          'Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum).',
+        ),
       drillFormat: z.enum(['excellon', 'millimeter', 'inch']).optional(),
       excludeLayer: z.array(z.string()).optional(),
       ledPanel: z.boolean().optional(),
@@ -684,6 +677,7 @@ function registerExportTools(
         .optional(),
     }),
     outputSchema: z.object({
+      ...artifactDeliveryShape,
       project_id: z.string(),
       artifact_path: z.string().optional(),
       byte_length: z.number().int().nonnegative().optional(),
@@ -717,6 +711,9 @@ function registerExportTools(
             boardData?: Partial<PcbConstraintInput>;
           };
         };
+      const pathError = hostedArtifactPathError(ctx, filePath);
+      if (pathError)
+        return { project_id: projectId, exported: false, not_available: true, error: pathError };
       try {
         const productionReviewResult = runProductionReview(
           productionReview?.boardData,
@@ -751,7 +748,7 @@ function registerExportTools(
         return {
           project_id: projectId,
           artifact_path: written.filePath,
-          byte_length: written.byteLength,
+          ...artifactDeliveryFields(written),
           exported: true,
           production_review: productionReviewResult,
         };
@@ -785,14 +782,21 @@ function registerExportTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
-      idempotentHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().trim().min(1),
       format: z.enum(['csv', 'txt']).default('csv'),
-      filePath: z.string().optional(),
+      filePath: z
+        .string()
+        .optional()
+        .describe(
+          'Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum).',
+        ),
     }),
     outputSchema: z.object({
+      ...artifactDeliveryShape,
       project_id: z.string(),
       format: z.string(),
       file_path: z.string().optional(),
@@ -808,6 +812,15 @@ function registerExportTools(
         format: string;
         filePath?: string;
       };
+      const pathError = hostedArtifactPathError(ctx, filePath);
+      if (pathError)
+        return {
+          project_id: projectId,
+          format,
+          exported: false,
+          not_available: true,
+          error: pathError,
+        };
       try {
         const result = await ctx.bridge.call('export.pickPlace', {
           projectId,
@@ -832,7 +845,7 @@ function registerExportTools(
           project_id: projectId,
           format,
           file_path: written.filePath,
-          byte_length: written.byteLength,
+          ...artifactDeliveryFields(written),
           exported: true,
         };
       } catch (err) {
@@ -861,15 +874,22 @@ function registerExportTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
-      idempotentHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),
       scope: z.enum(['schematic', 'board', 'both']).default('both'),
       orientation: z.enum(['portrait', 'landscape']).default('landscape'),
-      filePath: z.string().optional(),
+      filePath: z
+        .string()
+        .optional()
+        .describe(
+          'Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum).',
+        ),
     }),
     outputSchema: z.object({
+      ...artifactDeliveryShape,
       project_id: z.string(),
       scope: z.string(),
       orientation: z.string(),
@@ -887,6 +907,16 @@ function registerExportTools(
         orientation: string;
         filePath?: string;
       };
+      const pathError = hostedArtifactPathError(ctx, filePath);
+      if (pathError)
+        return {
+          project_id: projectId,
+          scope,
+          orientation,
+          exported: false,
+          not_available: true,
+          error: pathError,
+        };
       try {
         const result = await ctx.bridge.call('export.pdf', {
           projectId,
@@ -921,7 +951,7 @@ function registerExportTools(
           scope,
           orientation,
           file_path: written.filePath,
-          byte_length: written.byteLength,
+          ...artifactDeliveryFields(written),
           exported: true,
         };
       } catch (err) {
@@ -952,14 +982,21 @@ function registerExportTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
-      idempotentHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),
       format: z.enum(['pads', 'allegro', 'altium']).default('pads'),
-      filePath: z.string().optional(),
+      filePath: z
+        .string()
+        .optional()
+        .describe(
+          'Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum).',
+        ),
     }),
     outputSchema: z.object({
+      ...artifactDeliveryShape,
       project_id: z.string(),
       format: z.string(),
       file_path: z.string().optional(),
@@ -975,6 +1012,15 @@ function registerExportTools(
         format: string;
         filePath?: string;
       };
+      const pathError = hostedArtifactPathError(ctx, filePath);
+      if (pathError)
+        return {
+          project_id: projectId,
+          format,
+          exported: false,
+          not_available: true,
+          error: pathError,
+        };
       try {
         const result = await ctx.bridge.call('export.netlist', {
           projectId,
@@ -1000,7 +1046,7 @@ function registerExportTools(
           project_id: projectId,
           format,
           file_path: written.filePath,
-          byte_length: written.byteLength,
+          ...artifactDeliveryFields(written),
           net_count: netCount,
           exported: true,
         };
@@ -1031,11 +1077,17 @@ function registerExportTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
-      idempotentHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().trim().min(1),
-      filePath: z.string().optional(),
+      filePath: z
+        .string()
+        .optional()
+        .describe(
+          'Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum).',
+        ),
       fileType: z.enum(['step', 'obj']).default('step'),
       elements: z
         .array(z.enum(['Component Model', 'Via', 'Silkscreen', 'Wire In Signal Layer']))
@@ -1044,11 +1096,11 @@ function registerExportTools(
       autoGenerateModels: z.boolean().default(true),
     }),
     outputSchema: z.object({
+      ...artifactDeliveryShape,
       project_id: z.string(),
       file_type: z.enum(['step', 'obj']).optional(),
       file_path: z.string().optional(),
       byte_length: z.number().int().nonnegative().optional(),
-      sha256: z.string().optional(),
       exported: z.boolean(),
       not_available: z.boolean().optional(),
       error: z.string().optional(),
@@ -1062,6 +1114,9 @@ function registerExportTools(
         modelMode: 'Outfit' | 'Parts';
         autoGenerateModels: boolean;
       };
+      const pathError = hostedArtifactPathError(ctx, filePath);
+      if (pathError)
+        return { project_id: projectId, exported: false, not_available: true, error: pathError };
       try {
         // Generating the 3D model takes longer than an ordinary bridge call.
         const result = await ctx.bridge.call(
@@ -1106,10 +1161,7 @@ function registerExportTools(
           project_id: projectId,
           file_type: fileType,
           file_path: written.filePath,
-          byte_length: written.byteLength,
-          sha256: createHash('sha256')
-            .update(fs.readFileSync(written.filePath as string))
-            .digest('hex'),
+          ...artifactDeliveryFields(written),
           exported: true,
         };
       } catch (err) {
@@ -1138,15 +1190,22 @@ function registerExportTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
-      idempotentHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().trim().min(1),
-      filePath: z.string().optional(),
+      filePath: z
+        .string()
+        .optional()
+        .describe(
+          'Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum).',
+        ),
       platedHoles: z.boolean().default(true),
       nonPlatedHoles: z.boolean().default(true),
     }),
     outputSchema: z.object({
+      ...artifactDeliveryShape,
       project_id: z.string(),
       format: z.enum(['tgz', 'zip']).optional(),
       file_path: z.string().optional(),
@@ -1162,6 +1221,9 @@ function registerExportTools(
         platedHoles: boolean;
         nonPlatedHoles: boolean;
       };
+      const pathError = hostedArtifactPathError(ctx, filePath);
+      if (pathError)
+        return { project_id: projectId, exported: false, not_available: true, error: pathError };
       try {
         const result = await ctx.bridge.call('export.odb', {
           projectId,
@@ -1198,7 +1260,7 @@ function registerExportTools(
           project_id: projectId,
           format,
           file_path: written.filePath,
-          byte_length: written.byteLength,
+          ...artifactDeliveryFields(written),
           exported: true,
         };
       } catch (err) {
@@ -1229,7 +1291,8 @@ function registerExportTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
-      idempotentHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().trim().min(1),

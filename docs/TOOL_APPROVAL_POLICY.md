@@ -56,6 +56,24 @@ via dimensions, copper rebuilding, bulk deletion operations, raw API execution, 
 effects and unknown future tools retain per-action approval or remain blocked. These are
 operation categories, not exemptions from validation, DRC/ERC or manufacturing-readiness checks.
 
+MCP host annotations are explicit user-facing effect descriptions, not native grant
+credentials. A reviewed routine field update or project save may overwrite data
+and therefore advertises `destructiveHint: true`. Only the existing exact
+allowlist of reviewed routine overwrites remains eligible for the same-design
+native grant. High-risk tools, deletion, external actions and unreviewed
+overwrites never inherit it. Host-side confirmations remain under the host's
+control; native grant reuse does not bypass them.
+
+Gerber, pick-and-place, PDF, netlist, 3D, ODB++ and DSN exports deliver bounded
+inline bytes (up to 1 MiB) over Remote Relay, never shared server file paths.
+Local delivery creates new files without overwriting: an explicit existing
+destination is refused; default-name collisions receive a unique filename.
+The export scope and independent native approval still apply. BOM local
+native file delivery and fabrication-package folder replacement have distinct
+overwrite-capable contracts and are advertised accordingly. The latter is
+local-only. Neither a valid export nor a successful checksum is fabrication
+approval.
+
 ## Approval prompt requirements
 
 The extension approval prompt should show:

@@ -1036,14 +1036,14 @@ Returns a JSON object matching the schema:
 
 ### Input Parameters
 
-| Parameter            | Type                                                                           | Required | Description |
-| -------------------- | ------------------------------------------------------------------------------ | -------- | ----------- |
-| `projectId`          | `string`                                                                       | Yes      |             |
-| `filePath`           | `string (optional)`                                                            | No       |             |
-| `fileType`           | `'step'` \| `'obj'`                                                            | Yes      |             |
-| `elements`           | `'Component Model'` \| `'Via'` \| `'Silkscreen'` \| `'Wire In Signal Layer'[]` | Yes      |             |
-| `modelMode`          | `'Outfit'` \| `'Parts'`                                                        | Yes      |             |
-| `autoGenerateModels` | `boolean`                                                                      | Yes      |             |
+| Parameter            | Type                                                                           | Required | Description                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------ | -------- | --------------------------------------------------------------------------------------------- |
+| `projectId`          | `string`                                                                       | Yes      |                                                                                               |
+| `filePath`           | `string (optional)`                                                            | No       | Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum). |
+| `fileType`           | `'step'` \| `'obj'`                                                            | Yes      |                                                                                               |
+| `elements`           | `'Component Model'` \| `'Via'` \| `'Silkscreen'` \| `'Wire In Signal Layer'[]` | Yes      |                                                                                               |
+| `modelMode`          | `'Outfit'` \| `'Parts'`                                                        | Yes      |                                                                                               |
+| `autoGenerateModels` | `boolean`                                                                      | Yes      |                                                                                               |
 
 ### Output Format
 
@@ -1051,11 +1051,14 @@ Returns a JSON object matching the schema:
 
 ```ts
 {
+  delivery: 'file' | 'inline'(optional);
+  file_name: string(optional);
+  content_base64: string(optional);
+  sha256: string(optional);
   project_id: string;
   file_type: 'step' | 'obj'(optional);
   file_path: string(optional);
   byte_length: number(optional);
-  sha256: string(optional);
   exported: boolean;
   not_available: boolean(optional);
   error: string(optional);
@@ -1158,14 +1161,14 @@ Returns a JSON object matching the schema:
 
 ### Input Parameters
 
-| Parameter          | Type                                                  | Required | Description |
-| ------------------ | ----------------------------------------------------- | -------- | ----------- |
-| `projectId`        | `string`                                              | Yes      |             |
-| `filePath`         | `string (optional)`                                   | No       |             |
-| `drillFormat`      | `'excellon'` \| `'millimeter'` \| `'inch' (optional)` | No       |             |
-| `excludeLayer`     | `string[] (optional)`                                 | No       |             |
-| `ledPanel`         | `boolean (optional)`                                  | No       |             |
-| `productionReview` | `object (optional)`                                   | No       |             |
+| Parameter          | Type                                                  | Required | Description                                                                                   |
+| ------------------ | ----------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `projectId`        | `string`                                              | Yes      |                                                                                               |
+| `filePath`         | `string (optional)`                                   | No       | Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum). |
+| `drillFormat`      | `'excellon'` \| `'millimeter'` \| `'inch' (optional)` | No       |                                                                                               |
+| `excludeLayer`     | `string[] (optional)`                                 | No       |                                                                                               |
+| `ledPanel`         | `boolean (optional)`                                  | No       |                                                                                               |
+| `productionReview` | `object (optional)`                                   | No       |                                                                                               |
 
 ### Output Format
 
@@ -1173,6 +1176,10 @@ Returns a JSON object matching the schema:
 
 ```ts
 {
+  delivery: 'file' | 'inline'(optional);
+  file_name: string(optional);
+  content_base64: string(optional);
+  sha256: string(optional);
   project_id: string;
   artifact_path: string(optional);
   byte_length: number(optional);
@@ -1195,11 +1202,11 @@ Returns a JSON object matching the schema:
 
 ### Input Parameters
 
-| Parameter   | Type                                  | Required | Description |
-| ----------- | ------------------------------------- | -------- | ----------- |
-| `projectId` | `string`                              | Yes      |             |
-| `format`    | `'pads'` \| `'allegro'` \| `'altium'` | Yes      |             |
-| `filePath`  | `string (optional)`                   | No       |             |
+| Parameter   | Type                                  | Required | Description                                                                                   |
+| ----------- | ------------------------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `projectId` | `string`                              | Yes      |                                                                                               |
+| `format`    | `'pads'` \| `'allegro'` \| `'altium'` | Yes      |                                                                                               |
+| `filePath`  | `string (optional)`                   | No       | Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum). |
 
 ### Output Format
 
@@ -1207,6 +1214,10 @@ Returns a JSON object matching the schema:
 
 ```ts
 {
+  delivery: 'file' | 'inline'(optional);
+  file_name: string(optional);
+  content_base64: string(optional);
+  sha256: string(optional);
   project_id: string;
   format: string;
   file_path: string(optional);
@@ -1228,12 +1239,12 @@ Returns a JSON object matching the schema:
 
 ### Input Parameters
 
-| Parameter        | Type                | Required | Description |
-| ---------------- | ------------------- | -------- | ----------- |
-| `projectId`      | `string`            | Yes      |             |
-| `filePath`       | `string (optional)` | No       |             |
-| `platedHoles`    | `boolean`           | Yes      |             |
-| `nonPlatedHoles` | `boolean`           | Yes      |             |
+| Parameter        | Type                | Required | Description                                                                                   |
+| ---------------- | ------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `projectId`      | `string`            | Yes      |                                                                                               |
+| `filePath`       | `string (optional)` | No       | Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum). |
+| `platedHoles`    | `boolean`           | Yes      |                                                                                               |
+| `nonPlatedHoles` | `boolean`           | Yes      |                                                                                               |
 
 ### Output Format
 
@@ -1241,6 +1252,10 @@ Returns a JSON object matching the schema:
 
 ```ts
 {
+  delivery: 'file' | 'inline'(optional);
+  file_name: string(optional);
+  content_base64: string(optional);
+  sha256: string(optional);
   project_id: string;
   format: 'tgz' | 'zip'(optional);
   file_path: string(optional);
@@ -1261,12 +1276,12 @@ Returns a JSON object matching the schema:
 
 ### Input Parameters
 
-| Parameter     | Type                                   | Required | Description |
-| ------------- | -------------------------------------- | -------- | ----------- |
-| `projectId`   | `string`                               | Yes      |             |
-| `scope`       | `'schematic'` \| `'board'` \| `'both'` | Yes      |             |
-| `orientation` | `'portrait'` \| `'landscape'`          | Yes      |             |
-| `filePath`    | `string (optional)`                    | No       |             |
+| Parameter     | Type                                   | Required | Description                                                                                   |
+| ------------- | -------------------------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `projectId`   | `string`                               | Yes      |                                                                                               |
+| `scope`       | `'schematic'` \| `'board'` \| `'both'` | Yes      |                                                                                               |
+| `orientation` | `'portrait'` \| `'landscape'`          | Yes      |                                                                                               |
+| `filePath`    | `string (optional)`                    | No       | Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum). |
 
 ### Output Format
 
@@ -1274,6 +1289,10 @@ Returns a JSON object matching the schema:
 
 ```ts
 {
+  delivery: 'file' | 'inline'(optional);
+  file_name: string(optional);
+  content_base64: string(optional);
+  sha256: string(optional);
   project_id: string;
   scope: string;
   orientation: string;
@@ -1296,11 +1315,11 @@ Returns a JSON object matching the schema:
 
 ### Input Parameters
 
-| Parameter   | Type                | Required | Description |
-| ----------- | ------------------- | -------- | ----------- |
-| `projectId` | `string`            | Yes      |             |
-| `format`    | `'csv'` \| `'txt'`  | Yes      |             |
-| `filePath`  | `string (optional)` | No       |             |
+| Parameter   | Type                | Required | Description                                                                                   |
+| ----------- | ------------------- | -------- | --------------------------------------------------------------------------------------------- |
+| `projectId` | `string`            | Yes      |                                                                                               |
+| `format`    | `'csv'` \| `'txt'`  | Yes      |                                                                                               |
+| `filePath`  | `string (optional)` | No       | Local only: a new path inside ARTIFACT_DIR. Omit in Cloud for inline content (1 MiB maximum). |
 
 ### Output Format
 
@@ -1308,6 +1327,10 @@ Returns a JSON object matching the schema:
 
 ```ts
 {
+  delivery: 'file' | 'inline'(optional);
+  file_name: string(optional);
+  content_base64: string(optional);
+  sha256: string(optional);
   project_id: string;
   format: string;
   file_path: string(optional);
@@ -2140,10 +2163,10 @@ Returns a JSON object matching the schema:
 
 ### Input Parameters
 
-| Parameter   | Type                | Required | Description |
-| ----------- | ------------------- | -------- | ----------- |
-| `projectId` | `string`            | Yes      |             |
-| `filePath`  | `string (optional)` | No       |             |
+| Parameter   | Type                | Required | Description                                                             |
+| ----------- | ------------------- | -------- | ----------------------------------------------------------------------- |
+| `projectId` | `string`            | Yes      |                                                                         |
+| `filePath`  | `string (optional)` | No       | Local only: new path in ARTIFACT_DIR. Omit in Cloud for inline content. |
 
 ### Output Format
 
@@ -2151,6 +2174,10 @@ Returns a JSON object matching the schema:
 
 ```ts
 {
+  delivery: 'file' | 'inline'(optional);
+  file_name: string(optional);
+  content_base64: string(optional);
+  sha256: string(optional);
   project_id: string;
   artifact_path: string(optional);
   byte_length: number(optional);
