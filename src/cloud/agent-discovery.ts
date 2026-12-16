@@ -313,12 +313,30 @@ export function mountHostedAgentDiscovery(
     '',
   ].join('\n');
 
-  const sitemapXml =
+  // Canonical URLs are trusted configuration, but always encode them as XML
+  // text before interpolation so an accidental &, < or quote cannot corrupt
+  // the public sitemap or be interpreted as markup by a consuming agent.
+  const encodeXmlText = (value: string): string =>
+    value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
+  const xmlEntriesHtml = ['/', '/sign-in', '/index.md']
+    .map(
+      (path) =>
+        '<url><loc>' +
+        encodeXmlText(site + path) +
+        '</loc><lastmod>' +
+        updated +
+        '</lastmod></url>',
+    )
+    .join('');
+  const sitemapHtml =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-    ['/', '/sign-in', '/index.md']
-      .map((path) => '<url><loc>' + site + path + '</loc><lastmod>' + updated + '</lastmod></url>')
-      .join('') +
+    xmlEntriesHtml +
     '</urlset>';
 
   const text = (res: Response, value: string, contentType = 'text/plain; charset=utf-8'): void => {
@@ -335,21 +353,38 @@ export function mountHostedAgentDiscovery(
     text(res, markdown, 'text/markdown; charset=utf-8');
   };
 
-  app.get('/llms.txt', (_req, res) => text(res, llms));
-  app.get('/llms-full.txt', (_req, res) => text(res, markdown));
-  app.get('/sitemap.md', (_req, res) => text(res, sitemapMd, 'text/markdown; charset=utf-8'));
-  app.get('/sitemap.xml', (_req, res) => text(res, sitemapXml, 'application/xml; charset=utf-8'));
-  app.get('/AGENTS.md', (_req, res) => text(res, visitorGuide, 'text/markdown; charset=utf-8'));
+  app.get('/llms.txt', (_req, res) => {
+    text(res, llms);
+  });
+  app.get('/llms-full.txt', (_req, res) => {
+    text(res, markdown);
+  });
+  app.get('/sitemap.md', (_req, res) => {
+    text(res, sitemapMd, 'text/markdown; charset=utf-8');
+  });
+  app.get('/sitemap.xml', (_req, res) => {
+    text(res, sitemapHtml, 'application/xml; charset=utf-8');
+  });
+  app.get('/AGENTS.md', (_req, res) => {
+    text(res, visitorGuide, 'text/markdown; charset=utf-8');
+  });
   app.get('/index.md', markdownTwin);
-  app.get('/glossary.md', (_req, res) => text(res, glossary, 'text/markdown; charset=utf-8'));
-  app.get(['/agents.json', '/.well-known/agents.json'], (_req, res) => json(res, agents));
-  app.get(['/agent-permissions.json', '/.well-known/agent-permissions.json'], (_req, res) =>
-    json(res, rules),
-  );
-  app.get('/openapi.json', (_req, res) => json(res, openapi));
+  app.get('/glossary.md', (_req, res) => {
+    text(res, glossary, 'text/markdown; charset=utf-8');
+  });
+  app.get(['/agents.json', '/.well-known/agents.json'], (_req, res) => {
+    json(res, agents);
+  });
+  app.get(['/agent-permissions.json', '/.well-known/agent-permissions.json'], (_req, res) => {
+    json(res, rules);
+  });
+  app.get('/openapi.json', (_req, res) => {
+    json(res, openapi);
+  });
   return markdownTwin;
 }
 
 export function requestsPublicMarkdown(req: Request): boolean {
-  return /(?:^|,)\s*text\/markdown(?:\s*;[^,]*)?(?:,|$)/i.test(String(req.get('accept') ?? ''));
+  const accept = String(req.get('accept') ?? '').toLowerCase();
+  return accept.split(',').some((value) => value.split(';', 1)[0]?.trim() === 'text/markdown');
 }
