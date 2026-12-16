@@ -109,9 +109,9 @@ A record can remain historically valid while being stale for a new release candi
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
 
-## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-357c92c-local-export
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-0e3f702-local-export
 
-Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-357c92c-local-export`
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-0e3f702-local-export`
 
 ### Runtime identity
 
@@ -126,7 +126,7 @@ Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-357c92c-local-export
 | Node.js used by validation server        | `24.23.0`                                                                      |
 | Validation package version               | `1.29.0`                                                                       |
 | Fix version represented by evidence      | `1.29.0`                                                                       |
-| Compatibility-sensitive base commit      | `357c92ca5646495e1f07d7480a08437c76441bb3`                                     |
+| Compatibility-sensitive base commit      | `0e3f702b86707954d1cca0808f336915a683aba1`                                     |
 | Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                       |
 | Installed extension package metadata     | `1.29.0`                                                                       |
 | Live-validated extension package SHA-256 | `1ee66ae6f19816e7d6ccc923e9aaf00828c0d598d564ed7fd53fde86fb6f6a07`             |
@@ -143,10 +143,10 @@ The installed extension package and loader both reported version `1.29.0` during
 
 | Capability                                  | Level  | Status   | Result                                                                                                                                   | Evidence                                                                                                                                            |
 | ------------------------------------------- | ------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Exact candidate native handshake            | `live` | `passed` | Cold-started native editor and loader matched 1.29.0, expected registry and archive identity.                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-357c92c-local-export.json) |
-| Six-check read-only smoke matrix            | `live` | `passed` | System status, API inventory, schematic nets, components, BOM and ERC passed.                                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-357c92c-local-export.json) |
-| Local PADS netlist export and non-overwrite | `live` | `passed` | Native export delivered 243 bytes into a new nested file, returned the correct SHA256, refused repeat destination and preserved content. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-357c92c-local-export.json) |
-| Disposable fixture integrity                | `live` | `passed` | All five recorded design file hashes match before and after the smoke and local export.                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-357c92c-local-export.json) |
+| Exact candidate native handshake            | `live` | `passed` | Cold-started native editor and loader matched 1.29.0, expected registry and archive identity.                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json) |
+| Six-check read-only smoke matrix            | `live` | `passed` | System status, API inventory, schematic nets, components, BOM and ERC passed.                                                            | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json) |
+| Local PADS netlist export and non-overwrite | `live` | `passed` | Native export delivered 243 bytes into a new nested file, returned the correct SHA256, refused repeat destination and preserved content. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json) |
+| Disposable fixture integrity                | `live` | `passed` | All five recorded design file hashes match before and after the smoke and local export.                                                  | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json) |
 
 ### Known limitations
 

@@ -4,9 +4,9 @@
   "reviewPolicyDays": 90,
   "records": [
     {
-      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-357c92c-local-export",
+      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-0e3f702-local-export",
       "status": "live-validated",
-      "validatedAt": "2026-12-16T05:39:52.946Z",
+      "validatedAt": "2026-12-16T05:56:37.205Z",
       "reviewBy": "2027-03-16",
       "environment": {
         "operatingSystem": "Ubuntu 26.04.1 LTS",
@@ -25,7 +25,7 @@
       "server": {
         "validationPackageVersion": "1.29.0",
         "releaseContainingFixes": "1.29.0",
-        "commit": "357c92ca5646495e1f07d7480a08437c76441bb3",
+        "commit": "0e3f702b86707954d1cca0808f336915a683aba1",
         "compatibilitySnapshot": {
           "algorithm": "git-tree-sha1",
           "paths": {
@@ -33,7 +33,7 @@
             "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
             "src/remote": "9036bf1ef32ed063c6636592240b1ec3305a553b",
             "src/server/transports": "43c4bbfb5b70449daac4b158bc5d36b979aec076",
-            "src/tools": "c6acf941eecedff63e36c5dca8d780acdb19d6c7",
+            "src/tools": "528d2b69050d6599e423adf417af6b025c03dd73",
             "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
           }
         }
@@ -58,43 +58,43 @@
       },
       "capabilities": [
         {
-          "id": "artifact-357c92c-native-handshake",
+          "id": "artifact-0e3f702-native-handshake",
           "name": "Exact candidate native handshake",
           "evidenceLevel": "live",
           "status": "passed",
           "summary": "Cold-started native editor and loader matched 1.29.0, expected registry and archive identity.",
           "evidence": [
-            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-357c92c-local-export.json"
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json"
           ]
         },
         {
-          "id": "artifact-357c92c-six-check-local",
+          "id": "artifact-0e3f702-six-check-local",
           "name": "Six-check read-only smoke matrix",
           "evidenceLevel": "live",
           "status": "passed",
           "summary": "System status, API inventory, schematic nets, components, BOM and ERC passed.",
           "evidence": [
-            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-357c92c-local-export.json"
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json"
           ]
         },
         {
-          "id": "artifact-357c92c-local-export-no-overwrite",
+          "id": "artifact-0e3f702-local-export-no-overwrite",
           "name": "Local PADS netlist export and non-overwrite",
           "evidenceLevel": "live",
           "status": "passed",
           "summary": "Native export delivered 243 bytes into a new nested file, returned the correct SHA256, refused repeat destination and preserved content.",
           "evidence": [
-            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-357c92c-local-export.json"
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json"
           ]
         },
         {
-          "id": "artifact-357c92c-fixture-integrity",
+          "id": "artifact-0e3f702-fixture-integrity",
           "name": "Disposable fixture integrity",
           "evidenceLevel": "live",
           "status": "passed",
           "summary": "All five recorded design file hashes match before and after the smoke and local export.",
           "evidence": [
-            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-357c92c-local-export.json"
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-0e3f702-local-export.json"
           ]
         }
       ],

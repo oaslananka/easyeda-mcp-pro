@@ -16,7 +16,7 @@
   "server": {
     "validationPackageVersion": "1.29.0",
     "releaseContainingFixes": "1.29.0",
-    "commit": "357c92ca5646495e1f07d7480a08437c76441bb3",
+    "commit": "0e3f702b86707954d1cca0808f336915a683aba1",
     "compatibilitySnapshot": {
       "algorithm": "git-tree-sha1",
       "paths": {
@@ -24,7 +24,7 @@
         "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
         "src/remote": "9036bf1ef32ed063c6636592240b1ec3305a553b",
         "src/server/transports": "43c4bbfb5b70449daac4b158bc5d36b979aec076",
-        "src/tools": "c6acf941eecedff63e36c5dca8d780acdb19d6c7",
+        "src/tools": "528d2b69050d6599e423adf417af6b025c03dd73",
         "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
       }
     }
@@ -52,7 +52,7 @@
     "The tested server commit is an unreleased candidate built with package version 1.29.0, not the published 1.29.0 server source. The installed EEXT is byte-identical to the published 1.29.0 archive; extension source is unchanged from prior native evidence.",
     "This exact native test covers Linux Local only. The link-path refusal scenarios use automated regression fixtures. Cloud host file rendering, Hosted follow-mode, Windows/macOS native runtime and provider directory acceptance are outside this test. The local artifact root and its ancestors remain an operator-controlled workspace."
   ],
-  "recordId": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-357c92c-local-export",
+  "recordId": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-0e3f702-local-export",
   "nativeStatus": {
     "bridgeVersion": "1.0.0",
     "easyedaVersion": "4.1.128",
@@ -80,7 +80,7 @@
   },
   "smoke": {
     "status": "passed",
-    "generatedAt": "2026-12-16T05:39:52.946Z",
+    "generatedAt": "2026-12-16T05:56:37.205Z",
     "easyedaVersion": "4.1.128",
     "bridgeVersion": "1.29.0",
     "methodRegistryHash": "4ae75b786795fddb",
@@ -92,7 +92,7 @@
         "kind": "system",
         "method": "system.getStatus",
         "status": "passed",
-        "durationMs": 14,
+        "durationMs": 9,
         "mutates": false
       },
       {
@@ -101,7 +101,7 @@
         "kind": "system",
         "method": "system.apiInventory",
         "status": "passed",
-        "durationMs": 12,
+        "durationMs": 16,
         "mutates": false
       },
       {
@@ -110,7 +110,7 @@
         "kind": "schematic",
         "method": "schematic.listNets",
         "status": "passed",
-        "durationMs": 73,
+        "durationMs": 38,
         "mutates": false
       },
       {
@@ -119,7 +119,7 @@
         "kind": "schematic",
         "method": "schematic.listComponents",
         "status": "passed",
-        "durationMs": 45,
+        "durationMs": 14,
         "mutates": false
       },
       {
@@ -128,7 +128,7 @@
         "kind": "bom",
         "method": "bom.generate",
         "status": "passed",
-        "durationMs": 40,
+        "durationMs": 8,
         "mutates": false
       },
       {
@@ -137,7 +137,7 @@
         "kind": "design",
         "method": "design.erc",
         "status": "passed",
-        "durationMs": 961,
+        "durationMs": 804,
         "mutates": false
       }
     ]
@@ -148,7 +148,7 @@
       "exported": true,
       "delivery": "file",
       "bytes": 243,
-      "sha256": "d323da425b720ff01ab7f1cbc0864226cdc819fe14f283a21594b5b3ee4e607a"
+      "sha256": "99543f348102dcb6de7e3dd73a23e255d4b9178488ce69a5d0fc55a21b2329ac"
     },
     "repeat": {
       "exported": false,
@@ -179,7 +179,7 @@
     }
   },
   "sourceIdentity": {
-    "testedCommit": "357c92ca5646495e1f07d7480a08437c76441bb3",
-    "testedGitTree": "5a565d53c7938d9a76486f8a909ec38aee2ab51a"
+    "testedCommit": "0e3f702b86707954d1cca0808f336915a683aba1",
+    "testedGitTree": "d92cc2e5cc521a3715e32717dcba2b41244febd5"
   }
 }
