@@ -84,7 +84,7 @@ const signIn = (): string =>
 <div class="journey" aria-label="How it works">
 <div class="journey-step"><span class="step-num">01</span><span><strong>Sign in</strong><small>Use your GitHub or Google account</small></span></div>
 <div class="journey-step"><span class="step-num">02</span><span><strong>Pair EasyEDA</strong><small>Enter a one-time code in MCP Bridge</small></span></div>
-<div class="journey-step"><span class="step-num">03</span><span><strong>Choose access</strong><small>Select a design and approve your MCP client</small></span></div>
+<div class="journey-step"><span class="step-num">03</span><span><strong>Choose access</strong><small>Follow your active editor and approve your MCP client</small></span></div>
 </div></section>
 <section class="auth-card" aria-labelledby="signin-title">
 <div class="auth-card-top"><div class="auth-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></div><span class="step-indicator">CLOUD ACCOUNT</span></div>
@@ -142,7 +142,7 @@ const account = (): string =>
 <section class="panel device-panel" data-workspace-view="extensions-title" aria-labelledby="extensions-title">
 <div class="section-heading"><div><p class="section-kicker">CONNECTED WORKSPACE</p><h2 id="extensions-title" tabindex="-1">Connected editors <span class="count" id="device-count" aria-live="polite">—</span></h2></div>
 <button class="btn subtle small" id="refresh-extensions" type="button">↻ Refresh</button></div>
-<p class="section-description">Each paired MCP Bridge connection represents an EasyEDA editor, not a physical computer. Choose the open design you want to use.</p>
+<p class="section-description">Each connection represents an EasyEDA editor. Follow its active design automatically, or pin one schematic or PCB. Changing designs never transfers native write or export approvals.</p>
 <div id="extensions" class="device-list" aria-live="polite"><div class="empty">Checking editor connections…</div></div>
 </section>
 <section class="panel pairing-panel" data-workspace-view="pair-title" aria-labelledby="pair-title">
@@ -151,7 +151,7 @@ const account = (): string =>
 <p class="section-description">Connect the MCP Bridge in your desktop editor or in the <a href="https://pro.easyeda.com/editor" target="_blank" rel="noopener noreferrer">EasyEDA Pro web editor</a> where extensions and External Interactions are supported. If the browser connection is unavailable, use the desktop editor.</p><div class="setup-steps"><p><span>1</span><span class="step-copy">Download <a href="https://github.com/oaslananka/easyeda-mcp-pro/releases/download/easyeda-mcp-pro-v${escaped(SERVER_VERSION)}/easyeda-bridge-extension.eext">MCP Pro Bridge ${escaped(SERVER_VERSION)} (.eext)</a> and import it in EasyEDA's Extension Manager. Enable <strong>Allow interactive with external</strong>, then save your work. Reload the web editor tab or restart the desktop editor.</span></p>
 <p><span>2</span><span class="step-copy">Open a PCB or schematic and choose <strong>MCP Bridge → Connect EasyEDA MCP Pro Cloud</strong>.</span></p>
 <p><span>3</span><span class="step-copy">Enter the code shown below. No WSS address is required.</span></p></div>
-<button class="btn pair-button" id="generate-pairing" type="button">Generate pairing code <span aria-hidden="true">↗</span></button>
+<p class="section-description">Your first editor will follow its active design when it is the only linked editor. If you connect more editors, choose which one to use. Write and export permissions still require native approval for each design.</p><button class="btn pair-button" id="generate-pairing" type="button">Generate pairing code <span aria-hidden="true">↗</span></button>
 <div class="pairing-actions"><p id="pairing-code" class="code" aria-live="polite" aria-label="One-time pairing code">—</p>
 <button class="btn subtle small" id="copy-pairing" type="button" aria-describedby="pairing-hint" disabled hidden>Copy code</button></div>
 <p class="muted" id="pairing-hint">The code expires after 10 minutes. Pairing does not grant an MCP client access.</p>
@@ -474,7 +474,7 @@ export function mountHostedPortal(
         res.status(400).json({ code: 'INVALID_SESSION', message: 'Choose a linked extension.' });
         return;
       }
-      const { projectId, documentId } = req.body ?? {};
+      const { projectId, documentId, followActive } = req.body ?? {};
       if (
         typeof projectId !== 'string' ||
         !projectId ||
@@ -488,7 +488,13 @@ export function mountHostedPortal(
         return;
       }
       const identity = { userId, scopes: ['easyeda.read'] as const };
-      if (!gateway.selectPairedProject(identity, sessionId, { projectId, documentId })) {
+      if (
+        !gateway.selectPairedProject(identity, sessionId, {
+          projectId,
+          documentId,
+          ...(followActive === true ? { followActive: true } : {}),
+        })
+      ) {
         res.status(404).json({
           code: 'PROJECT_NOT_AVAILABLE',
           message:
@@ -506,7 +512,10 @@ export function mountHostedPortal(
       if (!originRequired(req, res, auth.origin)) return;
       const userId = await requireSession(req, res);
       if (!userId) return;
-      const pairing = gateway.createPairingRequest({ userId, scopes: ['easyeda.read'] });
+      const pairing = gateway.createPairingRequest(
+        { userId, scopes: ['easyeda.read'] },
+        req.body?.followActive === true,
+      );
       res.setHeader('Cache-Control', 'no-store');
       res.json({ ...pairing, expiresInSeconds: 600 });
     }),

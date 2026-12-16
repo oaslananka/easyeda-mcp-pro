@@ -165,6 +165,39 @@ describe('HostedDeviceResumeStore', () => {
     }
   });
 
+  it('follows only an authorized association, revokes native grants and rejects an unresolved mutation', () => {
+    const { db, path, store } = openStore(Date.now);
+    const a = { projectId: 'project-a', documentId: 'page-a' };
+    const b = { projectId: 'project-b', documentId: 'page-b' };
+    const grant = { ...a, clientId: 'client', consentEpoch: 'epoch', riskLevel: 'write' as const };
+    const token = store.issue('owner', 'session-a', 'fixture');
+    store.issue('owner', 'session-b', 'fixture');
+    expect(store.selectDesign('owner', 'session-a', a)).toBe(true);
+    expect(store.advanceFollowedDesign('owner', 'session-a', b)).toBe(false);
+    expect(store.selectDesign('owner', 'session-a', { ...a, followActive: true })).toBe(true);
+    expect(store.allowRoutineConsent('owner', 'session-a', grant)).toBe(true);
+    expect(store.advanceFollowedDesign('outsider', 'session-a', b)).toBe(false);
+    expect(store.advanceFollowedDesign('owner', 'session-b', b)).toBe(false);
+    expect(store.advanceFollowedDesign('owner', 'session-a', b)).toBe(true);
+    expect(store.getSelectedDesign('owner', 'session-a')).toEqual({ ...b, followActive: true });
+    expect(store.hasRoutineConsent('owner', 'session-a', grant)).toBe(false);
+    expect(store.hasRoutineConsent('owner', 'session-a', { ...grant, ...b })).toBe(false);
+    db.close();
+    const reopened = new DatabaseSync(path);
+    try {
+      const persisted = new HostedDeviceResumeStore(reopened);
+      expect(persisted.redeem(token, 'rotated', 'fixture')).toBeDefined();
+      expect(persisted.getSelectedDesign('owner', 'rotated')).toEqual({ ...b, followActive: true });
+      expect(persisted.markPendingMutation('owner', 'rotated', 'pending')).toBe(true);
+      expect(persisted.advanceFollowedDesign('owner', 'rotated', a)).toBe(false);
+      expect(persisted.getSelectedDesign('owner', 'rotated')).toEqual({ ...b, followActive: true });
+      expect(persisted.revoke('owner', 'rotated')).toBe(true);
+      expect(persisted.advanceFollowedDesign('owner', 'rotated', a)).toBe(false);
+    } finally {
+      reopened.close();
+    }
+  });
+
   it('expires the association and rejects malformed credentials', () => {
     const clock = { value: Date.parse('2026-11-16T09:00:00.000Z') };
     const { db, store } = openStore(() => clock.value);

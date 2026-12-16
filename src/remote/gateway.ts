@@ -149,6 +149,7 @@ type ResolvedRemoteConnection =
 export interface HostedSelectedDesign {
   projectId: string;
   documentId: string;
+  followActive?: boolean;
 }
 
 export interface HostedRoutineConsent extends HostedSelectedDesign {
@@ -175,6 +176,7 @@ export interface RemoteDeviceResumeStore {
   revokeDevice(userId: string, deviceId: string): string | undefined;
   selectDesign(userId: string, sessionId: string, design: HostedSelectedDesign): boolean;
   getSelectedDesign(userId: string, sessionId: string): HostedSelectedDesign | undefined;
+  advanceFollowedDesign(userId: string, sessionId: string, design: HostedSelectedDesign): boolean;
   clearSelectedDesign(userId: string, sessionId: string): void;
   hasRoutineConsent(userId: string, sessionId: string, consent: HostedRoutineConsent): boolean;
   allowRoutineConsent(userId: string, sessionId: string, consent: HostedRoutineConsent): boolean;
@@ -227,6 +229,14 @@ class RemoteDispatchTimeoutError extends Error {
     super(`Remote extension did not respond within ${timeoutMs}ms.`);
     this.name = 'RemoteDispatchTimeoutError';
   }
+}
+
+function changedFocusFailure(): RemoteGatewayFailure {
+  return gatewayError(
+    409,
+    'PROJECT_INACTIVE',
+    'The active design changed during this operation. Review the current design and start a new tool call.',
+  );
 }
 
 class RemoteDispatchAuthorizationError extends Error {
@@ -517,7 +527,20 @@ export function allowRelayUpgradeAttempt(
   return current.count <= rateLimit;
 }
 
+type NativeRouteInput = {
+  identity?: RemoteIdentity;
+  sessionId?: string;
+  toolName: string;
+  riskLevel: RemoteRiskLevel;
+  input?: unknown;
+  approvalId?: string;
+  grantId?: string;
+  deadlineMs?: number;
+  selectionGuard?: () => boolean;
+};
+
 interface SelectedProject {
+  followActive?: boolean;
   sessionId: string;
   projectKey: string;
   projectId?: string;
@@ -1135,8 +1158,11 @@ export class RemoteGateway {
     });
   }
 
-  createPairingRequest(identity: RemoteIdentity): { code: string; requestId: string } {
-    return this.router.createPairingRequest(identity.userId);
+  createPairingRequest(
+    identity: RemoteIdentity,
+    followActive = false,
+  ): { code: string; requestId: string } {
+    return this.router.createPairingRequest(identity.userId, followActive);
   }
 
   getPairingRequestStatus(
@@ -1162,6 +1188,15 @@ export class RemoteGateway {
       });
     }
     return paired;
+  }
+
+  /** Bind every native sub-operation of a followed MCP invocation to the
+   * same selection epoch. Returning to an earlier document is a new epoch. */
+  captureFollowedSelection(identity?: RemoteIdentity): (() => boolean) | undefined {
+    if (!identity) return undefined;
+    const selected = this.selectedProjects.get(identity.userId);
+    if (!selected?.followActive) return undefined;
+    return () => this.selectedProjects.get(identity.userId) === selected;
   }
 
   /**
@@ -1202,6 +1237,7 @@ export class RemoteGateway {
         session.extensionVersion,
         publicKey,
       );
+      this.restoreDurableSelection(session);
       return publicKey ? undefined : credential;
     }
     // A lost enrollment acknowledgement may leave the code consumed but
@@ -1227,36 +1263,72 @@ export class RemoteGateway {
     return 'credential' in resumed ? String(resumed.credential) : undefined;
   }
 
+  private initialFollowSelection(session: ExtensionSession, owner: string): void {
+    const { projectId, documentId } = session.activeProject ?? {};
+    if (!session.followOnPairing || !projectId || !documentId) return;
+    session.followOnPairing = false;
+    // Do not replace another selected or remembered editor.
+    if (this.selectedProjects.has(owner) || this.resumeStore?.list(owner).length !== 1) return;
+    this.selectPairedProject({ userId: owner, scopes: ['easyeda.read'] }, session.sessionId, {
+      projectId,
+      documentId,
+      followActive: true,
+    });
+  }
+
   private restoreDurableSelection(session: ExtensionSession): void {
     if (!this.explicitSelectionRequired || !session.userId || !this.resumeStore) return;
-    if (this.blockedSelectionOwners.has(session.userId)) {
-      // A prior storage fault prevented durable invalidation. Never inherit
-      // that selection when the store becomes reachable again.
-      this.resumeStore.clearSelectedDesign(session.userId, session.sessionId);
-      this.blockedSelectionOwners.delete(session.userId);
+    const owner = session.userId;
+    if (this.blockedSelectionOwners.has(owner)) {
+      this.resumeStore.clearSelectedDesign(owner, session.sessionId);
+      this.blockedSelectionOwners.delete(owner);
+      session.followOnPairing = false;
       return;
     }
-    const selected = this.resumeStore.getSelectedDesign(session.userId, session.sessionId);
-    if (!selected) return;
-    // Native editor startup can register before a document tab is available.
-    // Unknown document identity must never authorize calls, but must not
-    // erase an explicit prior selection either. Restore only after a
-    // complete, matching native document identity becomes visible.
+    const selected = this.resumeStore.getSelectedDesign(owner, session.sessionId);
+    if (!selected) {
+      this.initialFollowSelection(session, owner);
+      return;
+    }
+    // Incomplete native identity stays unroutable. Never guess a destination.
     if (!hasNativeDocumentIdentity(true, session.activeProject)) return;
-    if (!matchesExpectedDocument(session.activeProject, selected)) {
-      this.resumeStore.clearSelectedDesign(session.userId, session.sessionId);
-      this.clearSessionSelection(session.sessionId);
-      return;
-    }
     const projectKey = projectIdentity(session.activeProject);
     if (!projectKey) return;
-    this.selectedProjects.set(session.userId, {
+    if (!matchesExpectedDocument(session.activeProject, selected)) {
+      if (!this.advanceFollowedSelection(owner, session, selected, projectKey)) {
+        this.clearSessionSelection(session.sessionId);
+      }
+      return;
+    }
+    if (this.selectionIsCurrent(owner, session.sessionId, projectKey)) return;
+    this.selectedProjects.set(owner, {
       ...selected,
       sessionId: session.sessionId,
       projectKey,
       projectName: session.activeProject?.projectName,
       documentType: session.activeProject?.documentType ?? 'unknown',
     });
+  }
+
+  private selectionIsCurrent(owner: string, sessionId: string, projectKey: string): boolean {
+    const existing = this.selectedProjects.get(owner);
+    return existing?.sessionId === sessionId && existing.projectKey === projectKey;
+  }
+
+  private advanceFollowedSelection(
+    owner: string,
+    session: ExtensionSession,
+    selected: HostedSelectedDesign,
+    projectKey: string,
+  ): boolean {
+    const { projectId, documentId } = session.activeProject ?? {};
+    if (!selected.followActive || !projectId || !documentId) return false;
+    if (
+      !this.resumeStore?.advanceFollowedDesign(owner, session.sessionId, { projectId, documentId })
+    )
+      return false;
+    this.applySelectedProject(owner, session, projectKey, true);
+    return true;
   }
 
   private invalidatePreviousResumedSession(previousSessionId: string, nextSessionId: string): void {
@@ -1290,14 +1362,22 @@ export class RemoteGateway {
     return [...visible, ...durable.filter((session) => !present.has(session.sessionId))];
   }
 
-  private persistSelectedDesign(owner: string, session: ExtensionSession): boolean {
+  private persistSelectedDesign(
+    owner: string,
+    session: ExtensionSession,
+    followActive = false,
+  ): boolean {
     if (!this.resumeStore || !this.explicitSelectionRequired || session.mode !== 'hosted')
       return true;
     const { projectId, documentId } = session.activeProject ?? {};
     return Boolean(
       projectId &&
       documentId &&
-      this.resumeStore.selectDesign(owner, session.sessionId, { projectId, documentId }),
+      this.resumeStore.selectDesign(owner, session.sessionId, {
+        projectId,
+        documentId,
+        followActive,
+      }),
     );
   }
 
@@ -1305,7 +1385,7 @@ export class RemoteGateway {
   selectPairedProject(
     identity: RemoteIdentity,
     sessionId: string,
-    expected?: { projectId: string; documentId: string },
+    expected?: HostedSelectedDesign,
   ): boolean {
     const session = this.router.getSession(sessionId);
     const projectKey = projectIdentity(session?.activeProject);
@@ -1322,13 +1402,25 @@ export class RemoteGateway {
       return false;
     }
     if (!matchesExpectedDocument(session.activeProject, expected)) return false;
-    if (!this.persistSelectedDesign(identity.userId, session)) return false;
+    const followActive = expected?.followActive === true;
+    if (
+      followActive &&
+      (!this.resumeStore || session.mode !== 'hosted' || !this.explicitSelectionRequired)
+    )
+      return false;
+    if (!this.persistSelectedDesign(identity.userId, session, followActive)) return false;
+    session.followOnPairing = false;
     this.blockedSelectionOwners.delete(identity.userId);
-    this.applySelectedProject(identity.userId, session, projectKey);
+    this.applySelectedProject(identity.userId, session, projectKey, followActive);
     return true;
   }
 
-  private applySelectedProject(owner: string, session: ExtensionSession, projectKey: string): void {
+  private applySelectedProject(
+    owner: string,
+    session: ExtensionSession,
+    projectKey: string,
+    followActive = false,
+  ): void {
     const previousSelection = this.selectedProjects.get(owner);
     // Explicitly selecting even the same project starts a fresh native consent epoch.
     if (previousSelection) {
@@ -1337,6 +1429,7 @@ export class RemoteGateway {
       this.invocationGrants.deleteForSession(previousSelection.sessionId);
     }
     this.selectedProjects.set(owner, {
+      ...(followActive ? { followActive: true } : {}),
       sessionId: session.sessionId,
       projectKey,
       projectId: session.activeProject?.projectId,
@@ -1457,14 +1550,16 @@ export class RemoteGateway {
     if (!owner) return;
     const selected = this.resumeStore.getSelectedDesign(owner, sessionId);
     if (!selected || matchesExpectedDocument(activeProject, selected)) return;
-    this.clearSessionSelection(sessionId);
+    if (!selected.followActive) this.clearSessionSelection(sessionId);
     this.revokeProjectSessionGrants(sessionId);
     this.approvals.deleteForSession(sessionId);
     this.invocationGrants.deleteForSession(sessionId);
   }
 
   private clearSessionSelection(sessionId: string): void {
-    const owner = this.router.getSession(sessionId)?.userId;
+    const session = this.router.getSession(sessionId);
+    if (session) session.followOnPairing = false;
+    const owner = session?.userId;
     if (owner && this.selectedProjects.get(owner)?.sessionId === sessionId) {
       this.selectedProjects.delete(owner);
     }
@@ -1702,38 +1797,15 @@ export class RemoteGateway {
     return undefined;
   }
 
-  async routeToolRequest(input: {
-    identity?: RemoteIdentity;
-    sessionId?: string;
-    toolName: string;
-    riskLevel: RemoteRiskLevel;
-    input?: unknown;
-    approvalId?: string;
-    grantId?: string;
-    deadlineMs?: number;
-  }): Promise<RemoteGatewayToolResult> {
-    const effectiveRisk = this.resolveEffectiveRisk(input.toolName, input.riskLevel);
-    const scopeFailure = this.dispatchScopeFailure(input, effectiveRisk);
-    if (scopeFailure) return scopeFailure;
-
-    const identity = input.identity;
-    if (!identity) {
-      return gatewayError(401, 'IDENTITY_MISSING', 'Remote identity is required.');
-    }
-
-    const rawRpcFailure = this.rejectRawExtensionRpc(input.toolName, input.grantId);
-    if (rawRpcFailure) return rawRpcFailure;
-    const route = this.resolveProjectBoundConnection({
-      identity,
-      riskLevel: effectiveRisk,
-      sessionId: input.sessionId,
-      toolInput: input.input,
-    });
-    if (!route.ok) return route;
+  private async authorizeNativeDispatch(
+    input: NativeRouteInput,
+    identity: RemoteIdentity,
+    route: Extract<ResolvedRemoteConnection, { ok: true }>,
+    effectiveRisk: RemoteRiskLevel,
+    now: Date,
+    inputHash: string,
+  ): Promise<RemoteGatewayFailure | undefined> {
     const connection = route.connection;
-
-    const now = this.now();
-    const inputHash = this.hashInput(input.input);
     if (requiresApproval(effectiveRisk)) {
       if (input.grantId) {
         const validGrant = this.validateDispatchGrant(
@@ -1787,6 +1859,44 @@ export class RemoteGateway {
       }
     }
 
+    return undefined;
+  }
+
+  async routeToolRequest(input: NativeRouteInput): Promise<RemoteGatewayToolResult> {
+    const effectiveRisk = this.resolveEffectiveRisk(input.toolName, input.riskLevel);
+    const scopeFailure = this.dispatchScopeFailure(input, effectiveRisk);
+    if (scopeFailure) return scopeFailure;
+
+    const identity = input.identity;
+    if (!identity) {
+      return gatewayError(401, 'IDENTITY_MISSING', 'Remote identity is required.');
+    }
+
+    const selectionGuard = input.selectionGuard ?? this.captureFollowedSelection(identity);
+    if (selectionGuard && !selectionGuard()) return changedFocusFailure();
+
+    const rawRpcFailure = this.rejectRawExtensionRpc(input.toolName, input.grantId);
+    if (rawRpcFailure) return rawRpcFailure;
+    const route = this.resolveProjectBoundConnection({
+      identity,
+      riskLevel: effectiveRisk,
+      sessionId: input.sessionId,
+      toolInput: input.input,
+    });
+    if (!route.ok) return route;
+    const now = this.now();
+    const inputHash = this.hashInput(input.input);
+    const activeProjectHint = route.session.activeProject;
+    const approvalFailure = await this.authorizeNativeDispatch(
+      input,
+      identity,
+      route,
+      effectiveRisk,
+      now,
+      inputHash,
+    );
+    if (approvalFailure) return approvalFailure;
+
     const request: ToolRequestMessage = {
       protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
       type: 'tool_request',
@@ -1798,7 +1908,7 @@ export class RemoteGateway {
       requiresApproval: requiresApproval(effectiveRisk),
       input: input.input,
       inputHash,
-      activeProjectHint: route.session.activeProject,
+      activeProjectHint,
       deadlineMs: input.deadlineMs,
     };
 
@@ -1812,6 +1922,19 @@ export class RemoteGateway {
       inputHash,
     });
 
+    return this.executeNativeDispatch(input, identity, route, request, selectionGuard);
+  }
+
+  private async executeNativeDispatch(
+    input: NativeRouteInput,
+    identity: RemoteIdentity,
+    route: Extract<ResolvedRemoteConnection, { ok: true }>,
+    request: ToolRequestMessage,
+    selectionGuard?: () => boolean,
+  ): Promise<RemoteGatewayToolResult> {
+    const connection = route.connection;
+    const effectiveRisk = request.riskLevel;
+    const inputHash = request.inputHash;
     const startedAt = Date.now();
     try {
       const response = ToolResponseMessageSchema.parse(
@@ -1832,6 +1955,8 @@ export class RemoteGateway {
             return await dispatchWithDeadline((nativeRequest) => {
               const failure = this.dispatchScopeFailure(input, effectiveRisk);
               if (failure) throw new RemoteDispatchAuthorizationError(failure);
+              if (selectionGuard && !selectionGuard())
+                throw new RemoteDispatchAuthorizationError(changedFocusFailure());
               return connection.dispatch(nativeRequest);
             }, request);
           } catch (error) {
@@ -1845,6 +1970,8 @@ export class RemoteGateway {
           }
         }),
       );
+      if (effectiveRisk === 'read' && selectionGuard && !selectionGuard())
+        return changedFocusFailure();
       if (!response.ok) {
         this.audit.record({
           event: 'remote.tool.failed',
@@ -1858,7 +1985,9 @@ export class RemoteGateway {
           errorCode: response.error?.code ?? 'REMOTE_EXTENSION_ERROR',
           durationMs: Date.now() - startedAt,
         });
-        return relayExtensionFailure(input.toolName, response.error);
+        return response.error?.code === 'PROJECT_INACTIVE' && selectionGuard
+          ? changedFocusFailure()
+          : relayExtensionFailure(input.toolName, response.error);
       }
       this.audit.record({
         event: 'remote.tool.completed',

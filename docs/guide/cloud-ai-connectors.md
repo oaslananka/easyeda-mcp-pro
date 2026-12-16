@@ -16,7 +16,7 @@ For an authorized owner-pilot account, point a compatible MCP client at:
 
 Hosted Cloud requires HTTPS Streamable HTTP, OAuth 2.1 authorization
 discovery, PKCE, resource-bound access tokens, and a paired EasyEDA Pro
-extension with an **explicitly selected** real schematic or PCB. The local
+extension with a real schematic or PCB selected through **Follow active design** or a fixed document selection. The local
 MCP server stays account-free and offline by default.
 
 ### Public agent discovery (no design access)
@@ -54,8 +54,16 @@ client supplies `Mcp-Method`, per-request version metadata and no
 
 1. Sign in to Hosted Cloud, install the extension version reviewed for the hosted deployment
    in an isolated EasyEDA Pro profile, and pair it using a one-time code.
-2. Select the real focused document on the Cloud dashboard. Verify that the
-   project and account identity match the selected native editor.
+2. The first linked editor follows its active design automatically when paired
+   using the Cloud setup flow. For existing or multiple editor connections, choose
+   **Follow active design** once in Editors, or pin a particular document instead.
+   Verify that the project and account identity match the intended native editor.
+   Focus changes within a followed editor update the selected document after its
+   verified heartbeat. Start a new tool call after switching; an in-flight call
+   cannot silently continue on a different design. Previous write/export approvals
+   do not transfer. An unknown focus or unresolved native mutation stops routing;
+   after an ambiguous write, inspect the editor and explicitly select the design
+   again. Existing fixed selections stay fixed until the owner changes them.
 3. Link the agent using only `easyeda.read`; first call `easyeda_health_check`.
    **MCP OAuth connected does not mean EasyEDA is connected.** The diagnostic
    reports `bridge_connected: false` and `status: degraded` until the owner's
@@ -73,6 +81,11 @@ client supplies `Mcp-Method`, per-request version metadata and no
 `SCH_PrimitiveText.delete` followed by native save acknowledged success
 but did not persist the deletion across editor restart. The tool refuses
 that path; it is tracked in #1060. Do not bypass with direct SQLite edits.
+
+## Official directory publication
+
+See [official directory readiness](official-directory-readiness.md) for the ChatGPT
+and Claude requirements, review fixtures, and remaining independent acceptance gates.
 
 ## Test with MCPJam
 

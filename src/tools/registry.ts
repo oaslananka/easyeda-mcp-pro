@@ -552,6 +552,10 @@ async function contextForRemoteRelay(
     grantId = authorization.grantId;
   }
 
+  // Pin the entire MCP invocation, not just each native sub-operation.
+  // This prevents mixed-document reads when focus changes mid-workflow.
+  let selectionGuard = gateway.captureFollowedSelection(identity);
+
   return {
     context: {
       ...context,
@@ -570,8 +574,10 @@ async function contextForRemoteRelay(
           params?: TParams,
           opts?: { timeoutMs?: number; traceparent?: string },
         ): Promise<TResult> => {
+          selectionGuard ??= gateway.captureFollowedSelection(identity);
           const result = await gateway.routeToolRequest({
             identity,
+            selectionGuard,
             sessionId,
             toolName: method,
             riskLevel,

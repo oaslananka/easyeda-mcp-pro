@@ -62,6 +62,12 @@ export class HostedDeviceResumeStore {
         DELETE FROM "hostedPendingMutation" WHERE "deviceId" = NEW."deviceId";
       END;
     `);
+    const selectionColumns = database.prepare('PRAGMA table_info("hostedSelectedDesign")').all();
+    if (!selectionColumns.some((column) => column.name === 'followActive')) {
+      database.exec(
+        'ALTER TABLE "hostedSelectedDesign" ADD COLUMN "followActive" INTEGER NOT NULL DEFAULT 0',
+      );
+    }
   }
 
   /** Selection is owner-wide, but pinned to one stable device and exact native UUID pair. */
@@ -82,9 +88,15 @@ export class HostedDeviceResumeStore {
       this.database.prepare('DELETE FROM "hostedSelectedDesign" WHERE "userId" = ?').run(userId);
       this.database
         .prepare(
-          'INSERT INTO "hostedSelectedDesign" ("userId","deviceId","projectId","documentId") VALUES (?,?,?,?)',
+          'INSERT INTO "hostedSelectedDesign" ("userId","deviceId","projectId","documentId","followActive") VALUES (?,?,?,?,?)',
         )
-        .run(userId, device.deviceId, design.projectId, design.documentId);
+        .run(
+          userId,
+          device.deviceId,
+          design.projectId,
+          design.documentId,
+          Number(design.followActive === true),
+        );
       this.database.exec('COMMIT');
       return true;
     } catch (error) {
@@ -94,11 +106,42 @@ export class HostedDeviceResumeStore {
   }
 
   getSelectedDesign(userId: string, sessionId: string): HostedSelectedDesign | undefined {
-    return this.database
+    const row = this.database
       .prepare(
-        'SELECT s."projectId", s."documentId" FROM "hostedSelectedDesign" s JOIN "hostedDeviceResume" d ON s."deviceId" = d."deviceId" AND s."userId" = d."userId" WHERE s."userId" = ? AND d."sessionId" = ? AND d."revokedAt" IS NULL AND (d."publicKey" IS NOT NULL OR d."expiresAt" > ?)',
+        'SELECT s."projectId", s."documentId", s."followActive" FROM "hostedSelectedDesign" s JOIN "hostedDeviceResume" d ON s."deviceId" = d."deviceId" AND s."userId" = d."userId" WHERE s."userId" = ? AND d."sessionId" = ? AND d."revokedAt" IS NULL AND (d."publicKey" IS NOT NULL OR d."expiresAt" > ?)',
       )
-      .get(userId, sessionId, this.now()) as HostedSelectedDesign | undefined;
+      .get(userId, sessionId, this.now()) as
+      { projectId: string; documentId: string; followActive: number } | undefined;
+    return (
+      row && {
+        projectId: row.projectId,
+        documentId: row.documentId,
+        ...(row.followActive === 1 ? { followActive: true } : {}),
+      }
+    );
+  }
+
+  /** Advance only a deliberately followed association, dropping old native
+   * grants atomically. An unresolved mutation prevents automatic advance. */
+  advanceFollowedDesign(userId: string, sessionId: string, design: HostedSelectedDesign): boolean {
+    if (!design.projectId || !design.documentId) return false;
+    this.database.exec('BEGIN IMMEDIATE');
+    try {
+      const result = this.database
+        .prepare(
+          'UPDATE "hostedSelectedDesign" SET "projectId" = ?, "documentId" = ? WHERE "userId" = ? AND "followActive" = 1 AND "deviceId" IN (' +
+            'SELECT d."deviceId" FROM "hostedDeviceResume" d WHERE d."userId" = ? AND d."sessionId" = ? AND d."revokedAt" IS NULL AND (d."publicKey" IS NOT NULL OR d."expiresAt" > ?) AND NOT EXISTS (SELECT 1 FROM "hostedPendingMutation" p WHERE p."deviceId" = d."deviceId"))',
+        )
+        .run(design.projectId, design.documentId, userId, userId, sessionId, this.now());
+      if (result.changes === 1) {
+        this.database.prepare('DELETE FROM "hostedRoutineConsent" WHERE "userId" = ?').run(userId);
+      }
+      this.database.exec('COMMIT');
+      return result.changes === 1;
+    } catch (error) {
+      this.database.exec('ROLLBACK');
+      throw error;
+    }
   }
 
   clearSelectedDesign(userId: string, sessionId: string): void {

@@ -8,6 +8,8 @@ export interface ExtensionSession {
   extensionVersion: string;
   userId?: string;
   activeProject?: ActiveProject;
+  /** Set only when the owner generates a follow-active pairing request. */
+  followOnPairing?: boolean;
   connected: boolean;
   createdAt: Date;
   lastSeenAt: Date;
@@ -36,6 +38,7 @@ interface PairingCode {
   createdAt: Date;
   expiresAt: Date;
   usedAt?: Date;
+  followActive?: boolean;
 }
 
 export type SessionRouteResult =
@@ -89,8 +92,8 @@ export class RemoteSessionRouter {
   }
 
   /** The tracking ID is independent of the redeemable code and grants no access. */
-  createPairingRequest(userId: string): { code: string; requestId: string } {
-    const pairing = this.issuePairingCode({ userId });
+  createPairingRequest(userId: string, followActive = false): { code: string; requestId: string } {
+    const pairing = this.issuePairingCode({ userId, followActive });
     const requestId = randomUUID();
     this.pairingRequests.set(requestId, pairing);
     return { code: pairing.code, requestId };
@@ -111,6 +114,7 @@ export class RemoteSessionRouter {
     userId: string;
     sessionId?: string;
     ttlMs?: number;
+    followActive?: boolean;
   }): PairingCode {
     const now = this.now();
     // Retain status only for the original lifetime of the one-time code.
@@ -125,6 +129,7 @@ export class RemoteSessionRouter {
       code,
       userId: input.userId,
       sessionId: input.sessionId,
+      followActive: input.followActive,
       createdAt: now,
       expiresAt: new Date(now.getTime() + (input.ttlMs ?? 10 * 60 * 1000)),
     };
@@ -155,6 +160,7 @@ export class RemoteSessionRouter {
     if (session.userId && session.userId !== userId) return false;
     item.usedAt = now;
     session.userId = userId;
+    if (item.followActive && session.mode === 'hosted') session.followOnPairing = true;
     session.lastSeenAt = now;
     return true;
   }

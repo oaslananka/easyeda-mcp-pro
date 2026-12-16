@@ -735,7 +735,7 @@ export const CLOUD_JS = String.raw`
         if (singleDesign) {
           const project = singleDesign.activeProject;
           const focus = project.documentType === 'pcb' ? 'PCB' : 'schematic';
-          return { label: 'Use open ' + focus + ' · ' + project.projectName, kind: 'select', device: singleDesign };
+          return { label: 'Follow active ' + focus + ' · ' + project.projectName, kind: 'select', device: singleDesign };
         }
         return { label: 'Choose your design', kind: 'devices' };
       }
@@ -893,7 +893,7 @@ export const CLOUD_JS = String.raw`
         switch (action.kind) {
           case 'pair': focusStep('pairing-setup-summary', 'pairing-setup'); break;
           case 'devices': focusStep('extensions-title'); break;
-          case 'select': await selectDesign(action.device); break;
+          case 'select': await selectDesign(action.device, true); break;
           case 'assistant': focusStep('guided-choice-summary', 'guided-choice'); break;
           case 'retry-device':
             try { await refreshExtensions(); } catch(error) { fail(error); }
@@ -914,7 +914,7 @@ export const CLOUD_JS = String.raw`
     const list = get('extensions');
     let selected = null;
     let previousConnectionsOpen = false;
-    const selectDesign = async (device) => {
+    const selectDesign = async (device, followActive = false) => {
       if (selectionPending) return;
       selectionPending = true;
       updateGuided();
@@ -922,11 +922,11 @@ export const CLOUD_JS = String.raw`
         await request('/cloud/api/selection', {
           method: 'PUT',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({sessionId:device.sessionId,projectId:device.activeProject.projectId,documentId:device.activeProject.documentId}),
+          body: JSON.stringify({sessionId:device.sessionId,projectId:device.activeProject.projectId,documentId:device.activeProject.documentId,...(followActive ? {followActive:true} : {})}),
         });
         await refreshExtensions();
         setText('notice', hasSelectedDesign && designMatches(selected, device)
-          ? 'Document selected. MCP calls will target this extension and its currently focused document.'
+          ? followActive ? 'Following this editor. Native approvals reset when the focused design changes.' : 'Document selected. MCP calls will target this extension and its currently focused document.'
           : 'Selection changed or could not be verified. Check the current design before using MCP.');
       } catch(error) {
         if (error?.status === 404) {
@@ -972,10 +972,11 @@ export const CLOUD_JS = String.raw`
           selected.documentId === s.activeProject.documentId;
         const focus = s.activeProject.documentType === 'pcb' ? 'PCB' :
           s.activeProject.documentType === 'schematic' ? 'schematic' : 'document';
-        const choose = el('button','btn secondary', isSelected ? 'Selected ' + focus : 'Use this ' + focus);
+        const following = isSelected && selected.followActive === true;
+        const choose = el('button','btn secondary', following ? 'Pin this ' + focus : isSelected ? 'Selected ' + focus : 'Use this ' + focus);
         choose.type = 'button';
         choose.setAttribute('aria-label', choose.textContent + referenceLabel);
-        choose.disabled = isSelected;
+        choose.disabled = isSelected && !following;
         choose.addEventListener('click', async () => {
           if (choose.disabled || selectionPending) return;
           choose.disabled = true;
@@ -983,6 +984,17 @@ export const CLOUD_JS = String.raw`
           choose.disabled = hasSelectedDesign && designMatches(selected, s);
         });
         card.appendChild(choose);
+        const follow = el('button','btn secondary', following ? 'Following active design' : 'Follow active design');
+        follow.type = 'button';
+        follow.disabled = following;
+        follow.setAttribute('aria-label', follow.textContent + referenceLabel);
+        follow.addEventListener('click', async () => {
+          if (follow.disabled || selectionPending) return;
+          follow.disabled = true;
+          await selectDesign(s, true);
+          follow.disabled = hasSelectedDesign && selected?.followActive === true && designMatches(selected, s);
+        });
+        card.appendChild(follow);
       }
       const revoke = el('button','btn danger', 'Remove access');
       revoke.type = 'button';
@@ -1339,7 +1351,7 @@ export const CLOUD_JS = String.raw`
           let codeGenerated = false;
           pair.disabled=true;
           try {
-            const data=await post('/cloud/api/pairing-code',{});
+            const data=await post('/cloud/api/pairing-code',{followActive:true});
             if (typeof data?.code !== 'string' || !/^EDA-[A-F0-9]{8}$/.test(data.code) ||
                 typeof data.requestId !== 'string' ||
                 !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(data.requestId) ||

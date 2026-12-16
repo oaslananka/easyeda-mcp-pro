@@ -1067,12 +1067,17 @@ describe('Hosted Cloud browser recovery', () => {
     expect(requests).toEqual([]);
     sessions = [device];
     await result.elements.get('refresh-extensions').dispatch('click');
-    expect(primary.textContent).toBe('Use open schematic · ESP32 sensor');
+    expect(primary.textContent).toBe('Follow active schematic · ESP32 sensor');
     expect(requests).toEqual([]);
     const pending = primary.dispatch('click');
     await primary.dispatch('click');
     expect(requests).toEqual([
-      { sessionId: 'sess_one', projectId: 'project-one', documentId: 'page-one' },
+      {
+        sessionId: 'sess_one',
+        projectId: 'project-one',
+        documentId: 'page-one',
+        followActive: true,
+      },
     ]);
     expect(primary.disabled).toBe(true);
     finish();
@@ -1708,12 +1713,14 @@ describe('Hosted Cloud browser recovery', () => {
       });
       const list = result.elements.get('extensions');
       const activeDevice = list.children[0];
-      const remove = activeDevice.children[2];
+      const remove = activeDevice.children.find(
+        (child: { textContent: string }) => child.textContent === 'Remove access',
+      );
       expect(remove.textContent).toBe('Remove access');
       await remove.dispatch('click');
       expect(removed).toEqual([]);
       expect(remove.textContent).toBe('Confirm removal');
-      const confirmation = activeDevice.children[3];
+      const confirmation = activeDevice.children[activeDevice.children.indexOf(remove) + 1];
       expect(confirmation.hidden).toBe(false);
       expect(confirmation.children[0].textContent).toContain('disconnect');
       await confirmation.children[1].dispatch('click');
