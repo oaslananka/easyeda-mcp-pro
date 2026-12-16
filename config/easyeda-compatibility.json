@@ -4,6 +4,96 @@
   "reviewPolicyDays": 90,
   "records": [
     {
+      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-095d558-local-readonly",
+      "status": "live-validated",
+      "validatedAt": "2026-12-16T04:28:31.037Z",
+      "reviewBy": "2027-03-16",
+      "environment": {
+        "operatingSystem": "Ubuntu 26.04.1 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-48-generic",
+        "nodeVersion": "24.23.0"
+      },
+      "easyedaPro": {
+        "version": "4.1.128.eafc08c8",
+        "versionProvenance": "Previously verified isolated desktop build; fresh native handshake reported 4.1.128.",
+        "electronVersion": "not independently recorded",
+        "chromiumVersion": "not independently recorded",
+        "electronVersionProvenance": "Runtime version was not independently measured.",
+        "chromiumVersionProvenance": "Runtime version was not independently measured."
+      },
+      "server": {
+        "validationPackageVersion": "1.28.0",
+        "releaseContainingFixes": "1.28.0",
+        "commit": "095d5583b3bb153abcd2d2f053803a679e8d172b",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "0a67cfe108169943025800ef24322fd23fa839d2",
+            "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+            "src/remote": "9036bf1ef32ed063c6636592240b1ec3305a553b",
+            "src/server/transports": "43c4bbfb5b70449daac4b158bc5d36b979aec076",
+            "src/tools": "46c6f870456518b5c0d96590092e17ccfb804251",
+            "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.28.0",
+        "loaderReportedVersion": "1.28.0",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "4ae75b786795fddb",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d666ax3f66x836f",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "1a0c53163b593bf1dcf038614120e767fafb8558bbd12ec4ba3c943c9e202c2c",
+        "packageSizeBytes": 403635
+      },
+      "fixture": {
+        "project": "Isolated disposable five-file folder project copy",
+        "schematic": "Schematic1 / P1",
+        "disposable": true,
+        "readOnly": true
+      },
+      "capabilities": [
+        {
+          "id": "v1280-native-handshake",
+          "name": "Exact candidate native handshake",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Native editor and loader reported 1.28.0; matching method registry and exact candidate archive identity.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-095d558-local-readonly.json"
+          ]
+        },
+        {
+          "id": "v1280-six-check-local-readonly",
+          "name": "Six-check read-only smoke matrix",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "System status, API inventory, schematic nets, components, BOM and ERC passed on the disposable P1.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-095d558-local-readonly.json"
+          ]
+        },
+        {
+          "id": "v1280-disposable-fixture-integrity",
+          "name": "Disposable fixture integrity",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "All five recorded project file hashes match before and after the smoke run. No explicit write operation was requested.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-095d558-local-readonly.json"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "All six required read-only smoke checks passed; no write test was enabled. All five recorded fixture file hashes match after the test.",
+        "This record covers Linux desktop Local MCP, not a live Hosted Cloud follow-mode test, web-editor, Windows/macOS native runtime, Marketplace approval or directory acceptance."
+      ]
+    },
+    {
       "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-7ae71d6-local-readonly",
       "status": "live-validated",
       "validatedAt": "2026-12-16T02:55:42.163Z",
