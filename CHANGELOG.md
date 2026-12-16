@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.29.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.29.0...easyeda-mcp-pro-v1.29.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* declare MCP tool effects and isolate artifact delivery ([#1280](https://github.com/oaslananka/easyeda-mcp-pro/issues/1280)) ([eaf5328](https://github.com/oaslananka/easyeda-mcp-pro/commit/eaf53282c5d81108acd4d97762df1fd0e270a32e))
+* **exports:** confine exclusive artifact creation ([#1282](https://github.com/oaslananka/easyeda-mcp-pro/issues/1282)) ([56589c2](https://github.com/oaslananka/easyeda-mcp-pro/commit/56589c2b6489223cee037a4caf957a976cacd2e1))
+
 ## [1.29.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.28.0...easyeda-mcp-pro-v1.29.0) (2026-12-16)
 
 
