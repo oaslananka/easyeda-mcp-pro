@@ -26,6 +26,7 @@ import { mountTrustedIngress } from '../../cloud/trusted-ingress.js';
 import { mountHostedPortal } from '../../cloud/portal.js';
 import type { HostedAuth } from '../../cloud/hosted-auth.js';
 import type { HostedUsageStore } from '../../cloud/usage.js';
+import { mountOpenAiDomainChallenge } from './openai-domain-challenge.js';
 
 export interface HttpTransportInstance {
   app: Express;
@@ -588,26 +589,6 @@ function registerHealthRoutes(app: Express): void {
   });
 }
 
-/**
- * The OpenAI publisher portal must GET one exact provider-issued challenge from
- * the public MCP host. It has no OAuth token, so mount before the bearer guard;
- * preserve trusted ingress, rate limiting, security headers and origin checks.
- * An absent token has no public value and returns 404. Never infer/create one.
- */
-function mountOpenAiDomainChallenge(app: Express, rawToken?: string): void {
-  if (rawToken !== undefined && !/^[!-~]{8,2048}$/.test(rawToken)) {
-    throw new Error('Invalid OpenAI domain challenge token: expected one non-empty ASCII line.');
-  }
-  app.get('/.well-known/openai-apps-challenge', (_req, res) => {
-    res.setHeader('Cache-Control', 'no-store');
-    if (!rawToken) {
-      res.type('text/plain').sendStatus(404);
-      return;
-    }
-    res.type('text/plain').status(200).send(rawToken);
-  });
-}
-
 /** Only Hosted Cloud health probes bypass bearer auth; existing Local OAuth stays unchanged. */
 function mountHealthAndOAuthRoutes(app: Express, config: EnvConfig, hostedAuth?: HostedAuth): void {
   if (hostedAuth) registerHealthRoutes(app);
@@ -694,15 +675,13 @@ export function createHttpTransport(
   app.use(createOriginValidator(config, options.hostedAuth?.origin));
   app.use(handleCorsPreflight);
 
-  // Only the exact Hosted publisher challenge path is anonymously readable.
-  // Ordinary OAuth, Cloud account and MCP authorization remain unchanged.
+  // Mount the exact publisher challenge before Hosted OAuth and bearer guards.
+  // All other account/MCP paths retain their normal authorization boundary.
   if (options.hostedAuth) {
     mountOpenAiDomainChallenge(app, options.openAiDomainChallengeToken);
+    // The provider consumes raw POST bodies before express.json().
+    mountHostedAuth(app, options.hostedAuth);
   }
-
-  // The provider consumes raw POST bodies for sign-in, consent and OAuth code
-  // exchange. Mount before express.json() and the MCP OAuth bearer guard.
-  if (options.hostedAuth) mountHostedAuth(app, options.hostedAuth);
 
   app.use(express.json({ limit: '1mb' }));
   if (options.hostedAuth) mountHostedPortal(app, options.hostedAuth, gateway, options.hostedUsage);

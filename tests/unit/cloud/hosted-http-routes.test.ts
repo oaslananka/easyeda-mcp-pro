@@ -43,19 +43,19 @@ describe('explicitly hosted HTTP auth', () => {
       const readiness = await fetch('http://127.0.0.1:3996/readyz');
       expect(readiness.status).toBe(200);
       await expect(readiness.json()).resolves.toMatchObject({ status: 'ok' });
-      const challenge = await fetch('http://127.0.0.1:3996/.well-known/openai-apps-challenge');
+      const challengeUrl = config.OAUTH_AUDIENCE.replace(
+        /\/mcp$/,
+        '/.well-known/openai-apps-challenge',
+      );
+      const challenge = await fetch(challengeUrl);
       expect(challenge.status).toBe(200);
       expect(challenge.headers.get('content-type')).toMatch(/^text\/plain/);
       expect(challenge.headers.get('cache-control')).toBe('no-store');
       expect(await challenge.text()).toBe('openai-verify=fixture-token-1234567890');
-      const challengeHead = await fetch('http://127.0.0.1:3996/.well-known/openai-apps-challenge', {
-        method: 'HEAD',
-      });
+      const challengeHead = await fetch(challengeUrl, { method: 'HEAD' });
       expect(challengeHead.status).toBe(200);
       expect(await challengeHead.text()).toBe('');
-      const challengePost = await fetch('http://127.0.0.1:3996/.well-known/openai-apps-challenge', {
-        method: 'POST',
-      });
+      const challengePost = await fetch(challengeUrl, { method: 'POST' });
       expect(challengePost.status).not.toBe(200);
 
       const protectedMcp = await fetch('http://127.0.0.1:3996/mcp');
