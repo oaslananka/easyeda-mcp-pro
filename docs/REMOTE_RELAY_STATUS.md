@@ -6,7 +6,57 @@
 
 `MCP_BRIDGE_BACKEND=remote_relay` is an implemented, explicitly selected runtime path. It is not the default and is not yet advertised as Beta or production-ready. Local bridge mode remains the supported default.
 
-## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.29.1)
+## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.0)
+
+**Owner pilot operational; public rollout remains HOLD.** The official
+[1.30.0 release](https://github.com/oaslananka/easyeda-mcp-pro/releases/tag/easyeda-mcp-pro-v1.30.0)
+was published successfully by workflow
+[49745951754](https://github.com/oaslananka/easyeda-mcp-pro/actions/runs/49745951754),
+from source `9580624eb1f7a44c2beb8c8a057cdaa162282bba`.
+The extension is **403,632 bytes**, SHA-256
+`c094efcec953331201487532c269c7109dbf43d5833207816f6587f91d66fdea`;
+the release includes CycloneDX SBOM and source-bound Sigstore provenance.
+npm version 1.30.0 and its `latest` dist-tag were verified.
+
+The existing Oracle owner-pilot service was upgraded **in place** to pinned
+GHCR digest
+`sha256:00d79e68350c95c2edde42199379fe4f15e8c1638e5fe5a7b022f45b187fe27f`.
+The installer created and independently integrity-checked a consistent SQLite
+backup, retained the 1.29.1 rollback image and existing persistent database
+volume, and verified **one** healthy SQLite writer. The deployed OCI
+version/revision match the release commit. Live public `/openapi.json` and
+`/agents.json` return 1.30.0; OAuth authorization and protected-resource
+discovery, `/agent-permissions.json` and `/llms.txt` return HTTP 200 with
+HSTS. Anonymous `/mcp`, `/cloud/api/me` and `/cloud/api/usage` return
+HTTP **401**.
+
+New in 1.30.0: signed-in owners can access **Account → Delete Cloud account**,
+behind a collapsed warning and exact typed confirmation. A valid newly
+created session (at most ten minutes old) is required. The implementation
+first revokes that owner's native editor access, then removes provider-bound
+account/OAuth records and application-owned device, consent and usage state
+from the active SQLite database. Synthetic signed-session, shared OAuth
+client, second-owner isolation, rollback-on-error and stale MCP grant tests
+passed. An isolated headless Chrome browser test at 1440px and 390px
+verified the Account screen, confirmation enablement, dark theme and no
+horizontal overflow. **No production account was deleted to test this.**
+Retained backups, logs and external client/provider copies are **not**
+immediately erased by this action; a service-wide retention policy and
+independent reviewer validation are still outstanding.
+
+Previously verified native pairing, follow-active and BOM export behavior
+remains historical bounded owner evidence from 1.29.1; no new physical
+EasyEDA editor acceptance is claimed for 1.30.0, whose compatibility-sensitive
+bridge and tools are equivalent to that validated baseline. Live
+write-grant invalidation, multiple concurrent editors, independent first
+account onboarding, actual client attachment rendering and external
+ChatGPT/Claude directory acceptance remain unverified. Local MCP is still
+free and account-free; official Hosted Cloud is optional, experimental
+and restricted to the owner. No Cloud billing or enforced quota is enabled.
+See [privacy and support](guide/privacy-and-support.md) and
+[official directory readiness](guide/official-directory-readiness.md).
+
+## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.29.1)
 
 **Owner pilot operational; public rollout remains HOLD.** The existing service
 was upgraded in place to official stable **1.29.1**, source
