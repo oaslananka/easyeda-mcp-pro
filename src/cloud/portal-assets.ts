@@ -583,11 +583,11 @@ export const CLOUD_JS = String.raw`
       ? Array.from(document.querySelectorAll('[data-workspace-view]')) : [];
     const destinations = new Map([
       ['start', ['Overview', 'Your workspace', 'Connect your editor, choose a design and start working with your AI assistant.']],
-      ['extensions-title', ['Devices', 'Your EasyEDA devices', 'Manage connected editors and select the design you want to use.']],
-      ['pair-title', ['Add a device', 'Connect EasyEDA', 'Install the bridge and securely pair your editor.']],
+      ['extensions-title', ['Editors', 'Your connected editors', 'Manage connected editors and select the design you want to use.']],
+      ['pair-title', ['Connect editor', 'Connect EasyEDA', 'Install the bridge and securely pair your editor.']],
       ['guided-choice', ['AI connections', 'Connect an AI app', 'Use your preferred MCP assistant with one secure connection.']],
       ['clients-title', ['AI clients', 'Authorized AI clients', 'Review and revoke the permissions granted to each assistant.']],
-      ['usage-title', ['Usage', 'Your usage', 'See completed hosted tool calls, monthly usage and lifetime totals.']],
+      ['usage-title', ['Usage', 'Your usage', 'See monthly Hosted MCP calls and lifetime editor activity.']],
     ]);
     const setActiveWorkspaceSection = (destination, updateHistory = false) => {
       const requested = String(destination || '#start').replace(/^#/, '');
@@ -723,7 +723,7 @@ export const CLOUD_JS = String.raw`
     };
     let primaryPending = false;
     const primaryAction = () => {
-      if (deviceStatusUnavailable) return { label: 'Retry device connection', kind: 'retry-device' };
+      if (deviceStatusUnavailable) return { label: 'Retry editor connection', kind: 'retry-device' };
       if (!deviceLoaded) return { label: 'Checking connection…', kind: 'wait' };
       if (!hasOnlineDevice) return hasPreviousPairings
         ? { label: 'Reconnect EasyEDA', kind: 'devices' }
@@ -821,7 +821,7 @@ export const CLOUD_JS = String.raw`
         connect.href = hasOnlineDevice || hasPreviousPairings ? '#extensions-title' : '#pair-title';
       }
       setText('guided-hint', deviceStatusUnavailable ?
-        'Cloud could not verify the connected EasyEDA device. Refresh Devices before starting an MCP operation.' :
+        'Cloud could not verify the connected EasyEDA editor. Refresh Editors before starting an MCP operation.' :
         clientStatusUnavailable ?
           'Cloud could not verify your MCP client permissions. Refresh Permissions before sending a question.' :
         !deviceLoaded || !clientsLoaded ? 'Checking your connection and permissions…' :
@@ -1046,7 +1046,7 @@ export const CLOUD_JS = String.raw`
         singleDesign = null;
         selected = null;
         setText('device-count', 'Connection unavailable');
-        list.replaceChildren(el('div', 'empty', 'Could not verify device connections. Select Refresh to retry.'));
+        list.replaceChildren(el('div', 'empty', 'Could not verify editor connections. Select Refresh to retry.'));
         updateGuided();
         throw error;
       }
@@ -1074,11 +1074,11 @@ export const CLOUD_JS = String.raw`
       setText('device-count', online.length + ' connected');
       list.replaceChildren();
       if (!sessions.length) {
-        list.appendChild(el('div', 'empty', 'No devices connected. Select Generate pairing code in Connect EasyEDA to add your extension.'));
+        list.appendChild(el('div', 'empty', 'No editors connected. Select Generate pairing code in Connect EasyEDA to add your extension.'));
         return data;
       }
       if (!online.length && offline.length > 1) {
-        list.appendChild(el('div', 'empty', 'No devices online. Reopen EasyEDA to reconnect a saved pairing, then choose the active design.'));
+        list.appendChild(el('div', 'empty', 'No editors online. Reopen EasyEDA to reconnect a saved pairing, then choose the active design.'));
       }
       online.forEach((session) => list.appendChild(addSession(session)));
       if (offline.length && (online.length || offline.length > 1)) {
@@ -1295,7 +1295,7 @@ export const CLOUD_JS = String.raw`
         const expireCode = () => finishCode('Expired', 'This code has expired. Generate a new code to pair your extension.');
         const markCodeUsed = () => {
           finishCode('Code used', 'Choose the intended schematic or PCB on your connected device. If it is not connected, check EasyEDA and generate a new code if needed.');
-          setText('notice', 'Pairing code used. Check your device connection before selecting a design.');
+          setText('notice', 'Pairing code used. Check your editor connection before selecting a design.');
         };
         const updateExpiry = () => {
           const now = Date.now();

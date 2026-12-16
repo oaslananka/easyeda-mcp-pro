@@ -21,6 +21,26 @@
         --text-muted: #94a3b8;
         -webkit-font-smoothing: antialiased;
       }
+      :root[data-theme='light'] {
+        color-scheme: light;
+        --accent-color: #075ba9;
+        --accent-hover: #064b8c;
+        --accent-glow: rgba(7, 91, 169, 0.12);
+        --border-color: rgba(30, 41, 59, 0.18);
+        --bg-subtle: #f1f5f9;
+        --bg-active: #e0eefc;
+        --card-bg: #ffffff;
+        --code-bg: #f5f7fa;
+        --text-primary: #172033;
+        --text-muted: #475569;
+      }
+      :root[data-theme='light'] .badge-read-only {
+        color: #075ba9;
+        background: #e5f1fc;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
       body {
         padding: 24px;
         margin: 0;

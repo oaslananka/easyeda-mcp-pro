@@ -1,3 +1,5 @@
+import { DatabaseSync } from 'node:sqlite';
+import { HostedUsageStore } from '../../../src/cloud/usage.js';
 import { createServer as createNetServer } from 'node:net';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -47,6 +49,7 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
         MCP_BRIDGE_BACKEND: 'remote_relay',
         TOOL_PROFILE: 'core',
         MCP_V2_EXPERIMENTAL: modern,
+        MCP_APPS_ENABLED: true,
         OAUTH_ENABLED: true,
         OAUTH_ISSUER: `${origin}/api/auth`,
         OAUTH_AUDIENCE: `${origin}/mcp`,
@@ -105,8 +108,11 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
         true,
       );
       expect(gateway.selectPairedProject(owner, session.sessionId)).toBe(true);
+      const usageDb = new DatabaseSync(':memory:');
+      const usage = new HostedUsageStore(usageDb);
       const instance = await createServer(config, {
         remoteGateway: gateway,
+        hostedUsage: usage,
         hostedOAuthResource: `${origin}/mcp`,
       });
       const transport = createHttpTransport(config, {
@@ -158,6 +164,20 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
         });
         expect(result.isError).not.toBe(true);
         expect(dispatched).toHaveLength(2);
+        expect(usage.monthly(owner.userId)).toMatchObject({ total: 1, succeeded: 1, failed: 0 });
+        expect(usage.monthly('forged-other-owner').total).toBe(0);
+        expect(
+          tools.find((tool) => tool.name === 'easyeda_readonly_project_review_app')?._meta,
+        ).toMatchObject({
+          securitySchemes: [{ type: 'oauth2', scopes: ['easyeda.read'] }],
+        });
+        const panel = await client.callTool({
+          name: 'easyeda_readonly_project_review_app',
+          arguments: { projectId: 'disposable-project' },
+        });
+        expect(panel.isError).not.toBe(true);
+        expect(usage.monthly(owner.userId).total).toBe(2);
+        expect(dispatched).toHaveLength(2);
 
         // A valid owner token does not grant access to a different native design.
         // Reject the foreign project before the bridge sees any request.
@@ -189,6 +209,7 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
           errorCode: 'ERR_REMOTE_RELAY',
           details: { remoteCode: 'SCOPE_MISSING' },
         });
+        expect(usage.monthly(owner.userId)).toMatchObject({ total: 4, succeeded: 2, failed: 2 });
         expect(deniedWrite._meta?.['mcp/www_authenticate']).toEqual([
           `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp", scope="easyeda.read easyeda.write", error="insufficient_scope", error_description="Grant easyeda.write to use this tool"`,
         ]);
@@ -366,6 +387,7 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
         await Promise.allSettled(clients.map((client) => client.close()));
         await transport.close();
         await instance.shutdown();
+        usageDb.close();
         await rm(dataDir, { recursive: true, force: true });
       }
     },

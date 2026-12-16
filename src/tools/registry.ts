@@ -952,7 +952,11 @@ export class ToolRegistry {
    *    - structured error codes
    *    - bridge‑disconnected friendly error interception
    */
-  registerAllOnServer(server: McpServer, context: ToolContext): void {
+  registerAllOnServer(
+    server: McpServer,
+    context: ToolContext,
+    observeResult?: (extra: unknown, succeeded: boolean) => void,
+  ): void {
     const hostedMetadata = hostedOAuthMetadataUrl(context);
     for (const tool of this.getEnabledTools()) {
       server.registerTool(
@@ -967,7 +971,11 @@ export class ToolRegistry {
             ? { _meta: { securitySchemes: [{ type: 'oauth2', scopes: hostedOAuthScopes(tool) }] } }
             : {}),
         },
-        async (input: unknown, ctx: unknown) => handleRegisteredToolCall(tool, context, input, ctx),
+        async (input: unknown, ctx: unknown) => {
+          const result = await handleRegisteredToolCall(tool, context, input, ctx);
+          observeResult?.(ctx, !('isError' in result && result.isError));
+          return result;
+        },
       );
     }
   }

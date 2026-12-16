@@ -135,12 +135,19 @@ for real account acceptance.
 
 ## Usage tracking preview
 
-The workspace displays lifetime completed native relay operations and a separate current UTC-month
-counter. The monthly reference is 10,000 operations; it is **not an enforced quota, a subscription,
-or a billing promise**. Monthly data starts when this accounting is deployed. Historical lifetime
-counts are preserved but not guessed into past months. Local and self-hosted operations, rejected
-requests before native dispatch, and unrelated owners are excluded.
+Local MCP remains free and open source, as does self-hosted use of the software. The optional
+first-party Hosted Cloud service measures completed, SDK-dispatched MCP tool invocations per
+authenticated owner and UTC calendar month. A single tool invocation counts once even if it
+performs multiple native editor operations; opening the app review panel counts as one invocation.
+Discovery, resource reads, unauthorized HTTP requests, invalid SDK requests that never reach a
+tool handler, and local/self-hosted requests are excluded. Successful and failed invocations are
+recorded separately. Historical lifetime editor-operation counters are retained separately and
+are not guessed into monthly MCP usage.
 
-A single top-level MCP tool request can perform multiple native relay operations. Before paid plans
-are enabled, define the actual billable request boundary and deduplication/entitlement policy.
-No checkout, payment collection, subscription, or access restriction is enabled by this preview.
+The 10,000-call monthly reference is **not an enforced quota, a subscription, or a billing promise**.
+Monthly tracking begins when deployed. Retried invocations are separate observations, not a
+billing-grade deduplication guarantee; no checkout, payment, subscription or access restriction
+is enabled. Any future billing requires a published entitlement and retry policy, durable
+idempotency, and compliance with applicable host/platform rules.
+
+An editor connection is a paired MCP Bridge instance, not a computer inventory record. Desktop and browser editors can have separate connections even on the same machine. Hosted setup uses the same pairing code and outbound WSS where supported; if the web editor cannot establish the connection, use the desktop editor. Do not infer a runtime type from a display name. Existing internal device IDs and authorization boundaries are unchanged.

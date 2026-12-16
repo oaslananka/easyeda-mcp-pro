@@ -100,6 +100,7 @@ async function main() {
   const instance = await createServer(config, {
     remoteGateway,
     hostedOAuthResource: hostedCloud ? config.OAUTH_AUDIENCE : undefined,
+    hostedUsage: hostedCloud?.usage,
   });
 
   // Populate the display-only allowlist from registered tools before HTTP

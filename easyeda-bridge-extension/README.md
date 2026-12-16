@@ -7,7 +7,7 @@ Connect your open EasyEDA Pro schematic or PCB to a Model Context Protocol (MCP)
 - Inspect the currently open schematic, components, nets and pins.
 - Review PCB placement, layers, design-rule and electrical-rule results, and generate a bill of materials (BOM) when the focused document supports the requested operation.
 - Ask an MCP assistant to explain findings with available design evidence, or prepare a proposed change for your review.
-- Request supported local file exports and permitted edits. Write/export operations require the applicable tool profile and confirmation; hosted access adds separate client scopes, device selection and native approval.
+- Request supported local file exports and permitted edits. Write/export operations require the applicable tool profile and confirmation; hosted access adds separate client scopes, editor selection and native approval.
 - Check bridge connection status, switch between Local and Hosted Cloud, and disconnect from the editor menu.
 
 Automated reviews help you investigate a design. They do not certify electrical correctness or manufacturing readiness.
@@ -40,9 +40,9 @@ For a PCB, ask for a read-only placement or BOM review instead. Verify the resul
 
 ## Optional Hosted Cloud
 
-Use Hosted Cloud only if you want a remote MCP connection. Sign in at [EasyEDA MCP Pro Cloud](https://easyeda-mcp-pro.oaslananka.dev/), choose **Add a device**, and follow the one-time pairing instructions. In the editor choose **Advanced > MCP Bridge > Connect EasyEDA MCP Pro Cloud** and enter the code from your signed-in workspace.
+Use Hosted Cloud only if you want a remote MCP connection. A connection represents the bridge running inside an EasyEDA Pro editor, not a physical device. The same pairing flow is intended for the desktop editor and the web editor when the installed extension supports External Interactions and outbound WSS. Desktop acceptance is verified; web behavior depends on browser/editor capabilities and must be checked in the actual session. If unavailable, use the desktop editor. Sign in at [EasyEDA MCP Pro Cloud](https://easyeda-mcp-pro.oaslananka.dev/), choose **Connect editor**, and follow the one-time pairing instructions. In the editor choose **Advanced > MCP Bridge > Connect EasyEDA MCP Pro Cloud** and enter the code from your signed-in workspace.
 
-Select the focused design in **Devices**, then use **AI connections** to configure your assistant with the protected MCP endpoint. Approve only the required scopes. **AI clients** lists authorized clients and allows revocation.
+Select the focused design in **Editors**, then use **AI connections** to configure your assistant with the protected MCP endpoint. Approve only the required scopes. **AI clients** lists authorized clients and allows revocation.
 
 ![Hosted Cloud assistant setup with client choices and a copyable MCP server address](images/marketplace-ai-connections.jpg)
 
@@ -54,7 +54,7 @@ Local MCP remains account-free. Hosted Cloud is an optional preview; see the cur
 
 - If the bridge remains offline, start or restart the configured MCP client and inspect **MCP Bridge > Status**. Match the server and installed bridge versions.
 - Do not put the Hosted Cloud HTTPS MCP endpoint in the custom WebSocket connection field.
-- Keep the desired project focused, and verify the paired device and selected design before authorizing an operation.
+- Keep the desired project focused, and verify the paired editor and selected design before authorizing an operation.
 - To stop access, use Disconnect in the editor; for Hosted Cloud, revoke the relevant device/client grant in your workspace.
 
 Design data stays on your device by default in Local mode. Only the data required by an authorized operation is returned to the connected MCP client. Never share private projects, pairing codes, credentials, or confidential design data in public screenshots or Marketplace reviews.

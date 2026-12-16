@@ -39,7 +39,7 @@ export class HostedUsageStore {
         failed INTEGER NOT NULL DEFAULT 0,
         last_call_at TEXT NOT NULL
       );
-      CREATE TABLE IF NOT EXISTS hosted_mcp_usage_monthly (
+      CREATE TABLE IF NOT EXISTS hosted_mcp_call_usage_monthly (
         user_id TEXT NOT NULL,
         period TEXT NOT NULL,
         total INTEGER NOT NULL DEFAULT 0,
@@ -63,31 +63,14 @@ export class HostedUsageStore {
     const observed = new Date(event.observedAt);
     if (!Number.isFinite(observed.getTime())) return undefined;
     const timestamp = observed.toISOString();
-    const { period } = utcMonth(observed);
     const success = event.event === 'remote.tool.completed' ? 1 : 0;
-    // Lifetime and monthly accounting must advance together, even when
-    // a future caller wraps recording in a larger SQLite transaction.
-    this.database.exec('SAVEPOINT hosted_usage_record');
-    try {
-      this.database
-        .prepare(
-          'INSERT INTO hosted_mcp_usage (user_id, total, succeeded, failed, last_call_at) VALUES (?, 1, ?, ?, ?) ' +
-            'ON CONFLICT (user_id) DO UPDATE SET total = total + 1, succeeded = succeeded + excluded.succeeded, ' +
-            'failed = failed + excluded.failed, last_call_at = MAX(last_call_at, excluded.last_call_at)',
-        )
-        .run(event.userId, success, 1 - success, timestamp);
-      this.database
-        .prepare(
-          'INSERT INTO hosted_mcp_usage_monthly (user_id, period, total, succeeded, failed, last_call_at) VALUES (?, ?, 1, ?, ?, ?) ' +
-            'ON CONFLICT (user_id, period) DO UPDATE SET total = total + 1, succeeded = succeeded + excluded.succeeded, ' +
-            'failed = failed + excluded.failed, last_call_at = MAX(last_call_at, excluded.last_call_at)',
-        )
-        .run(event.userId, period, success, 1 - success, timestamp);
-      this.database.exec('RELEASE hosted_usage_record');
-    } catch (error) {
-      this.database.exec('ROLLBACK TO hosted_usage_record; RELEASE hosted_usage_record');
-      throw error;
-    }
+    this.database
+      .prepare(
+        'INSERT INTO hosted_mcp_usage (user_id, total, succeeded, failed, last_call_at) VALUES (?, 1, ?, ?, ?) ' +
+          'ON CONFLICT (user_id) DO UPDATE SET total = total + 1, succeeded = succeeded + excluded.succeeded, ' +
+          'failed = failed + excluded.failed, last_call_at = MAX(last_call_at, excluded.last_call_at)',
+      )
+      .run(event.userId, success, 1 - success, timestamp);
     return this.totals(event.userId);
   }
 
@@ -100,11 +83,25 @@ export class HostedUsageStore {
     return row ?? { total: 0, succeeded: 0, failed: 0, lastCallAt: null };
   }
 
+  /** Exactly one completed, SDK-dispatched tools/call per observer invocation.
+   * Native relay sub-operations and local/self-hosted calls are separate. */
+  recordMcpCall(userId: string, succeeded: boolean, observed = new Date()): void {
+    if (!userId || !Number.isFinite(observed.getTime())) return;
+    const { period } = utcMonth(observed);
+    this.database
+      .prepare(
+        'INSERT INTO hosted_mcp_call_usage_monthly (user_id, period, total, succeeded, failed, last_call_at) VALUES (?, ?, 1, ?, ?, ?) ' +
+          'ON CONFLICT (user_id, period) DO UPDATE SET total = total + 1, succeeded = succeeded + excluded.succeeded, ' +
+          'failed = failed + excluded.failed, last_call_at = MAX(last_call_at, excluded.last_call_at)',
+      )
+      .run(userId, period, Number(succeeded), Number(!succeeded), observed.toISOString());
+  }
+
   monthly(userId: string, now = new Date()): HostedMonthlyUsage {
     const { period, resetsAt } = utcMonth(now);
     const row = this.database
       .prepare(
-        'SELECT total, succeeded, failed, last_call_at AS lastCallAt FROM hosted_mcp_usage_monthly WHERE user_id = ? AND period = ?',
+        'SELECT total, succeeded, failed, last_call_at AS lastCallAt FROM hosted_mcp_call_usage_monthly WHERE user_id = ? AND period = ?',
       )
       .get(userId, period) as HostedUsageTotals | undefined;
     return {
@@ -115,6 +112,31 @@ export class HostedUsageStore {
       enforcement: false,
     };
   }
+}
+
+/** Only supplied to the official Hosted HTTP server factory. The SDK passes
+ * verified authInfo through either transport generation. Never trust headers
+ * or tool arguments as a billing identity. Accounting is preview telemetry:
+ * a DB error must not cause a completed tool to be retried. */
+export function createHostedToolObserver(
+  usage: HostedUsageStore,
+): (extra: unknown, succeeded: boolean) => void {
+  return (extra, succeeded) => {
+    const context = extra as
+      | {
+          authInfo?: { clientId?: string; extra?: Record<string, unknown> };
+          http?: { authInfo?: { clientId?: string; extra?: Record<string, unknown> } };
+        }
+      | undefined;
+    const auth = context?.authInfo ?? context?.http?.authInfo;
+    const subject = auth?.extra?.sub;
+    if (typeof subject !== 'string' || !subject || !auth?.clientId) return;
+    try {
+      usage.recordMcpCall(subject, succeeded);
+    } catch {
+      process.stderr.write('[Cloud MCP] Tool-call accounting unavailable.\\n');
+    }
+  };
 }
 
 /** One safe terminal line and a durable counter per completed Hosted MCP relay call. */

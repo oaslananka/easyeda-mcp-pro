@@ -211,48 +211,25 @@ describe('Hosted Cloud durable MCP usage counts', () => {
   });
 });
 
-describe('Hosted monthly usage preview', () => {
-  it('keeps existing lifetime counts, isolates UTC months and owners, and never enforces a limit', () => {
+describe('Hosted monthly MCP usage preview', () => {
+  it('separates native activity from MCP calls, isolates months and users, and does not enforce the reference', () => {
     const db = new DatabaseSync(':memory:');
     try {
       const usage = new HostedUsageStore(db);
-      db.prepare(
-        'INSERT INTO hosted_mcp_usage(user_id,total,succeeded,failed,last_call_at) VALUES(?,?,?,?,?)',
-      ).run('owner-a', 50, 49, 1, '2026-10-02T00:00:00.000Z');
       const audit = new RemoteAuditLog(200, (event) => {
         usage.record(event);
       });
-      audit.record({
-        event: 'remote.tool.completed',
-        mode: 'hosted',
-        userId: 'owner-a',
-        observedAt: '2026-12-31T23:59:59.999Z',
-      });
-      audit.record({
-        event: 'remote.tool.failed',
-        mode: 'hosted',
-        userId: 'owner-a',
-        observedAt: '2027-01-01T00:00:00.000Z',
-      });
-      audit.record({
-        event: 'remote.tool.completed',
-        mode: 'hosted',
-        userId: 'owner-b',
-        observedAt: '2027-01-01T00:00:00.000Z',
-      });
-      audit.record({
-        event: 'remote.identity.rejected',
-        mode: 'hosted',
-        userId: 'owner-a',
-        observedAt: '2027-01-01T00:00:00.000Z',
-      });
-      audit.record({
-        event: 'remote.tool.completed',
-        mode: 'self_hosted',
-        userId: 'owner-a',
-        observedAt: '2027-01-01T00:00:00.000Z',
-      });
-      expect(usage.totals('owner-a')).toMatchObject({ total: 52, succeeded: 50, failed: 2 });
+      for (let i = 0; i < 3; i++)
+        audit.record({
+          event: 'remote.tool.completed',
+          mode: 'hosted',
+          userId: 'owner-a',
+          observedAt: '2026-12-31T23:59:59.999Z',
+        });
+      usage.recordMcpCall('owner-a', true, new Date('2026-12-31T23:59:59.999Z'));
+      usage.recordMcpCall('owner-a', false, new Date('2027-01-01T00:00:00.000Z'));
+      usage.recordMcpCall('owner-b', true, new Date('2027-01-01T00:00:00.000Z'));
+      expect(usage.totals('owner-a').total).toBe(3);
       expect(usage.monthly('owner-a', new Date('2026-12-31T12:00:00Z'))).toMatchObject({
         total: 1,
         succeeded: 1,
@@ -270,34 +247,37 @@ describe('Hosted monthly usage preview', () => {
         resetsAt: '2027-02-01T00:00:00.000Z',
         enforcement: false,
       });
-      expect(usage.monthly('owner-b', new Date('2027-01-01T00:00:00Z'))).toMatchObject({
-        total: 1,
-        succeeded: 1,
-        failed: 0,
-      });
+      expect(usage.monthly('owner-b', new Date('2027-01-01T00:00:00Z')).total).toBe(1);
       expect(usage.monthly('other', new Date('2027-01-01T00:00:00Z')).total).toBe(0);
-      expect(usage.monthly('owner-a', new Date('2026-10-01T00:00:00Z')).total).toBe(0);
+      db.prepare(
+        'UPDATE hosted_mcp_call_usage_monthly SET total=10000,succeeded=10000 WHERE user_id=? AND period=?',
+      ).run('owner-a', '2026-12');
+      usage.recordMcpCall('owner-a', true, new Date('2026-12-31T23:59:59.999Z'));
+      expect(usage.monthly('owner-a', new Date('2026-12-31T12:00:00Z'))).toMatchObject({
+        total: 10001,
+        enforcement: false,
+      });
     } finally {
       db.close();
     }
   });
-
-  it('rolls back lifetime accounting when the monthly insert fails', () => {
+  it('preserves native history independently of MCP accounting failure', () => {
     const db = new DatabaseSync(':memory:');
     try {
       const usage = new HostedUsageStore(db);
       db.exec(
-        "CREATE TRIGGER fail_monthly BEFORE INSERT ON hosted_mcp_usage_monthly BEGIN SELECT RAISE(ABORT, 'test'); END",
+        "CREATE TRIGGER fail_monthly BEFORE INSERT ON hosted_mcp_call_usage_monthly BEGIN SELECT RAISE(ABORT, 'test'); END",
       );
+      usage.record({
+        event: 'remote.tool.completed',
+        mode: 'hosted',
+        userId: 'owner-a',
+        observedAt: '2026-12-16T00:00:00.000Z',
+      });
       expect(() =>
-        usage.record({
-          event: 'remote.tool.completed',
-          mode: 'hosted',
-          userId: 'owner-a',
-          observedAt: '2026-12-16T00:00:00.000Z',
-        }),
+        usage.recordMcpCall('owner-a', true, new Date('2026-12-16T00:00:00.000Z')),
       ).toThrow();
-      expect(usage.totals('owner-a').total).toBe(0);
+      expect(usage.totals('owner-a').total).toBe(1);
       expect(usage.monthly('owner-a', new Date('2026-12-16T00:00:00Z')).total).toBe(0);
     } finally {
       db.close();

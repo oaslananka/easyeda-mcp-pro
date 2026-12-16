@@ -48,16 +48,16 @@ function configureProject(value: unknown): void {
   for (const button of buttons) button.disabled = reportPending;
 }
 
-app.ontoolinput = (input) => {
+app.addEventListener('toolinput', (input) => {
   configureProject(input.arguments?.projectId);
-};
+});
 
-app.ontoolresult = (result) => {
+app.addEventListener('toolresult', (result) => {
   const content = result.structuredContent as { projectId?: unknown } | undefined;
   configureProject(content?.projectId);
   if (result.isError) renderReport({ error: 'MCP host reported an error starting the review.' });
   else renderReport({ status: 'Ready. Select a read-only report to retrieve current data.' });
-};
+});
 
 const toolConfigs = {
   bom: { name: 'easyeda_bom_generate', additional: { format: 'json', groupBy: 'value' } },
@@ -107,6 +107,17 @@ if (copyBtn) {
   });
 }
 
+function syncTheme(): void {
+  const theme = app.getHostContext()?.theme;
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+}
+
+app.addEventListener('hostcontextchanged', syncTheme);
+app.addEventListener('toolcancelled', () => {
+  renderReport({ status: 'The host cancelled this request. Retry only if needed.' });
+});
+
 void app
   .connect()
+  .then(syncTheme)
   .catch((error) => renderReport({ hostUnavailable: true, message: String(error) }));

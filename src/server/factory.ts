@@ -22,6 +22,7 @@ import { registerProjectResourcesAndPrompts } from './resources-prompts.js';
 import { RemoteGateway } from '../remote/gateway.js';
 import { maybeLoadBundledSkills } from './skills.js';
 import { registerReadonlyAppIfEnabled } from './apps.js';
+import { createHostedToolObserver, type HostedUsageStore } from '../cloud/usage.js';
 
 import { LcscClient } from '../vendors/lcsc/client.js';
 import { JlcpcbClient } from '../vendors/jlcpcb/client.js';
@@ -34,6 +35,7 @@ export interface CreateServerOptions {
   remoteGateway?: RemoteGateway;
   /** Only the official Hosted Cloud advertises per-tool OAuth requirements. */
   hostedOAuthResource?: string;
+  hostedUsage?: HostedUsageStore;
 }
 
 export interface McpServerInstance {
@@ -183,6 +185,10 @@ export async function createServer(
   // Load and validate packaged skills before accepting new MCP connections.
   const skillCatalog = await maybeLoadBundledSkills(config.MCP_SKILLS_ENABLED);
 
+  const hostedObserver =
+    options.hostedUsage && options.hostedOAuthResource && config.TRANSPORT === 'http'
+      ? createHostedToolObserver(options.hostedUsage)
+      : undefined;
   const createSessionServer = (): McpServer => {
     const sessionServer = new McpServer(
       {
@@ -199,10 +205,14 @@ export async function createServer(
       },
     );
 
-    registry.registerAllOnServer(sessionServer, context);
+    if (hostedObserver) registry.registerAllOnServer(sessionServer, context, hostedObserver);
+    else registry.registerAllOnServer(sessionServer, context);
     registerProjectResourcesAndPrompts(sessionServer, context);
     skillCatalog?.attach(sessionServer);
-    registerReadonlyAppIfEnabled(sessionServer, config.MCP_APPS_ENABLED);
+    registerReadonlyAppIfEnabled(sessionServer, config.MCP_APPS_ENABLED, {
+      hostedOAuthResource: options.hostedOAuthResource,
+      observeResult: hostedObserver,
+    });
     sessionServer.server.onerror = (error) => {
       logger.error({ err: error }, 'server error');
     };
