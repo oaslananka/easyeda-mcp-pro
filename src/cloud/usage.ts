@@ -130,7 +130,7 @@ export function createHostedToolObserver(
       | undefined;
     const auth = context?.authInfo ?? context?.http?.authInfo;
     const subject = auth?.extra?.sub;
-    if (typeof subject !== 'string' || !subject || !auth?.clientId) return;
+    if (typeof subject !== 'string' || !subject || !auth.clientId) return;
     try {
       usage.recordMcpCall(subject, succeeded);
     } catch {

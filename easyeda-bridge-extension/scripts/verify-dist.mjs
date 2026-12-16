@@ -93,29 +93,36 @@ for (const f of marketplaceSourceFiles) {
   }
 }
 
-// Review screenshots are required assets, not remote links that can disappear.
-const marketplaceReadme = join(root, 'README.md');
-if (existsSync(marketplaceReadme)) {
-  const readme = readFileSync(marketplaceReadme, 'utf8');
-  for (const media of marketplaceMedia) {
-    if (!readme.includes('](' + media + ')')) {
-      console.error('MARKETPLACE README DOES NOT REFERENCE: ' + media);
-      ok = false;
-    }
-    const path = join(root, media);
-    if (existsSync(path)) {
-      const bytes = readFileSync(path);
-      if (
-        bytes.length < 4 ||
-        bytes.subarray(0, 2).toString('hex') !== 'ffd8' ||
-        bytes.subarray(-2).toString('hex') !== 'ffd9' ||
-        bytes.length > 150000
-      ) {
-        console.error('INVALID MARKETPLACE JPEG: ' + media);
-        ok = false;
-      }
-    }
+// All file paths are fixed, packaged review assets, never user input.
+function verifyMarketplaceJpeg(bytes, media, readme) {
+  if (!readme.includes('](' + media + ')')) {
+    console.error('MARKETPLACE README DOES NOT REFERENCE: ' + media);
+    return false;
   }
+  if (
+    bytes.length < 4 ||
+    bytes.subarray(0, 2).toString('hex') !== 'ffd8' ||
+    bytes.subarray(-2).toString('hex') !== 'ffd9' ||
+    bytes.length > 150000
+  ) {
+    console.error('INVALID MARKETPLACE JPEG: ' + media);
+    return false;
+  }
+  return true;
+}
+if (ok) {
+  const readme = readFileSync(join(root, 'README.md'), 'utf8');
+  const nativeMenu = verifyMarketplaceJpeg(
+    readFileSync(join(root, 'images/marketplace-native-menu.jpg')),
+    'images/marketplace-native-menu.jpg',
+    readme,
+  );
+  const aiConnections = verifyMarketplaceJpeg(
+    readFileSync(join(root, 'images/marketplace-ai-connections.jpg')),
+    'images/marketplace-ai-connections.jpg',
+    readme,
+  );
+  ok = nativeMenu && aiConnections;
 }
 
 const manifestPath = join(root, 'extension.json');

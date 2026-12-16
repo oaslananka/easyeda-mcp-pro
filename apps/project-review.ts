@@ -68,7 +68,7 @@ const toolConfigs = {
 for (const button of buttons) {
   button.addEventListener('click', async () => {
     const config = toolConfigs[button.id as keyof typeof toolConfigs];
-    if (!config || !projectId || reportPending) return;
+    if (!projectId || reportPending) return;
     reportPending = true;
     setActiveButton(button.id);
     title.textContent = button.textContent ?? 'Report';
