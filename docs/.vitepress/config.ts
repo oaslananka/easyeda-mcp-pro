@@ -66,6 +66,7 @@ export default defineConfig({
           { text: 'Installation', link: '/INSTALLATION' },
           { text: 'Local vs Cloud', link: '/REMOTE_MCP_MODES' },
           { text: 'Troubleshooting', link: '/guide/troubleshooting' },
+          { text: 'Privacy & Support', link: '/guide/privacy-and-support' },
         ],
       },
       {

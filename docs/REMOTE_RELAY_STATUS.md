@@ -6,7 +6,36 @@
 
 `MCP_BRIDGE_BACKEND=remote_relay` is an implemented, explicitly selected runtime path. It is not the default and is not yet advertised as Beta or production-ready. Local bridge mode remains the supported default.
 
-## Current owner-only Hosted Cloud pilot (2026-12-15 UTC, stable 1.26.4)
+## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.29.1)
+
+**Owner pilot operational; public rollout remains HOLD.** The existing service
+was upgraded in place to official stable **1.29.1**, source
+`e100df2daaf86b6c7f5d29dc9b2ec5aed51c80f1`, immutable image
+`sha256:7d9ab2a51ca7d7659e443fb6dc4b0ea225d410782f2d76ddd4a571389900b3d5`.
+The upgrade preserved a consistent SQLite backup, one healthy database writer
+and the previous rollback image. Public discovery reports 1.29.1; protected
+anonymous MCP and account requests return 401.
+
+The official [1.29.1 extension release](https://github.com/oaslananka/easyeda-mcp-pro/releases/tag/easyeda-mcp-pro-v1.29.1)
+was installed and cold-started on EasyEDA Pro 4.1.128 in an isolated Linux
+profile. A session-only pairing, explicit follow-active selection, genuine
+MCP health and focused schematic read passed. The native-approved BOM export
+returned inline CSV (97 bytes, one entry, no file path); a repeated export did
+not prompt again. Switching schematic → PCB → schematic stopped in-flight
+reads during the transitions and subsequently routed to the intended document
+(27 PCB layers and two schematic components). An identical BOM export then
+required a new native approval, which was rejected. Removing only the temporary
+connection blocked subsequent reads. The five disposable design files remained
+unchanged and the editor was closed.
+
+This is bounded owner acceptance, not an independent external-user or provider
+directory test. Live write-grant invalidation, first-ever account onboarding,
+multiple simultaneous active editors with current follow mode, and real host
+download rendering of other inline export formats remain separately unverified.
+Local MCP remains account-free. See [privacy and support](guide/privacy-and-support.md)
+and [official directory readiness](guide/official-directory-readiness.md).
+
+## Historical owner-only Hosted Cloud pilot (2026-12-15 UTC, stable 1.26.4)
 
 **Owner pilot operational; public rollout remains HOLD.** The owner-operated
 Hosted Cloud service was upgraded in place to official stable **1.26.4**,

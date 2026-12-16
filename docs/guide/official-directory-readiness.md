@@ -28,7 +28,7 @@ release and provider-review gates pass.
 
 | Requirement                                | Evidence or outstanding work                                                                                                                                                                                                                                                           |
 | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public HTTPS, transport, auth discovery    | Deployed 1.28.0; anonymous protected calls reject. Confirm with each provider's real scan.                                                                                                                                                                                             |
+| Public HTTPS, transport, auth discovery    | Deployed 1.29.1; anonymous protected calls reject. Confirm with each provider's real scan.                                                                                                                                                                                             |
 | Actual ChatGPT and Claude account journeys | Not verified end-to-end for the release. Test web and supported mobile UI, OAuth, tool discovery, resource rendering, read, revoke and permitted native action.                                                                                                                        |
 | Publisher identity and domain              | Verify the intended OpenAI organization identity, Apps Management permission and the exact provider-issued domain challenge. Do not manufacture a token. Claude requires a Team or Enterprise organization and appropriate directory management permission.                            |
 | Rights to integration                      | Confirm the relevant EasyEDA extension/API usage, branding and third-party service authorization. OpenAI's unofficial-connector rule is material; an EEXT upload or open-source license alone is not approval of a directory listing.                                                  |
@@ -38,6 +38,32 @@ release and provider-review gates pass.
 | Tool metadata and examples                 | Run the platform scans for all exposed tools; verify effects and annotations. Execute and record each test case below against the review fixture.                                                                                                                                      |
 | MCP Apps media                             | Capture actual widget output, not the Cloud landing page. Claude requires 3–5 PNG carousel images at least 1000px wide with corresponding prompts.                                                                                                                                     |
 | External review                            | Not submitted or approved by these directories. Publish only after successful review and the separate public-rollout decision.                                                                                                                                                         |
+
+## Privacy lifecycle acceptance
+
+The [privacy and support guide](privacy-and-support.md) explains implemented
+controls without claiming a completed legal policy. The actual migrated Hosted
+SQLite schema (Better Auth and application stores) contains 20 tables at this
+release. The deletion contract must cover these categories:
+
+| Ownership                  | Tables / records                                                                                                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Account and OAuth          | User, social accounts, sessions, OAuth access/refresh tokens and consents; user-owned OAuth client registrations and dependent resources require careful cross-client ownership review.  |
+| Application-owned metadata | Device resume, selected design, routine consent, pending mutation, client revocation and consent revision records. These are separate from the auth provider's user foreign-key cascade. |
+| Usage                      | Lifetime and monthly owner-scoped counters.                                                                                                                                              |
+| Shared or indirect records | OAuth resources, signing keys, assertion and verification records. Do not delete shared signing or resource state as if it belonged to one user.                                         |
+
+Before enabling deletion, verify the requesting identity and deliberate
+confirmation, terminate that owner's active sessions and pending grants,
+remove only their durable records, handle dependent client ownership safely,
+and prove that previously issued credentials cannot regain access. Test an
+unrelated owner and shared OAuth resources remain intact. Address expiry and
+cleanup of logs, backups, provider-side records and external client copies
+separately. The current portal does not implement this complete workflow.
+
+No production account should be deleted merely to test the feature. Use
+isolated synthetic identities, an in-memory or disposable database, and
+explicit retention/deletion assertions.
 
 ## Initial reviewer test cases
 

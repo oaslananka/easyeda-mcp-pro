@@ -86,6 +86,8 @@ In **EasyEDA Pro**, open **Advanced → Extensions Manager**, import `easyeda-br
 
 An HTTPS MCP endpoint for assistants and a WSS relay endpoint for the EasyEDA extension are **different** connections. Do not paste one into the other.
 
+[Privacy and support](https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html) explains what the Hosted pilot processes, how to revoke access, and the current account-deletion limitations.
+
 ## More detail when you need it
 
 The [documentation site](https://oaslananka.github.io/easyeda-mcp-pro/) is organized by user task. Advanced references remain available for [architecture](docs/architecture/), [configuration](docs/guide/configuration.md), [release verification](docs/RELEASE_VERIFICATION.md), [security policy](SECURITY.md), [roadmap](docs/ROADMAP.md), and [changelog](CHANGELOG.md).
