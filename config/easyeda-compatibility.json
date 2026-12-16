@@ -4,6 +4,97 @@
   "reviewPolicyDays": 90,
   "records": [
     {
+      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-e679c6c-release-1301-readonly",
+      "status": "live-validated",
+      "validatedAt": "2026-12-16T10:32:01.170Z",
+      "reviewBy": "2027-03-16",
+      "environment": {
+        "operatingSystem": "Ubuntu 26.04.1 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-48-generic",
+        "nodeVersion": "24.23.0"
+      },
+      "easyedaPro": {
+        "version": "4.1.128.eafc08c8",
+        "versionProvenance": "Installed CLI --help and isolated native doctor 4.1.128.eafc08c8; genuine GUI focused Schematic1 / P1, bridge smoke reported 4.1.128.",
+        "electronVersion": "not independently recorded",
+        "chromiumVersion": "not independently recorded",
+        "electronVersionProvenance": "Not measured for this run.",
+        "chromiumVersionProvenance": "Not measured for this run."
+      },
+      "server": {
+        "validationPackageVersion": "1.30.1",
+        "releaseContainingFixes": "1.30.1",
+        "commit": "e679c6cb21fb3775ca1904e34ddc7cdd86d77cb9",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "da880530f03ad5e77de94438b94d9100759deb5e",
+            "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+            "src/remote": "9036bf1ef32ed063c6636592240b1ec3305a553b",
+            "src/server/transports": "d564f559bf35d3bd69eabb4ebcdd4104439db464",
+            "src/tools": "528d2b69050d6599e423adf417af6b025c03dd73",
+            "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.30.1",
+        "loaderReportedVersion": "1.30.1",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "4ae75b786795fddb",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d666ax3f66x836f",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "26b4a0e6c4bcb9b313e8fb32b14135ee874b80d7c52b51d560d30db02e666d73",
+        "packageSizeBytes": 403635
+      },
+      "fixture": {
+        "project": "Dedicated five-file disposable EasyEDA Pro 4.1.128 folder project; original source remains separate",
+        "schematic": "Schematic1 / P1",
+        "disposable": true,
+        "readOnly": true
+      },
+      "capabilities": [
+        {
+          "id": "release-1301-exact-eext-native",
+          "name": "Exact 1.30.1 candidate archive imported into native editor and cold-restarted",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Candidate 403635-byte .eext SHA-256 26b4a0e6c4bc… imported in isolated native Extensions Manager; after full editor stop/relaunch, installed extension inventory reported 1.30.1; native doctor was connected with versionMatch true.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-e679c6c-local-readonly.json"
+          ]
+        },
+        {
+          "id": "release-1301-six-check-native-readonly",
+          "name": "Six required native read-only smoke checks on exact 1.30.1 candidate",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Post-restart: system.getStatus, system.apiInventory, schematic.listNets, schematic.listComponents, bom.generate, design.erc all passed with write opt-in disabled, bridge 1.30.1, method hash 4ae75b786795fddb.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-e679c6c-local-readonly.json"
+          ]
+        },
+        {
+          "id": "release-1301-disposable-project-integrity",
+          "name": "Five-file disposable project integrity after graceful close",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Five separate SHA-256 checks of isolated .eprj3, PCB and schematic files all match pretest hashes after session destroy and service stop; no design mutation was requested.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-e679c6c-local-readonly.json"
+          ]
+        }
+      ],
+      "knownLimitations": [
+        "The initial same-process smoke after extension import failed only the BOM gate because the active dispatcher still reported 1.30.0. After explicit session close, full native editor stop and restart, freshly installed version 1.30.1 passed every required read-only check. This version-lock protection was not weakened.",
+        "This run validated the exact release-branch source and official-style local .eext build on Ubuntu 26.04 EasyEDA Pro 4.1.128. HTTP OpenAI domain challenge security was verified by focused automated HTTP tests, not by a real provider-issued token or OpenAI external verification.",
+        "No write-mode smoke, external ChatGPT/Claude client acceptance, cross-account reviewer scenario or Windows/macOS native editor acceptance is claimed; all five disposable design files remained unchanged."
+      ]
+    },
+    {
       "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-0e3f702-local-export",
       "status": "live-validated",
       "validatedAt": "2026-12-16T05:56:37.205Z",
