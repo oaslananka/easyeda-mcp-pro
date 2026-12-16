@@ -201,11 +201,39 @@ describe('Hosted Cloud workspace navigation', () => {
   });
 });
 
+describe('Hosted account deletion UX', () => {
+  it('exposes deletion only in the signed-in account view with explicit typed confirmation', async () => {
+    await withPortal(async (base) => {
+      const signed = await fetch(base + '/cloud', {
+        headers: { cookie: 'session=owner-a' },
+      });
+      expect(signed.status).toBe(200);
+      const html = await signed.text();
+      expect(html).toContain('href="#account-title"');
+      expect(html).toContain('data-workspace-view="account-title"');
+      expect(html).toContain('id="account-delete-details"');
+      expect(html).toContain('id="account-delete-confirm"');
+      expect(html).toContain(
+        'id="account-delete-submit" class="btn danger" type="button" disabled',
+      );
+      expect(html).toContain('DELETE MY CLOUD ACCOUNT');
+      expect(html).toContain('past 10 minutes');
+      expect(html).toContain('does not delete your local EasyEDA designs');
+      expect(html).toContain('guide/privacy-and-support.html');
+      expect(CLOUD_JS).toContain("'X-EasyEDA-Confirm-Delete':deletePhrase");
+      expect(CLOUD_JS).toContain('confirmation.value.trim() !== deletePhrase');
+      expect(CLOUD_JS).toContain("window.location.assign('/sign-in')");
+      const signedOut = await fetch(base + '/cloud');
+      expect(await signedOut.text()).not.toContain('id="account-delete-details"');
+    });
+  });
+});
+
 describe('Hosted Cloud browser recovery', () => {
   async function runWorkspace(
     fetcher: (
       url: string,
-      options?: { method?: string; body?: string },
+      options?: { method?: string; body?: string; headers?: Record<string, string> },
     ) => Promise<{
       ok: boolean;
       status: number;
@@ -374,6 +402,77 @@ describe('Hosted Cloud browser recovery', () => {
       },
     };
   }
+
+  it('only submits account deletion after typed confirmation and a real API success', async () => {
+    const requests: Array<{
+      url: string;
+      options?: { method?: string; headers?: Record<string, string>; body?: string };
+    }> = [];
+    const result = await runWorkspace(async (url, options) => {
+      if (url === '/cloud/api/me')
+        return { ok: true, status: 200, json: async () => ({ user: { name: 'Owner' } }) };
+      if (url === '/cloud/api/extensions')
+        return { ok: true, status: 200, json: async () => ({ sessions: [], selection: null }) };
+      if (url === '/cloud/api/clients')
+        return { ok: true, status: 200, json: async () => ({ clients: [] }) };
+      if (url === '/cloud/api/usage')
+        return { ok: true, status: 200, json: async () => ({ total: 0, monthly: { total: 0 } }) };
+      if (url === '/api/auth/delete-user') {
+        requests.push({ url, options });
+        return { ok: true, status: 200, json: async () => ({ success: true }) };
+      }
+      throw new Error('Unexpected Cloud request: ' + url);
+    });
+    const confirm = result.elements.get('account-delete-confirm');
+    const button = result.elements.get('account-delete-submit');
+    confirm.value = 'DELETE';
+    await confirm.dispatch('input');
+    expect(button.disabled).toBe(true);
+    await button.dispatch('click');
+    expect(requests).toHaveLength(0);
+    confirm.value = 'DELETE MY CLOUD ACCOUNT';
+    await confirm.dispatch('input');
+    expect(button.disabled).toBe(false);
+    await button.dispatch('click');
+    expect(requests).toMatchObject([
+      {
+        url: '/api/auth/delete-user',
+        options: {
+          method: 'POST',
+          body: '{}',
+          headers: { 'X-EasyEDA-Confirm-Delete': 'DELETE MY CLOUD ACCOUNT' },
+        },
+      },
+    ]);
+    expect(result.redirects).toEqual(['/sign-in']);
+    expect(result.elements.get('account-delete-status').textContent).toContain(
+      'Cloud account access removed',
+    );
+  });
+
+  it('does not redirect when account deletion is rejected', async () => {
+    const result = await runWorkspace(async (url) => {
+      if (url === '/cloud/api/me')
+        return { ok: true, status: 200, json: async () => ({ user: { name: 'Owner' } }) };
+      if (url === '/cloud/api/extensions')
+        return { ok: true, status: 200, json: async () => ({ sessions: [], selection: null }) };
+      if (url === '/cloud/api/clients')
+        return { ok: true, status: 200, json: async () => ({ clients: [] }) };
+      if (url === '/cloud/api/usage')
+        return { ok: true, status: 200, json: async () => ({ total: 0, monthly: { total: 0 } }) };
+      if (url === '/api/auth/delete-user')
+        return { ok: false, status: 403, json: async () => ({ message: 'Sign in again.' }) };
+      throw new Error('Unexpected Cloud request: ' + url);
+    });
+    const confirm = result.elements.get('account-delete-confirm');
+    const button = result.elements.get('account-delete-submit');
+    confirm.value = 'DELETE MY CLOUD ACCOUNT';
+    await confirm.dispatch('input');
+    await button.dispatch('click');
+    expect(result.redirects).toEqual([]);
+    expect(button.disabled).toBe(false);
+    expect(result.notice.textContent).toBe('Sign in again.');
+  });
 
   it('rechecks device focus when returning to Cloud without waiting for polling or manual Refresh', async () => {
     let documentId = 'pcb-a';

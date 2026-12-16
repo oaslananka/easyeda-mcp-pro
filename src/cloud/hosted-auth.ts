@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { parseTrustedProxyIp } from './trusted-ingress.js';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
+import { APIError } from 'better-auth/api';
 import { jwt } from 'better-auth/plugins';
 import { mcp } from '@better-auth/mcp';
 import { cimd } from '@better-auth/cimd';
@@ -165,6 +166,8 @@ export interface HostedAuth {
   readonly options: BetterAuthOptions;
   /** Install the grant-revocation ledger AFTER Better Auth schema migrations. */
   installGrantProtection(): void;
+  /** Registered before the Hosted HTTP listener opens; stops live native grants first. */
+  setOwnerDeletionHandler(handler: (userId: string) => void | Promise<void>): void;
   /** Called after signature verification on every protected Cloud request. */
   checkAccessGrant(request: HostedAccessGrant): boolean;
   /** Server-derived generation of a currently valid consent, not a JWT claim. */
@@ -187,11 +190,55 @@ export function createHostedAuth(
 ): HostedAuth & { ready(): Promise<void> } {
   validateHostedAuthSettings(settings);
   const trustedProxyIp = parseTrustedProxyIp(settings.trustedProxyIp);
+  let revokeOwnerSessions: ((userId: string) => void | Promise<void>) | undefined;
   const provider = betterAuth({
     baseURL: settings.origin,
     secret: settings.secret,
     database: settings.database,
     disabledPaths: ['/token'],
+    user: {
+      deleteUser: {
+        enabled: true,
+        beforeDelete: async (user, request) => {
+          // The provider owns recent-session authentication and deletion. This
+          // extra owner-specific gate forbids programmatic unbound deletion.
+          if (
+            !request ||
+            request.headers.get('origin') !== settings.origin ||
+            request.headers.get('x-easyeda-confirm-delete') !== 'DELETE MY CLOUD ACCOUNT'
+          ) {
+            throw new APIError('FORBIDDEN', { message: 'Delete from your Cloud workspace.' });
+          }
+          if (!revokeOwnerSessions) {
+            throw new APIError('SERVICE_UNAVAILABLE', {
+              message: 'Account deletion is not available on this server.',
+            });
+          }
+          const verified = await provider.api.getSession({ headers: request.headers });
+          if (verified?.user.id !== user.id) {
+            throw new APIError('UNAUTHORIZED', { message: 'Sign in to delete your account.' });
+          }
+          const createdAt = new Date(verified.session.createdAt).getTime();
+          const age = Date.now() - createdAt;
+          if (!Number.isFinite(age) || age < 0 || age > 10 * 60_000) {
+            throw new APIError('FORBIDDEN', {
+              message: 'Sign out and sign in again before deleting your account.',
+            });
+          }
+          const trigger = settings.database
+            .prepare(
+              "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name = 'hostedOwnerErasure'",
+            )
+            .get();
+          if (!trigger) {
+            throw new APIError('SERVICE_UNAVAILABLE', {
+              message: 'Account deletion protection is unavailable.',
+            });
+          }
+          await revokeOwnerSessions(user.id);
+        },
+      },
+    },
     socialProviders: {
       github: settings.github,
       google: settings.google,
@@ -225,6 +272,9 @@ export function createHostedAuth(
     // close the database while the provider is still initializing.
     async ready() {
       await provider.$context;
+    },
+    setOwnerDeletionHandler(handler) {
+      revokeOwnerSessions = handler;
     },
     installGrantProtection() {
       // A SQLite trigger survives process restarts and catches Better Auth's
