@@ -130,6 +130,7 @@ function registerDrcErcTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),
@@ -240,6 +241,7 @@ function registerDrcErcTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: withSchematicReadScope(
       z.object({
@@ -595,6 +597,7 @@ function registerDrcErcTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: semanticValidateSchema,
     outputSchema: z.object({
@@ -657,6 +660,7 @@ function registerDrcErcTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: semanticAutoSchema,
     outputSchema: z.object({
@@ -851,6 +855,7 @@ function registerDrcErcTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),
@@ -984,6 +989,7 @@ function registerDrcErcTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),
@@ -1103,8 +1109,10 @@ function registerDrcErcTools(
     group: 'drc-erc',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       idempotentHint: true,
+      openWorldHint: false,
+      destructiveHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),

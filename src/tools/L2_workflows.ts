@@ -1030,6 +1030,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: rp2040ServoInputSchema,
     outputSchema: rp2040ServoOutputSchema,
@@ -1110,6 +1111,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: ne555InputSchema,
     outputSchema: ne555OutputSchema,
@@ -1204,6 +1206,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: workflowIdentitySchema.extend({
       spacing: z.number().positive().optional(),
@@ -1289,6 +1292,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: workflowIdentitySchema.extend({
       spacing: z.number().positive().optional(),
@@ -1381,6 +1385,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: workflowIdentitySchema.extend({
       spacing: z.number().positive().optional(),
@@ -1426,6 +1431,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: workflowIdentitySchema.extend({
       netPortAnchor: pointSchema.optional(),
@@ -1507,6 +1513,7 @@ function registerWorkflowTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: true,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
@@ -1656,8 +1663,9 @@ function registerWorkflowTools(
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),

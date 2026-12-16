@@ -409,6 +409,7 @@ export function registerPcbPlacementContextTools(registry: ToolRegistry): void {
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: contextInput,
     outputSchema: contextOutput,

@@ -128,6 +128,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -199,6 +201,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -285,6 +289,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -338,6 +344,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       include_flags: z.boolean().default(false),
@@ -384,6 +392,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -429,6 +439,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -458,6 +470,7 @@ function registerDiagnosticsCore(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       includeRecentEvents: z.boolean().default(true),
@@ -560,8 +573,10 @@ function registerDiagnosticsCore(
     group: 'diagnostics',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: false,
-      idempotentHint: false,
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({}),
     outputSchema: z.object({
@@ -647,6 +662,7 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       filter: z.string().optional(),
@@ -723,6 +739,8 @@ function registerDiagnosticsCore(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: apiInventoryInputSchema,
     outputSchema: z.object({

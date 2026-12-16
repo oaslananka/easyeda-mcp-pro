@@ -146,7 +146,12 @@ export function registerProjectLifecycleTools(registry: Pick<ToolRegistry, 'regi
     confirmWrite: false,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     inputSchema: listInput,
     outputSchema: listOutput,
     handler: async (ctx: ToolContext) => {
@@ -180,7 +185,12 @@ export function registerProjectLifecycleTools(registry: Pick<ToolRegistry, 'regi
     confirmWrite: true,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: openInput,
     outputSchema: openOutput,
     handler: async (ctx: ToolContext, raw: unknown) => {
@@ -206,7 +216,12 @@ export function registerProjectLifecycleTools(registry: Pick<ToolRegistry, 'regi
     confirmWrite: false,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: activateInput,
     outputSchema: activateOutput,
     handler: async (ctx: ToolContext, raw: unknown) => {
@@ -233,7 +248,12 @@ export function registerProjectLifecycleTools(registry: Pick<ToolRegistry, 'regi
     confirmWrite: true,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: createInput,
     outputSchema: createOutput,
     handler: async (ctx: ToolContext, raw: unknown) => {
@@ -258,7 +278,12 @@ export function registerProjectLifecycleTools(registry: Pick<ToolRegistry, 'regi
     confirmWrite: true,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: importInput,
     outputSchema: importOutput,
     handler: async (ctx: ToolContext, raw: unknown) => {
@@ -289,7 +314,12 @@ export function registerProjectLifecycleTools(registry: Pick<ToolRegistry, 'regi
     confirmWrite: true,
     group: 'project',
     version: '1.0.0',
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: closeInput,
     outputSchema: closeOutput,
     handler: async (ctx: ToolContext, raw: unknown) => {

@@ -167,6 +167,8 @@ function registerBomCoreTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),
@@ -260,6 +262,8 @@ function registerBomCoreTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: true,
     },
     inputSchema: z.object({
       projectId: z.string(),
@@ -372,6 +376,7 @@ function registerBomCoreTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string(),

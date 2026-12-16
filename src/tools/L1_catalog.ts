@@ -92,6 +92,7 @@ function registerCatalogTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: true,
     },
     inputSchema: z.object({
       lcscId: z.string().min(1),
@@ -175,6 +176,8 @@ function registerCatalogTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       status: z.enum(['resolved', 'partial', 'unresolved']).optional(),

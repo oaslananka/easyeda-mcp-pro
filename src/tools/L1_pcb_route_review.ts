@@ -1495,7 +1495,12 @@ export function registerPcbRouteReviewTools(
     sideEffect: 'read-only',
     group: 'pcb-constraints',
     version: '1.5.1',
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema,
     outputSchema,
     handler: async (ctx: ToolContext, params: unknown) => {

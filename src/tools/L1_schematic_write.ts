@@ -856,6 +856,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: true,
+      destructiveHint: false,
     },
     inputSchema: placeComponentInputSchema,
     outputSchema: z.object({
@@ -981,6 +983,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
+      destructiveHint: false,
     },
     inputSchema: addWireInputSchema,
     outputSchema: z.object({
@@ -1027,6 +1031,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: addTextInputSchema,
     outputSchema: z.object({
@@ -1073,6 +1079,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: addRectangleInputSchema,
     outputSchema: z.object({
@@ -1118,6 +1126,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: addCircleInputSchema,
     outputSchema: z.object({
@@ -1160,6 +1170,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: addPolygonInputSchema,
     outputSchema: z.object({
@@ -1201,6 +1213,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
+      destructiveHint: true,
     },
     inputSchema: deletePrimitiveInputSchema,
     outputSchema: z.object({
@@ -1300,6 +1314,7 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: modifyPrimitiveInputSchema,
     outputSchema: z.object({
@@ -1376,6 +1391,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: true,
+      openWorldHint: false,
+      destructiveHint: false,
     },
     inputSchema: setPinNoConnectInputSchema,
     outputSchema: z.object({
@@ -1451,6 +1468,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID'),
@@ -1530,6 +1549,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID'),
@@ -1606,6 +1627,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
+      destructiveHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID'),
@@ -1699,6 +1722,8 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
+      destructiveHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID'),
@@ -1808,6 +1833,7 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().describe('The project/schematic ID to save'),
@@ -1896,6 +1922,7 @@ function registerSchematicWriteTools(
     annotations: {
       readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       fields: z
@@ -1955,8 +1982,9 @@ function registerSchematicWriteTools(
     version: '2.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),

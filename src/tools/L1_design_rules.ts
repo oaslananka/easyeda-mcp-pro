@@ -543,6 +543,8 @@ function registerDesignRulesTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema,
     outputSchema,

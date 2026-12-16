@@ -88,6 +88,7 @@ const failClosedPcbWriteMetadata = {
   annotations: {
     readOnlyHint: false,
     destructiveHint: false,
+    openWorldHint: false,
   },
 } satisfies Pick<
   ToolDefinition,
@@ -999,6 +1000,7 @@ function registerPcbWriteTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),
@@ -1134,6 +1136,7 @@ function registerPcbWriteTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().optional(),
@@ -1233,6 +1236,7 @@ function registerPcbWriteTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       footprint: z.string(),
@@ -1278,6 +1282,7 @@ function registerPcbWriteTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: pcbAddRegionInputSchema,
     outputSchema: pcbAddRegionOutputSchema,
@@ -1300,6 +1305,7 @@ function registerPcbWriteTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       points: z.array(z.object({ x: z.number(), y: z.number() })).min(2),
@@ -1364,6 +1370,7 @@ function registerPcbWriteTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       x: z.number(),
@@ -1430,8 +1437,9 @@ function registerPcbWriteTools(
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: pcbRebuildCopperInputSchema,
     outputSchema: pcbRebuildCopperOutputSchema,
@@ -1495,6 +1503,7 @@ function registerPcbWriteTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       layer: z.number().int().describe('Layer id, e.g. 3 = Top Silkscreen, 4 = Bottom Silkscreen'),
@@ -1585,6 +1594,7 @@ function registerPcbWriteTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       layer: z.number().int().describe('Layer id, e.g. 3 = Top Silkscreen, 4 = Bottom Silkscreen'),
@@ -1654,6 +1664,7 @@ function registerPcbWriteTools(
     annotations: {
       readOnlyHint: false,
       destructiveHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       primitiveIds: z.array(z.string()),
@@ -1814,6 +1825,7 @@ function registerPcbWriteTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: pcbBatchPlacementInputSchema,
     outputSchema: pcbBatchPlacementResultSchema,
@@ -1839,6 +1851,7 @@ function registerPcbWriteTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: pcbComponentTransformInputSchema,
     outputSchema: pcbComponentTransformOutputSchema,

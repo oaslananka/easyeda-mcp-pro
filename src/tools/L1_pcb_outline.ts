@@ -351,6 +351,7 @@ export function registerPcbOutlineTools(registry: ToolRegistry): void {
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: outlineInput,
     outputSchema: outlineOutput,

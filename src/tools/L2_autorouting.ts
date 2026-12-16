@@ -56,6 +56,7 @@ function registerFloorplanTool(registry: { register: (def: ToolDefinition) => vo
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       circuitIR: z.unknown(),
@@ -426,8 +427,9 @@ function registerAutorouteTool(registry: { register: (def: ToolDefinition) => vo
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
@@ -681,12 +683,14 @@ function registerExportRouteContextTool(registry: { register: (def: ToolDefiniti
     evidence: ['pro-api-types'],
     risk: 'low',
     confirmWrite: false,
+    sideEffect: 'artifact-write',
     group: 'export',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
-      destructiveHint: false,
+      readOnlyHint: false,
+      destructiveHint: true,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),

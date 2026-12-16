@@ -437,6 +437,7 @@ export function registerFabricationPackageTools(registry: ToolRegistry): void {
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: packageInput,
     outputSchema: packageOutput,

@@ -133,6 +133,8 @@ function registerOperatingPointTool(registry: { register: (def: ToolDefinition) 
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       circuit: simCircuitSchema,
@@ -207,6 +209,8 @@ function registerTransientTool(registry: { register: (def: ToolDefinition) => vo
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       circuit: simCircuitSchema,

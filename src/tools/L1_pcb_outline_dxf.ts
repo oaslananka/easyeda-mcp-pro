@@ -582,7 +582,12 @@ export function registerPcbOutlineDxfTools(registry: ToolRegistry): void {
     sideEffect: 'read-only',
     group: 'board',
     version: '1.0.0',
-    annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true },
+    annotations: {
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    },
     inputSchema: previewInput,
     outputSchema: previewOutput,
     handler: async (ctx: ToolContext, params: unknown) =>
@@ -604,7 +609,12 @@ export function registerPcbOutlineDxfTools(registry: ToolRegistry): void {
     sideEffect: 'design-mutation',
     group: 'pcb-write',
     version: '1.0.0',
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: false,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: importInput,
     outputSchema: importOutput,
     handler: async (ctx: ToolContext, params: unknown) =>

@@ -1026,6 +1026,83 @@ describe('ToolRegistry', () => {
     });
   });
 
+  describe('directory annotation contract', () => {
+    it('explicitly declares bounded versus external access for the full default catalog', () => {
+      registerBuiltinTools(registry, TEST_CONFIG);
+      for (const tool of registry.getAllTools()) {
+        expect(typeof tool.annotations.readOnlyHint, tool.name).toBe('boolean');
+        expect(typeof tool.annotations.openWorldHint, tool.name).toBe('boolean');
+      }
+      for (const name of [
+        'easyeda_bom_validate',
+        'easyeda_bom_sourcing',
+        'easyeda_bom_quality_report',
+        'easyeda_schematic_search_device',
+        'easyeda_catalog_verify_device',
+        'easyeda_extension_call',
+      ]) {
+        expect(registry.get(name)?.annotations.openWorldHint, name).toBe(true);
+      }
+      for (const name of [
+        'easyeda_health_check',
+        'easyeda_api_read',
+        'easyeda_bom_generate',
+        'easyeda_schematic_components',
+        'easyeda_pcb_components',
+        'easyeda_project_list',
+        'easyeda_simulate_transient',
+      ]) {
+        expect(registry.get(name)?.annotations.openWorldHint, name).toBe(false);
+      }
+    });
+
+    it('publishes actual UI, destructive and external effects on the MCP wire', async () => {
+      registry.setProfile('experimental');
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const server = new McpServer({ name: 'directory-annotation-test', version: '1.0.0' });
+      const client = new Client({ name: 'directory-annotation-client', version: '1.0.0' });
+      const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+      registry.registerAllOnServer(server, mockContext({ profile: 'experimental' }));
+      try {
+        await server.connect(serverTransport);
+        await client.connect(clientTransport);
+        const listed = await client.listTools();
+        const expected = {
+          easyeda_run_self_test: [true, false, false],
+          easyeda_canvas_capture: [true, false, false],
+          easyeda_canvas_capture_region: [false, false, false],
+          easyeda_canvas_locate: [false, false, false],
+          easyeda_schematic_capture_full_page: [false, false, false],
+          easyeda_schematic_validate_netlist: [false, false, false],
+          easyeda_rule_check_summary: [false, false, false],
+          easyeda_bom_sourcing: [true, false, true],
+          easyeda_schematic_delete_primitive: [false, true, false],
+          easyeda_pcb_export_route_context: [false, true, false],
+          easyeda_extension_call: [false, true, true],
+        };
+        for (const [name, [readOnlyHint, destructiveHint, openWorldHint]] of Object.entries(
+          expected,
+        )) {
+          expect(listed.tools.find((tool) => tool.name === name)?.annotations, name).toMatchObject({
+            readOnlyHint,
+            destructiveHint,
+            openWorldHint,
+          });
+        }
+      } finally {
+        await Promise.allSettled([client.close(), server.close()]);
+      }
+    });
+
+    it('requires the export boundary for DSN file creation without granting reusable overwrite consent', () => {
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const tool = registry.get('easyeda_pcb_export_route_context')!;
+      expect(sideEffectForTool(tool)).toBe('artifact-write');
+      expect(remoteRiskForTool(tool)).toBe('export');
+      expect(projectSessionConsentEligible(tool)).toBe(false);
+    });
+  });
+
   describe('project-scoped native consent eligibility', () => {
     it('uses an explicit allowlist for routine design writes and local exports', () => {
       registerBuiltinTools(registry, TEST_CONFIG);

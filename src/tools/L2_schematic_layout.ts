@@ -1003,8 +1003,10 @@ export function registerSchematicLayoutTools(
     group: 'workflows',
     version: '1.0.0',
     annotations: {
-      readOnlyHint: true,
+      readOnlyHint: false,
       idempotentHint: false,
+      openWorldHint: false,
+      destructiveHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
@@ -1069,6 +1071,8 @@ export function registerSchematicLayoutTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
@@ -1109,6 +1113,8 @@ export function registerSchematicLayoutTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
@@ -1137,6 +1143,8 @@ export function registerSchematicLayoutTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: false,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
@@ -1188,6 +1196,8 @@ export function registerSchematicLayoutTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
@@ -1248,6 +1258,8 @@ export function registerSchematicLayoutTools(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
@@ -1283,6 +1295,7 @@ export function registerSchematicLayoutTools(
       readOnlyHint: false,
       destructiveHint: false,
       idempotentHint: false,
+      openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),

@@ -25,6 +25,7 @@ export function registerEngineeringReviewTools(
       readOnlyHint: true,
       destructiveHint: false,
       idempotentHint: true,
+      openWorldHint: false,
     },
     inputSchema: z.object({ projectId: z.string().trim().min(1) }),
     outputSchema: engineeringReviewSchema,

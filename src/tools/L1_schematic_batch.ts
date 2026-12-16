@@ -861,7 +861,12 @@ export function registerSchematicBatchTools(
     confirmWrite: true,
     group: 'schematic',
     version: '1.1.0',
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    annotations: {
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: false,
+      openWorldHint: false,
+    },
     inputSchema: batchInputSchema,
     outputSchema: batchOutputSchema,
     handler: handleSchematicBatchWrite,

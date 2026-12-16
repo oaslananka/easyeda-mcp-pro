@@ -266,6 +266,8 @@ function registerPcbListTool(
     annotations: {
       readOnlyHint: true,
       idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
     },
     inputSchema: pcbListInputSchema,
     outputSchema: z.object({
@@ -296,7 +298,12 @@ function registerPcbReadTools(
     sideEffect: 'read-only',
     group: 'board',
     version: '1.0.0',
-    annotations: { readOnlyHint: true, idempotentHint: true },
+    annotations: {
+      readOnlyHint: true,
+      idempotentHint: true,
+      destructiveHint: false,
+      openWorldHint: false,
+    },
     inputSchema: z
       .object({
         netName: z.string().trim().min(1).max(128),
