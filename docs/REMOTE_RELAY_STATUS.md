@@ -6,7 +6,45 @@
 
 `MCP_BRIDGE_BACKEND=remote_relay` is an implemented, explicitly selected runtime path. It is not the default and is not yet advertised as Beta or production-ready. Local bridge mode remains the supported default.
 
-## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.0)
+## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.1)
+
+**Owner pilot operational; public rollout remains HOLD.** Official stable
+[1.30.1](https://github.com/oaslananka/easyeda-mcp-pro/releases/tag/easyeda-mcp-pro-v1.30.1)
+was published by successful
+[workflow 49779384180](https://github.com/oaslananka/easyeda-mcp-pro/actions/runs/49779384180)
+from revision `821830f7366d848cba8bb38e99fa9f70165602f7`.
+The published EasyEDA extension is **403,635 bytes**, SHA-256
+`26b4a0e6c4bcb9b313e8fb32b14135ee874b80d7c52b51d560d30db02e666d73`;
+the signed release also includes its source-bound provenance and SBOM.
+
+The existing Hosted Cloud service was updated in place to immutable GHCR
+`sha256:1fdb3756ede154297f0183dd26e8ee0c21abec1fed2347cfecc745d03696ceb9`.
+Its OCI revision matches the 1.30.1 release. The authorized updater completed
+a consistent, independently integrity-checked SQLite backup and verified
+**one** healthy SQLite writer with **zero** container restarts, preserving
+the existing owner account and rollback path. Public `/openapi.json` and
+`/agents.json` return version **1.30.1** with HTTP 200; OAuth discovery
+endpoints return 200 and unauthenticated `/mcp` returns 401.
+
+An actual authenticated Claude connector performed the read-only
+`easyeda_health_check` over MCP after deployment and received version
+**1.30.1**. A connected ChatGPT MCP client also returned version **1.30.1**.
+Both report no authorized EasyEDA editor paired at test time; that expected
+`degraded` state is **not** a failed MCP login or an actual design read.
+No production design was opened, exported or modified during these external
+client checks. The provider's public Scan Tools review, live attachment/UI
+rendering, reviewer tenant, domain verification and publisher verification
+are still outstanding; the private integration is **not** a public directory
+approval or launch.
+
+Live write-grant invalidation, multiple simultaneous editors and first-account
+onboarding remain separate native acceptance gates. Local MCP remains free
+and account-free; optional Hosted Cloud remains restricted and Experimental,
+without hosted billing or an enforced usage limit. See
+[privacy and support](guide/privacy-and-support.md) and
+[official directory readiness](guide/official-directory-readiness.md).
+
+## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.0)
 
 **Owner pilot operational; public rollout remains HOLD.** The official
 [1.30.0 release](https://github.com/oaslananka/easyeda-mcp-pro/releases/tag/easyeda-mcp-pro-v1.30.0)
