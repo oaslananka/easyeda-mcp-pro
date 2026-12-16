@@ -132,3 +132,15 @@ for real account acceptance.
 - [Gemini web custom connected apps](https://support.google.com/gemini/answer/17209137)
 - [Gemini Developer Mode](https://developers.google.com/connected-apps/mcp/dev-mode)
 - [MCPJam CLI](https://www.mcpjam.com/features/cli)
+
+## Usage tracking preview
+
+The workspace displays lifetime completed native relay operations and a separate current UTC-month
+counter. The monthly reference is 10,000 operations; it is **not an enforced quota, a subscription,
+or a billing promise**. Monthly data starts when this accounting is deployed. Historical lifetime
+counts are preserved but not guessed into past months. Local and self-hosted operations, rejected
+requests before native dispatch, and unrelated owners are excluded.
+
+A single top-level MCP tool request can perform multiple native relay operations. Before paid plans
+are enabled, define the actual billable request boundary and deduplication/entitlement policy.
+No checkout, payment collection, subscription, or access restriction is enabled by this preview.

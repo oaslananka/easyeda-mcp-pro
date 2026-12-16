@@ -210,3 +210,97 @@ describe('Hosted Cloud durable MCP usage counts', () => {
     }
   });
 });
+
+describe('Hosted monthly usage preview', () => {
+  it('keeps existing lifetime counts, isolates UTC months and owners, and never enforces a limit', () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      const usage = new HostedUsageStore(db);
+      db.prepare(
+        'INSERT INTO hosted_mcp_usage(user_id,total,succeeded,failed,last_call_at) VALUES(?,?,?,?,?)',
+      ).run('owner-a', 50, 49, 1, '2026-10-02T00:00:00.000Z');
+      const audit = new RemoteAuditLog(200, (event) => {
+        usage.record(event);
+      });
+      audit.record({
+        event: 'remote.tool.completed',
+        mode: 'hosted',
+        userId: 'owner-a',
+        observedAt: '2026-12-31T23:59:59.999Z',
+      });
+      audit.record({
+        event: 'remote.tool.failed',
+        mode: 'hosted',
+        userId: 'owner-a',
+        observedAt: '2027-01-01T00:00:00.000Z',
+      });
+      audit.record({
+        event: 'remote.tool.completed',
+        mode: 'hosted',
+        userId: 'owner-b',
+        observedAt: '2027-01-01T00:00:00.000Z',
+      });
+      audit.record({
+        event: 'remote.identity.rejected',
+        mode: 'hosted',
+        userId: 'owner-a',
+        observedAt: '2027-01-01T00:00:00.000Z',
+      });
+      audit.record({
+        event: 'remote.tool.completed',
+        mode: 'self_hosted',
+        userId: 'owner-a',
+        observedAt: '2027-01-01T00:00:00.000Z',
+      });
+      expect(usage.totals('owner-a')).toMatchObject({ total: 52, succeeded: 50, failed: 2 });
+      expect(usage.monthly('owner-a', new Date('2026-12-31T12:00:00Z'))).toMatchObject({
+        total: 1,
+        succeeded: 1,
+        failed: 0,
+        period: '2026-12',
+        resetsAt: '2027-01-01T00:00:00.000Z',
+        referenceAllowance: 10000,
+        enforcement: false,
+      });
+      expect(usage.monthly('owner-a', new Date('2027-01-01T00:00:00Z'))).toMatchObject({
+        total: 1,
+        succeeded: 0,
+        failed: 1,
+        period: '2027-01',
+        resetsAt: '2027-02-01T00:00:00.000Z',
+        enforcement: false,
+      });
+      expect(usage.monthly('owner-b', new Date('2027-01-01T00:00:00Z'))).toMatchObject({
+        total: 1,
+        succeeded: 1,
+        failed: 0,
+      });
+      expect(usage.monthly('other', new Date('2027-01-01T00:00:00Z')).total).toBe(0);
+      expect(usage.monthly('owner-a', new Date('2026-10-01T00:00:00Z')).total).toBe(0);
+    } finally {
+      db.close();
+    }
+  });
+
+  it('rolls back lifetime accounting when the monthly insert fails', () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      const usage = new HostedUsageStore(db);
+      db.exec(
+        "CREATE TRIGGER fail_monthly BEFORE INSERT ON hosted_mcp_usage_monthly BEGIN SELECT RAISE(ABORT, 'test'); END",
+      );
+      expect(() =>
+        usage.record({
+          event: 'remote.tool.completed',
+          mode: 'hosted',
+          userId: 'owner-a',
+          observedAt: '2026-12-16T00:00:00.000Z',
+        }),
+      ).toThrow();
+      expect(usage.totals('owner-a').total).toBe(0);
+      expect(usage.monthly('owner-a', new Date('2026-12-16T00:00:00Z')).total).toBe(0);
+    } finally {
+      db.close();
+    }
+  });
+});

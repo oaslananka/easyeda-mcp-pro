@@ -346,6 +346,29 @@ Expected workflow evidence:
 
 If any asset is missing or the extension identity differs, do not promote the release as marketplace-ready. Preserve immutable evidence, record the incident, fix the reproducibility or verification defect, and cut a new numbered candidate rather than replacing an existing release artifact.
 
+## EasyEDA Extensions Marketplace submission
+
+The official [Marketplace guide](https://prodocs.easyeda.com/en/api/guide/extensions-marketplace.html)
+describes importing the compiled EEXT through Extension Management, automatic review, and
+display of the packaged README and changelog. No supported Marketplace upload API or GitHub
+Action is documented there. Do not use private browser endpoints, captured session credentials,
+or an unverified publisher action as a release gate.
+
+After the official GitHub release is verified:
+
+1. Download its immutable EEXT and verify its SHA-256 against the published release evidence.
+2. Open [EasyEDA Extensions Marketplace](https://jlcext.com) and sign in to the existing publisher account.
+3. In Extension Management, update the existing MCP Pro Bridge namespace with the new EEXT.
+   Preserve its UUID; do not create another listing for a rejected version.
+4. Verify that the packaged README displays its two demonstration images and detailed usage.
+   The review result is a separate external milestone; a published GitHub release does not mean
+   Marketplace approval.
+
+The EEXT includes actual native-editor and isolated demo-workspace screenshots. The archive budget
+allows these documentation images; executable bundle budgets remain unchanged. The validation
+checks both image references and archive membership. If Marketplace rendering does not support
+local image references, use its documented media mechanism rather than claiming the preview passed.
+
 ## Live schematic transaction rollback evidence
 
 Run this only with the disposable `TestMcp / Schematic1 / P1` document focused and no user edit in progress. It exercises self-cleaning create/modify/delete rollback and fails unless the final primitive inventory, components, nets, and comparable ERC state equal the baseline.

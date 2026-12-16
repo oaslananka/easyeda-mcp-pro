@@ -9,7 +9,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 const root = resolve(__dirname, '..');
 
-const required = ['dist/index.js', 'extension.json', 'images/logo.png'];
+const marketplaceMedia = [
+  'images/marketplace-native-menu.jpg',
+  'images/marketplace-ai-connections.jpg',
+];
+const required = ['dist/index.js', 'extension.json', 'images/logo.png', ...marketplaceMedia];
 const marketplaceSourceFiles = ['README.md', 'CHANGELOG.md'];
 
 function resolvePathWithinRoot(candidate) {
@@ -83,6 +87,31 @@ for (const f of marketplaceSourceFiles) {
       if (phoneLikeMatches.length > 0) {
         console.error(`MARKETPLACE SOURCE FILE HAS PHONE-LIKE CONTENT: ${f}`);
         for (const match of phoneLikeMatches.slice(0, 5)) console.error(`  ${match}`);
+        ok = false;
+      }
+    }
+  }
+}
+
+// Review screenshots are required assets, not remote links that can disappear.
+const marketplaceReadme = join(root, 'README.md');
+if (existsSync(marketplaceReadme)) {
+  const readme = readFileSync(marketplaceReadme, 'utf8');
+  for (const media of marketplaceMedia) {
+    if (!readme.includes('](' + media + ')')) {
+      console.error('MARKETPLACE README DOES NOT REFERENCE: ' + media);
+      ok = false;
+    }
+    const path = join(root, media);
+    if (existsSync(path)) {
+      const bytes = readFileSync(path);
+      if (
+        bytes.length < 4 ||
+        bytes.subarray(0, 2).toString('hex') !== 'ffd8' ||
+        bytes.subarray(-2).toString('hex') !== 'ffd9' ||
+        bytes.length > 150000
+      ) {
+        console.error('INVALID MARKETPLACE JPEG: ' + media);
         ok = false;
       }
     }
@@ -205,6 +234,7 @@ if (existsSync(packagePath)) {
       'extension.json',
       'dist/index.js',
       'images/logo.png',
+      ...marketplaceMedia,
     ]) {
       if (!listing.includes(packagedFile)) {
         console.error(`PACKAGE MISSING MARKETPLACE FILE: ${packagedFile}`);

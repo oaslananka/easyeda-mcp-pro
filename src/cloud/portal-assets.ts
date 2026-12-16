@@ -394,6 +394,78 @@ body{
 .local-route .btn{flex-shrink:0;white-space:nowrap}
 @media(max-width:760px){.local-route{flex-direction:column;align-items:stretch;padding:20px}.local-route .btn{width:100%}}
 
+
+/* Product-family workspace: quiet graphite surfaces, bright blue actions. */
+:root{
+  --canvas:#090a0d;--surface:#141720;--surface-muted:#101218;
+  --ink:#f4f7fc;--muted:#a4b0c4;--accent:#72b6ff;--accent-rgb:114 182 255;
+  --primary:#087de3;--primary-hover:#066cc5;--edge-rgb:147 166 196;
+  --edge:rgb(var(--edge-rgb)/.19);--success:#65d8a8;
+}
+body{background:var(--canvas)}
+[hidden]{display:none!important}
+.nav{border-bottom-color:var(--edge)}
+.hero{font-weight:810;font-size:clamp(38px,5.3vw,70px);line-height:1.08}
+.landing-grid{gap:clamp(30px,5vw,80px);min-height:500px}
+.panel,.auth-card{background:var(--surface);border-color:var(--edge);border-radius:13px;box-shadow:none}
+.guided-panel{background:var(--surface);border-color:var(--edge)}
+.btn{border-radius:9px}
+.btn:not(.subtle):not(.secondary):not(.danger){box-shadow:0 4px 14px rgb(0 132 255/.15)}
+.workspace-shell{width:100%;max-width:none;grid-template-columns:240px minmax(0,1fr);column-gap:0;min-height:100vh;align-items:start}
+.workspace-shell>.nav{grid-column:1;grid-row:1;min-height:94px;padding:20px 18px;background:#0c0e12;border-right:1px solid var(--edge);border-bottom:0;justify-content:flex-start}
+.workspace-shell>.nav .nav-right{display:none}
+.workspace-shell>.nav .brand-name{font-size:15px;white-space:normal}
+.workspace-shell>.workspace-nav{grid-column:1;grid-row:2/4;align-self:stretch;position:sticky;top:0;margin:0;min-height:calc(100vh - 94px);border-right:1px solid var(--edge);background:#0c0e12;padding:16px 14px 22px;gap:4px}
+.workspace-shell>main{grid-column:2;grid-row:1/3;padding:24px clamp(24px,4vw,56px) 45px;min-width:0;min-height:calc(100vh - 80px)}
+.workspace-shell>footer{grid-column:2;grid-row:3;margin:0 clamp(24px,4vw,56px);padding:22px 0}
+.workspace-breadcrumb{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:12px;padding-bottom:18px;border-bottom:1px solid var(--edge);margin-bottom:28px}
+.workspace-breadcrumb strong{font-weight:600;color:var(--ink)}
+.workspace-session{white-space:nowrap}.workspace-session span,.nav-security span{color:var(--success)}
+.workspace-shell .workspace-title{font-size:30px;font-weight:760}
+.workspace-head{margin-bottom:24px}
+.workspace-nav a[aria-current="location"]{background:#131c2a;color:var(--ink);border-color:#254065;box-shadow:none}
+.workspace-nav a[aria-current="location"] svg{color:#38a1ff}
+.workspace-nav a[aria-current="location"]:before{display:none}
+.workspace-nav a{border-radius:8px;min-height:46px}
+.workspace-nav-footer{margin:auto 0 0;padding:18px 3px 0;border:0}
+.nav-usage{padding:13px;background:var(--surface);border:1px solid var(--edge);border-radius:10px}
+.nav-usage-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px}
+.nav-usage-heading strong{color:var(--ink);font-weight:650}
+.nav-usage progress{display:block;width:100%;height:8px;accent-color:#0084ff;margin:10px 0}
+.nav-usage p,.nav-usage small{display:block;font-size:11px;color:var(--muted);margin:4px 0}
+.nav-usage .nav-usage-link{font-size:12px;min-height:36px;padding:6px 0;color:var(--accent);background:transparent}
+.nav-security{margin:18px 6px 0;font-size:11px}
+.workspace-shell .workspace-grid{display:block;margin:0}
+.workspace-shell .panel{margin-top:0;width:100%}
+.workspace-shell .guided-grid{display:block}
+.workspace-shell .guided-status{margin-top:18px}
+.workspace-shell .usage-period{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:18px;margin:18px 0;background:var(--surface-muted);border:1px solid var(--edge);border-radius:10px}
+.usage-period strong{font-size:28px;font-weight:760;font-variant-numeric:tabular-nums}
+.usage-period p{font-size:12px;color:var(--muted);margin:0}
+.workspace-shell .account-actions{margin-top:22px}
+@media(min-width:901px){
+  .workspace-shell{display:grid;grid-template-rows:94px minmax(0,1fr) auto}
+  .workspace-shell>.nav,.workspace-shell>.workspace-nav{position:sticky}
+  .workspace-shell>.nav{top:0;z-index:2}
+  .workspace-shell>.workspace-nav{top:94px;max-height:calc(100vh - 94px);overflow-y:auto}
+}
+@media(max-width:900px){
+  .workspace-shell{display:block;width:calc(100% - 32px);min-height:0}
+  .workspace-shell>.nav{min-height:72px;background:transparent;border:0;padding:14px 0}
+  .workspace-shell>.nav .nav-right{display:flex;gap:8px}
+  .workspace-shell>.workspace-nav{position:static;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-right:0;border-bottom:1px solid var(--edge);background:transparent;padding:10px 0 16px}
+  .workspace-nav-label,.workspace-nav-footer{grid-column:1/-1}
+  .workspace-nav-footer{display:none}
+  .workspace-shell>main{padding:20px 0 35px;min-height:0}
+  .workspace-shell>footer{margin:0}
+}
+@media(max-width:540px){
+  .workspace-shell>.workspace-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .workspace-shell>.nav .nav-right .tag{display:none}
+  .workspace-breadcrumb{margin-bottom:20px}
+  .workspace-shell .usage-period{align-items:flex-start;flex-direction:column;gap:8px}
+}
+
 `;
 
 export const CLOUD_JS = String.raw`
@@ -503,46 +575,65 @@ export const CLOUD_JS = String.raw`
     });
   }
   if (page === 'account') {
-    // The workspace is a single task page. A navigation click takes the owner
-    // to a real section, not a simulated tab, while the active destination is
-    // visible to sighted and screen-reader users.
+    // Keep all semantic sections readable without JavaScript. With JavaScript,
+    // render one real workspace destination and support browser history.
     const workspaceLinks = typeof document.querySelectorAll === 'function'
-      ? Array.from(document.querySelectorAll('.workspace-nav a[href^="#"]')) : [];
-    let navigationClickAt = 0;
-    const setActiveWorkspaceSection = (destination) => {
-      const target = String(destination || '#start');
+      ? Array.from(document.querySelectorAll('.workspace-nav > a[href^="#"]')) : [];
+    const workspaceViews = typeof document.querySelectorAll === 'function'
+      ? Array.from(document.querySelectorAll('[data-workspace-view]')) : [];
+    const destinations = new Map([
+      ['start', ['Overview', 'Your workspace', 'Connect your editor, choose a design and start working with your AI assistant.']],
+      ['extensions-title', ['Devices', 'Your EasyEDA devices', 'Manage connected editors and select the design you want to use.']],
+      ['pair-title', ['Add a device', 'Connect EasyEDA', 'Install the bridge and securely pair your editor.']],
+      ['guided-choice', ['AI connections', 'Connect an AI app', 'Use your preferred MCP assistant with one secure connection.']],
+      ['clients-title', ['AI clients', 'Authorized AI clients', 'Review and revoke the permissions granted to each assistant.']],
+      ['usage-title', ['Usage', 'Your usage', 'See completed hosted tool calls, monthly usage and lifetime totals.']],
+    ]);
+    const setActiveWorkspaceSection = (destination, updateHistory = false) => {
+      const requested = String(destination || '#start').replace(/^#/, '');
+      const target = destinations.has(requested) ? requested : 'start';
+      const labels = destinations.get(target);
+      if (updateHistory && window.location.hash !== '#' + target)
+        window.history?.pushState?.(null, '', '#' + target);
       workspaceLinks.forEach((link) => {
-        if (link.getAttribute('href') === target) link.setAttribute('aria-current', 'location');
+        if (link.getAttribute('href') === '#' + target) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       });
+      workspaceViews.forEach((view) => {
+        view.hidden = view.getAttribute('data-workspace-view') !== target;
+      });
+      const grid = get('workspace-grid');
+      if (grid && workspaceViews.length) grid.hidden = target !== 'extensions-title' && target !== 'pair-title';
+      if (workspaceViews.length) {
+        setText('workspace-current', labels[0]);
+        setText('workspace-view-title', labels[1]);
+        setText('workspace-view-description', labels[2]);
+      }
+      if (target === 'pair-title' || target === 'guided-choice') {
+        const disclosure = get(target === 'pair-title' ? 'pairing-setup' : 'guided-choice');
+        if (disclosure) disclosure.open = true;
+      }
     };
     setActiveWorkspaceSection(window.location.hash || '#start');
-    workspaceLinks.forEach((link) => {
-      link.addEventListener('click', () => {
-        navigationClickAt = Date.now();
-        setActiveWorkspaceSection(link.getAttribute('href'));
+    if (typeof document.querySelectorAll === 'function') {
+      document.querySelectorAll('a[href^="#"]').forEach((link) => {
+        const href = link.getAttribute('href');
+        if (!href || !destinations.has(href.slice(1)) ||
+          link.id === 'nav-connect-device' || link.id === 'nav-ai-connections') return;
+        link.addEventListener('click', (event) => {
+          event.preventDefault();
+          setActiveWorkspaceSection(href, true);
+          get('workspace-view-title')?.focus({preventScroll:true});
+          window.scrollTo?.({top:0,behavior:'instant'});
+        });
       });
-    });
+    }
     window.addEventListener('hashchange', () => {
       setActiveWorkspaceSection(window.location.hash || '#start');
     });
-    if (typeof window.IntersectionObserver === 'function') {
-      // Observe headings, rather than cards whose heights change during async
-      // data loading. No scroll listener or layout work on every paint.
-      const observer = new window.IntersectionObserver((entries) => {
-        // Prefer the deliberate destination while anchor scrolling settles.
-        if (Date.now() - navigationClickAt < 900) return;
-        const visible = entries.filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        const id = visible[0]?.target?.id;
-        if (id) setActiveWorkspaceSection('#' + id);
-      }, { rootMargin: '-8% 0px -75% 0px', threshold: 0 });
-      workspaceLinks.forEach((link) => {
-        const selector = link.getAttribute('href');
-        const target = selector?.startsWith('#') ? document.getElementById(selector.slice(1)) : null;
-        if (target) observer.observe(target);
-      });
-    }
+    window.addEventListener('popstate', () => {
+      setActiveWorkspaceSection(window.location.hash || '#start');
+    });
     // The URL is public configuration, never a bearer token or extension WSS link.
     const mcpUrl = (window.location.origin || 'https://easyeda-mcp-pro.oaslananka.dev') + '/mcp';
     const firstQuestionForSelectedDocument = () =>
@@ -652,6 +743,9 @@ export const CLOUD_JS = String.raw`
         : { label: 'Connect your AI assistant', kind: 'assistant' };
     };
     const focusStep = (targetId, disclosureId) => {
+      const destination = disclosureId === 'pairing-setup' ? 'pair-title'
+        : disclosureId === 'guided-choice' ? 'guided-choice' : targetId;
+      setActiveWorkspaceSection(destination, true);
       if (disclosureId) {
         const disclosure = get(disclosureId);
         if (disclosure) disclosure.open = true;
@@ -662,15 +756,12 @@ export const CLOUD_JS = String.raw`
         target.scrollIntoView({block:'start',behavior:'instant'});
       }
     };
-    // Direct navigation also opens a collapsed setup panel for returning owners.
     get('nav-connect-device')?.addEventListener('click', (event) => {
       event?.preventDefault();
-      window.history?.pushState?.(null, '', '#pair-title');
       focusStep('pairing-setup-summary', 'pairing-setup');
     });
     get('nav-ai-connections')?.addEventListener('click', (event) => {
       event?.preventDefault();
-      window.history?.pushState?.(null, '', '#guided-choice');
       focusStep('guided-choice-summary', 'guided-choice');
     });
     const disclosureStates = new Map();
@@ -1018,6 +1109,23 @@ export const CLOUD_JS = String.raw`
         setText('usage-total', data.total.toLocaleString());
         setText('usage-success', data.succeeded.toLocaleString());
         setText('usage-failed', data.failed.toLocaleString());
+        const month = data.monthly;
+        if (month && Number.isSafeInteger(month.total) && month.total >= 0 &&
+          Number.isSafeInteger(month.referenceAllowance) && month.referenceAllowance > 0 &&
+          month.enforcement === false) {
+          setText('monthly-count', month.total.toLocaleString() + ' of ' + month.referenceAllowance.toLocaleString() + ' reference calls');
+          setText('monthly-percent', Math.round(month.total / month.referenceAllowance * 100) + '%');
+          setText('usage-monthly-total', month.total.toLocaleString());
+          const meter = get('monthly-meter');
+          if (meter) {
+            meter.max = month.referenceAllowance;
+            meter.value = Math.min(month.total, month.referenceAllowance);
+          }
+          const reset = new Date(month.resetsAt);
+          if (!Number.isNaN(reset.getTime()))
+            setText('monthly-reset', 'Resets ' + reset.toLocaleDateString(undefined, { timeZone:'UTC' }) + ' UTC · No limit enforced');
+        }
+
         const last = typeof data.lastCallAt === 'string' ? new Date(data.lastCallAt) : null;
         setText('usage-hint', last && !Number.isNaN(last.getTime())
           ? 'Last completed call: ' + last.toLocaleString()

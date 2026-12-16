@@ -44,12 +44,12 @@ function asyncRoute(handler: (req: Request, res: Response) => Promise<void>): Re
 const workspaceNavigation = `<nav class="workspace-nav" aria-label="Workspace navigation">
 <p class="workspace-nav-label">Workspace</p>
 <a href="#start" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
-<a href="#extensions-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>EasyEDA devices</a>
-<a id="nav-connect-device" href="#pair-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>Connect a device</a>
-<a id="nav-ai-connections" href="#guided-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>Set up AI</a>
-<a href="#clients-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>AI permissions</a>
+<a href="#extensions-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>Devices</a>
+<a id="nav-connect-device" href="#pair-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>Add a device</a>
+<a id="nav-ai-connections" href="#guided-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>AI connections</a>
+<a href="#clients-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>AI clients</a>
 <a href="#usage-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V4m7 15v-7"/></svg>Usage</a>
-<div class="workspace-nav-footer"><span aria-hidden="true">●</span> Scoped access · Your designs stay local</div>
+<div class="workspace-nav-footer"><div class="nav-usage"><div class="nav-usage-heading"><strong>Monthly tool calls</strong><span id="monthly-percent">—</span></div><progress id="monthly-meter" max="10000" value="0" aria-label="Monthly reference usage"></progress><p id="monthly-count">Checking usage…</p><small id="monthly-reset">Preview · No enforced limit</small><a href="#usage-title" class="nav-usage-link">View usage →</a></div><div class="nav-security"><span aria-hidden="true">●</span> Scoped access · Your designs stay local</div></div>
 </nav>`;
 
 function page(title: string, body: string, state: 'sign-in' | 'consent' | 'account'): string {
@@ -113,12 +113,12 @@ const signIn = (): string =>
 const account = (): string =>
   page(
     'Your workspace',
-    `<div class="workspace-head"><div>
+    `<div class="workspace-breadcrumb"><span>Workspace / <strong id="workspace-current">Overview</strong></span><span class="workspace-session"><span aria-hidden="true">●</span> Signed in</span></div><div class="workspace-head"><div>
 <p class="eyebrow">CLOUD WORKSPACE</p>
-<h1 class="workspace-title">Your workspace</h1>
-<p class="workspace-desc">Connect EasyEDA to the AI assistant you already use. Your designs stay on your device.</p>
+<h1 class="workspace-title" id="workspace-view-title" tabindex="-1">Your workspace</h1>
+<p class="workspace-desc" id="workspace-view-description">Connect EasyEDA to the AI assistant you already use. Your designs stay on your device.</p>
 </div><div class="account-identity"><span class="identity-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span><small>Signed in as</small><strong id="account-name">Your account</strong></span></div></div>
-<section class="panel guided-panel" aria-labelledby="guided-title" id="start">
+<section class="panel guided-panel" data-workspace-view="start" aria-labelledby="guided-title" id="start">
 <div class="section-heading"><div><p class="section-kicker" id="guided-kicker">FIRST CONNECTION</p><h2 id="guided-title">Start using EasyEDA MCP Pro</h2></div><span class="step-indicator" id="guided-phase">GUIDED SETUP</span></div>
 <p class="section-description">Connect your editor and your AI assistant. The workspace shows what needs attention.</p>
 <div class="guided-primary"><button class="btn" id="guided-primary-action" type="button" disabled>Checking connection…</button></div>
@@ -129,7 +129,35 @@ const account = (): string =>
 <li id="progress-ask" data-state="waiting"><span class="guided-number">4</span><span>Ask a question</span></li>
 </ol>
 <div class="guided-grid">
-<details id="guided-choice" class="guided-choice">
+
+<div class="guided-status">
+<div class="guided-status-line"><span>EasyEDA & selected design</span><strong id="guided-device-status">Checking connection…</strong><a href="#pair-title" id="guided-connect-link">Set up EasyEDA ↓</a></div>
+<div class="guided-status-line"><span>MCP client permission</span><strong id="guided-access-status">Checking authorization…</strong><a href="#clients-title">Manage permissions ↓</a></div>
+<div class="guided-status-line guided-last"><span>First question</span><p class="muted" id="guided-first-question-text">Inspect the selected EasyEDA design and summarize what can be verified. Do not change anything.</p><button class="btn subtle small" id="copy-first-question" type="button" disabled>Copy first question</button></div>
+</div>
+</div>
+<p id="guided-hint" class="guided-hint" role="status" aria-live="polite">Connect your editor first, then select the design you want to use.</p>
+</section>
+<div class="workspace-grid" id="workspace-grid">
+<section class="panel device-panel" data-workspace-view="extensions-title" aria-labelledby="extensions-title">
+<div class="section-heading"><div><p class="section-kicker">CONNECTED WORKSPACE</p><h2 id="extensions-title" tabindex="-1">EasyEDA devices <span class="count" id="device-count" aria-live="polite">—</span></h2></div>
+<button class="btn subtle small" id="refresh-extensions" type="button">↻ Refresh</button></div>
+<p class="section-description">Only devices that you pair appear here. Choose the open design you want to use.</p>
+<div id="extensions" class="device-list" aria-live="polite"><div class="empty">Checking your devices…</div></div>
+</section>
+<section class="panel pairing-panel" data-workspace-view="pair-title" aria-labelledby="pair-title">
+<div class="section-heading"><div><p class="section-kicker">ADD A DEVICE</p><h2 id="pair-title">Connect EasyEDA</h2></div><span class="step-indicator">SETUP</span></div>
+<details id="pairing-setup" class="pairing-setup"><summary id="pairing-setup-summary">Install the bridge or connect another device</summary>
+<div class="setup-steps"><p><span>1</span><span class="step-copy">Download <a href="https://github.com/oaslananka/easyeda-mcp-pro/releases/download/easyeda-mcp-pro-v${escaped(SERVER_VERSION)}/easyeda-bridge-extension.eext">MCP Pro Bridge ${escaped(SERVER_VERSION)} (.eext)</a> and import it in EasyEDA's Extension Manager. Enable <strong>Allow interactive with external</strong>, then save your work and reload the EasyEDA tab.</span></p>
+<p><span>2</span><span class="step-copy">Open a PCB or schematic and choose <strong>MCP Bridge → Connect EasyEDA MCP Pro Cloud</strong>.</span></p>
+<p><span>3</span><span class="step-copy">Enter the code shown below. No WSS address is required.</span></p></div>
+<button class="btn pair-button" id="generate-pairing" type="button">Generate pairing code <span aria-hidden="true">↗</span></button>
+<div class="pairing-actions"><p id="pairing-code" class="code" aria-live="polite" aria-label="One-time pairing code">—</p>
+<button class="btn subtle small" id="copy-pairing" type="button" aria-describedby="pairing-hint" disabled hidden>Copy code</button></div>
+<p class="muted" id="pairing-hint">The code expires after 10 minutes. Pairing does not grant an MCP client access.</p>
+</details>
+</section></div>
+<section class="panel connections-panel" data-workspace-view="guided-choice" aria-labelledby="connections-title"><div class="section-heading"><div><p class="section-kicker">ONE SECURE CONNECTION</p><h2 id="connections-title">Connect your AI assistant</h2></div></div><p class="section-description">Choose an assistant and authorize only the access needed for the selected design.</p><details id="guided-choice" class="guided-choice">
 <summary id="guided-choice-summary">AI assistant setup</summary>
 <h3>Which AI assistant do you use?</h3>
 <div class="client-chooser" role="group" aria-label="Choose your AI assistant">
@@ -148,45 +176,18 @@ const account = (): string =>
 <a id="open-client" class="btn secondary small" href="https://chatgpt.com/plugins" target="_blank" rel="noopener noreferrer">Open ChatGPT Plugins ↗</a>
 </div>
 </div>
-</details>
-<div class="guided-status">
-<div class="guided-status-line"><span>EasyEDA & selected design</span><strong id="guided-device-status">Checking connection…</strong><a href="#pair-title" id="guided-connect-link">Set up EasyEDA ↓</a></div>
-<div class="guided-status-line"><span>MCP client permission</span><strong id="guided-access-status">Checking authorization…</strong><a href="#clients-title">Manage permissions ↓</a></div>
-<div class="guided-status-line guided-last"><span>First question</span><p class="muted" id="guided-first-question-text">Inspect the selected EasyEDA design and summarize what can be verified. Do not change anything.</p><button class="btn subtle small" id="copy-first-question" type="button" disabled>Copy first question</button></div>
-</div>
-</div>
-<p id="guided-hint" class="guided-hint" role="status" aria-live="polite">Connect your editor first, then select the design you want to use.</p>
-</section>
-<div class="workspace-grid" id="workspace-grid">
-<section class="panel device-panel" aria-labelledby="extensions-title">
-<div class="section-heading"><div><p class="section-kicker">CONNECTED WORKSPACE</p><h2 id="extensions-title" tabindex="-1">EasyEDA devices <span class="count" id="device-count" aria-live="polite">—</span></h2></div>
-<button class="btn subtle small" id="refresh-extensions" type="button">↻ Refresh</button></div>
-<p class="section-description">Only devices that you pair appear here. Choose the open design you want to use.</p>
-<div id="extensions" class="device-list" aria-live="polite"><div class="empty">Checking your devices…</div></div>
-</section>
-<section class="panel pairing-panel" aria-labelledby="pair-title">
-<div class="section-heading"><div><p class="section-kicker">ADD A DEVICE</p><h2 id="pair-title">Connect EasyEDA</h2></div><span class="step-indicator">SETUP</span></div>
-<details id="pairing-setup" class="pairing-setup"><summary id="pairing-setup-summary">Install the bridge or connect another device</summary>
-<div class="setup-steps"><p><span>1</span><span class="step-copy">Download <a href="https://github.com/oaslananka/easyeda-mcp-pro/releases/download/easyeda-mcp-pro-v${escaped(SERVER_VERSION)}/easyeda-bridge-extension.eext">MCP Pro Bridge ${escaped(SERVER_VERSION)} (.eext)</a> and import it in EasyEDA's Extension Manager. Enable <strong>Allow interactive with external</strong>, then save your work and reload the EasyEDA tab.</span></p>
-<p><span>2</span><span class="step-copy">Open a PCB or schematic and choose <strong>MCP Bridge → Connect EasyEDA MCP Pro Cloud</strong>.</span></p>
-<p><span>3</span><span class="step-copy">Enter the code shown below. No WSS address is required.</span></p></div>
-<button class="btn pair-button" id="generate-pairing" type="button">Generate pairing code <span aria-hidden="true">↗</span></button>
-<div class="pairing-actions"><p id="pairing-code" class="code" aria-live="polite" aria-label="One-time pairing code">—</p>
-<button class="btn subtle small" id="copy-pairing" type="button" aria-describedby="pairing-hint" disabled hidden>Copy code</button></div>
-<p class="muted" id="pairing-hint">The code expires after 10 minutes. Pairing does not grant an MCP client access.</p>
-</details>
-</section></div>
-<section class="panel usage-panel" aria-labelledby="usage-title">
+</details></section>
+<section class="panel usage-panel" data-workspace-view="usage-title" aria-labelledby="usage-title">
 <div class="section-heading"><div><p class="section-kicker">YOUR ACTIVITY</p><h2 id="usage-title">MCP tool calls</h2></div>
 <button class="btn subtle small" id="refresh-usage" type="button">↻ Refresh</button></div>
-<p class="section-description">Calls completed through your paired EasyEDA device, including errors. Refreshes every 30 seconds while this page is active. Requests rejected before dispatch are not counted.</p>
+<div class="usage-period"><div><p class="section-kicker">CURRENT UTC MONTH</p><strong id="usage-monthly-total">—</strong><span> / 10,000 reference calls</span></div><p id="usage-monthly-status">Usage tracking only. No billing or enforced limit. Monthly tracking starts with this release.</p></div><p class="section-description">Lifetime totals: completed native relay operations, including errors. One MCP tool request can perform several native operations. These counts are not billable MCP requests. Refreshes every 30 seconds while this page is active. Requests rejected before dispatch are not counted.</p>
 <div class="usage-grid">
-<div class="usage-stat"><strong id="usage-total" aria-live="polite">—</strong><span>Total calls</span></div>
+<div class="usage-stat"><strong id="usage-total" aria-live="polite">—</strong><span>Lifetime calls</span></div>
 <div class="usage-stat"><strong id="usage-success" aria-live="polite">—</strong><span>Successful</span></div>
 <div class="usage-stat"><strong id="usage-failed" aria-live="polite">—</strong><span>Tool errors</span></div>
 </div><p class="muted" id="usage-hint" role="status" aria-live="polite">Checking your call history…</p>
 </section>
-<section class="panel clients-panel" aria-labelledby="clients-title">
+<section class="panel clients-panel" data-workspace-view="clients-title" aria-labelledby="clients-title">
 <div class="section-heading"><div><p class="section-kicker">PERMISSIONS</p><h2 id="clients-title">Authorized MCP clients</h2></div>
 <button class="btn subtle small" id="refresh-clients" type="button">↻ Refresh</button></div>
 <p class="section-description">Review each client's permissions. Each MCP client has its own Read, Write, Export and Admin permissions. Manage access here. For verified clients and selected projects, EasyEDA asks once to allow eligible routine edits or local exports while that client and design remain authorized; high-risk actions still need individual approval. Revoke client access here to stop its future calls.</p>
@@ -424,7 +425,7 @@ export function mountHostedPortal(
         res.status(503).json({ code: 'USAGE_UNAVAILABLE', message: 'Usage is unavailable.' });
         return;
       }
-      res.json(usage.totals(userId));
+      res.json({ ...usage.totals(userId), monthly: usage.monthly(userId) });
     }),
   );
   app.get(

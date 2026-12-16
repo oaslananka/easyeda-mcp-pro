@@ -147,22 +147,28 @@ describe('Hosted owner tool-call usage', () => {
       const a = await check('session=owner-a');
       expect(a.status).toBe(200);
       expect(a.headers.get('cache-control')).toBe('no-store');
-      expect(await a.json()).toEqual({
+      expect(await a.json()).toMatchObject({
         total: 2,
         succeeded: 1,
         failed: 1,
         lastCallAt: '2026-11-15T18:00:01.000Z',
+        monthly: { referenceAllowance: 10_000, enforcement: false },
       });
       const b = await check('session=owner-b');
-      expect(await b.json()).toEqual({
+      expect(await b.json()).toMatchObject({
         total: 1,
         succeeded: 1,
         failed: 0,
         lastCallAt: expect.any(String),
+        monthly: { referenceAllowance: 10_000, enforcement: false },
       });
 
       const dashboard = await fetch(`${base}/cloud`, { headers: { cookie: 'session=owner-a' } });
-      expect(await dashboard.text()).toContain('id="usage-total"');
+      const dashboardHtml = await dashboard.text();
+      expect(dashboardHtml).toContain('id="usage-total"');
+      expect(dashboardHtml).toContain('id="monthly-meter"');
+      expect(dashboardHtml).toContain('data-workspace-view="usage-title"');
+      expect(dashboardHtml).toContain('No billing or enforced limit');
     });
   });
 });
