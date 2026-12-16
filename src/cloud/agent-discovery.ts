@@ -313,9 +313,8 @@ export function mountHostedAgentDiscovery(
     '',
   ].join('\n');
 
-  // Canonical URLs are trusted configuration, but always encode them as XML
-  // text before interpolation so an accidental &, < or quote cannot corrupt
-  // the public sitemap or be interpreted as markup by a consuming agent.
+  // A sitemap is an XML document, not HTML. Encode every text value before
+  // assembling the fixed set of public locations.
   const encodeXmlText = (value: string): string =>
     value
       .replaceAll('&', '&amp;')
@@ -323,21 +322,27 @@ export function mountHostedAgentDiscovery(
       .replaceAll('>', '&gt;')
       .replaceAll('"', '&quot;')
       .replaceAll("'", '&apos;');
-  const xmlEntriesHtml = ['/', '/sign-in', '/index.md']
-    .map(
-      (path) =>
-        '<url><loc>' +
-        encodeXmlText(site + path) +
-        '</loc><lastmod>' +
-        updated +
+
+  // Express sends this explicitly as application/xml with nosniff. Keep
+  // the XML bytes separate from the HTML and generic text response paths.
+  const makeSitemap = (): Buffer => {
+    const chunks = [
+      '<?xml version="1.0" encoding="UTF-8"?>\n',
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ];
+    for (const path of ['/', '/sign-in', '/index.md']) {
+      chunks.push(
+        '<url><loc>',
+        encodeXmlText(site + path),
+        '</loc><lastmod>',
+        encodeXmlText(updated),
         '</lastmod></url>',
-    )
-    .join('');
-  const sitemapHtml =
-    '<?xml version="1.0" encoding="UTF-8"?>\n' +
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' +
-    xmlEntriesHtml +
-    '</urlset>';
+      );
+    }
+    chunks.push('</urlset>');
+    return Buffer.from(chunks.join(''), 'utf8');
+  };
+  const sitemapBytes = makeSitemap();
 
   const text = (res: Response, value: string, contentType = 'text/plain; charset=utf-8'): void => {
     res.setHeader('Content-Type', contentType);
@@ -363,7 +368,10 @@ export function mountHostedAgentDiscovery(
     text(res, sitemapMd, 'text/markdown; charset=utf-8');
   });
   app.get('/sitemap.xml', (_req, res) => {
-    text(res, sitemapHtml, 'application/xml; charset=utf-8');
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Cache-Control', 'public, max-age=600');
+    res.send(sitemapBytes);
   });
   app.get('/AGENTS.md', (_req, res) => {
     text(res, visitorGuide, 'text/markdown; charset=utf-8');
