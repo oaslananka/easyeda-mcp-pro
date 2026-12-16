@@ -197,6 +197,13 @@ describe('Remote Relay documentation policy', () => {
     expect(directory).toContain('does not\nreplace');
     expect(directory).toContain('**30-character**');
     expect(directory).toContain('**and a specific justification**');
+    expect(directory).toContain('**Core profile (84 registry tools)**');
+    expect(directory).toContain('144 tools across all profiles');
+    expect(directory).toContain('**authenticated production Scan');
+    expect(directory).toContain('paid personal accounts (including Pro)');
+    expect(directory).toContain('Team/Enterprise');
+    expect(directory).not.toContain('Claude requires a Team or Enterprise organization');
+
     expect(directory).toContain('**exact provider-issued token**');
     expect(directory).toContain('unauthorized unofficial third-party');
     const vendorTerms = read('docs/vendor-terms.md');
