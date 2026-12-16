@@ -33,6 +33,8 @@ services:
       CLOUD_HOSTED_ORIGIN: ${EASYEDA_PUBLIC_ORIGIN}
       # Enable only after the exact origin and immediate peer have been accepted.
       CLOUD_TRUSTED_PROXY_IP: '${CLOUD_TRUSTED_PROXY_IP:-}'
+      # Only the OpenAI portal's exact issued domain token; never fabricate one.
+      CLOUD_OPENAI_APPS_CHALLENGE_TOKEN: '${CLOUD_OPENAI_APPS_CHALLENGE_TOKEN:-}'
       OAUTH_ISSUER: ${EASYEDA_PUBLIC_ORIGIN}/api/auth
       OAUTH_AUDIENCE: ${EASYEDA_PUBLIC_ORIGIN}/mcp
       OAUTH_JWKS_URI: ${EASYEDA_PUBLIC_ORIGIN}/api/auth/jwks

@@ -61,6 +61,26 @@ per-action export approval.
 Leave the now-separated shared Caddy hostname and all unrelated applications untouched.
 Do not recreate the retired direct EasyEDA Caddy site during routine updates.
 
+## Optional OpenAI publisher-domain challenge
+
+OpenAI's official Plugins Directory verifies the public MCP origin by
+requesting its exact portal-issued token from
+`/.well-known/openai-apps-challenge`. The Hosted Cloud release supports
+the optional deployment setting `CLOUD_OPENAI_APPS_CHALLENGE_TOKEN` in
+the existing Compose environment. **Leave it empty until OpenAI
+actually issues a challenge.** In that state, the GET responds with 404,
+and the normal OAuth-protected MCP and account URLs remain private.
+When issued, add the exact ASCII token using the existing authorized
+Doppler-to-Compose runtime injection; never commit it or fabricate one.
+A bounded in-place container restart/redeployment will be required after
+setting it. Check HTTP 200, `text/plain`, `Cache-Control: no-store` and
+exact token match through public HTTPS, while independently confirming
+anonymous MCP/account 401, OAuth discovery, health and session continuity.
+
+This endpoint does not verify identity by itself: the OpenAI portal must
+read it and explicitly mark the domain verified. It is not an invitation
+to disable proxy, authentication, user isolation or owner-only rollout.
+
 ## Optional trusted ingress
 
 Leave `CLOUD_TRUSTED_PROXY_IP` empty until the ingress trust boundary passes

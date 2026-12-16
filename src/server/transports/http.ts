@@ -26,6 +26,7 @@ import { mountTrustedIngress } from '../../cloud/trusted-ingress.js';
 import { mountHostedPortal } from '../../cloud/portal.js';
 import type { HostedAuth } from '../../cloud/hosted-auth.js';
 import type { HostedUsageStore } from '../../cloud/usage.js';
+import { mountOpenAiDomainChallenge } from './openai-domain-challenge.js';
 
 export interface HttpTransportInstance {
   app: Express;
@@ -42,6 +43,8 @@ export interface HttpTransportOptions {
   /** Optional first-party OAuth; Local mode never creates or mounts it. */
   hostedAuth?: HostedAuth;
   hostedUsage?: HostedUsageStore;
+  /** Optional exact OpenAI-issued domain challenge. Hosted Cloud only; never synthesize it. */
+  openAiDomainChallengeToken?: string;
 }
 
 interface McpHttpSession {
@@ -672,9 +675,13 @@ export function createHttpTransport(
   app.use(createOriginValidator(config, options.hostedAuth?.origin));
   app.use(handleCorsPreflight);
 
-  // The provider consumes raw POST bodies for sign-in, consent and OAuth code
-  // exchange. Mount before express.json() and the MCP OAuth bearer guard.
-  if (options.hostedAuth) mountHostedAuth(app, options.hostedAuth);
+  // Mount the exact publisher challenge before Hosted OAuth and bearer guards.
+  // All other account/MCP paths retain their normal authorization boundary.
+  if (options.hostedAuth) {
+    mountOpenAiDomainChallenge(app, options.openAiDomainChallengeToken);
+    // The provider consumes raw POST bodies before express.json().
+    mountHostedAuth(app, options.hostedAuth);
+  }
 
   app.use(express.json({ limit: '1mb' }));
   if (options.hostedAuth) mountHostedPortal(app, options.hostedAuth, gateway, options.hostedUsage);
