@@ -2198,7 +2198,7 @@ describe('Hosted Cloud public agent-discovery and content negotiation', () => {
           agentsJson: '0.1.0',
           info: { title: expect.stringContaining('EasyEDA MCP Pro') },
           sources: expect.any(Array),
-          flows: expect.any(Array),
+          flows: [{ fields: { parameters: [], responses: { success: { type: 'object' } } } }],
         });
       }
       for (const path of ['/agent-permissions.json', '/.well-known/agent-permissions.json']) {
@@ -2212,6 +2212,11 @@ describe('Hosted Cloud public agent-discovery and content negotiation', () => {
           action_guidelines: expect.any(Array),
         });
         expect(JSON.stringify(payload)).toContain('easyeda.write');
+        expect(payload.resource_rules.map((rule: { selector: string }) => rule.selector)).toEqual([
+          'main[data-page="sign-in"]',
+          'head',
+          'main[data-page="sign-in"] a, header.nav a, footer a',
+        ]);
       }
       const spec = await fetch(base + '/openapi.json');
       expect(spec.status).toBe(200);
@@ -2230,7 +2235,7 @@ describe('Hosted Cloud public agent-discovery and content negotiation', () => {
       const locations = Array.from(document.node.getElementsByTagName('loc')).map(
         (element) => element.textContent,
       );
-      expect(locations).toEqual([base + '/', base + '/sign-in', base + '/index.md']);
+      expect(locations).toEqual([base + '/']);
       const missing = await fetch(base + '/no-such-agent-file-should-be-404');
       // Unknown paths remain behind the hosted bearer-auth boundary.
       expect(missing.status).toBe(401);
@@ -2264,9 +2269,24 @@ describe('Hosted Cloud public agent-discovery and content negotiation', () => {
       expect(markdown.status).toBe(200);
       expect(markdown.headers.get('content-type')).toContain('text/markdown');
       expect(markdown.headers.get('link')).toContain('rel="canonical"');
+      expect(markdown.headers.get('vary')).toContain('Accept');
+      expect(landing.headers.get('vary')).toContain('Accept');
       const md = await markdown.text();
       expect(md).toContain('title: EasyEDA MCP Pro');
       expect(md).toContain('## Sitemap');
+      const signInMarkdown = await fetch(base + '/sign-in', {
+        headers: { Accept: 'text/markdown' },
+      });
+      expect(signInMarkdown.headers.get('content-type')).toContain('text/markdown');
+      expect(await signInMarkdown.text()).toBe(md);
+      const rejectedMarkdown = await fetch(base + '/', {
+        headers: { Accept: 'text/html, text/markdown;q=0' },
+      });
+      expect(rejectedMarkdown.headers.get('content-type')).toContain('text/html');
+      const invalidOAuth = await fetch(base + '/sign-in?bad=1', {
+        headers: { Accept: 'text/markdown' },
+      });
+      expect(invalidOAuth.status).toBe(400);
       const explicitMarkdown = await fetch(base + '/index.md');
       expect(explicitMarkdown.status).toBe(200);
       expect(explicitMarkdown.headers.get('content-type')).toContain('text/markdown');

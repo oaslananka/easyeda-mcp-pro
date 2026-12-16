@@ -61,7 +61,7 @@ function page(title: string, body: string, state: 'sign-in' | 'consent' | 'accou
 <meta property="og:type" content="website"><meta property="og:title" content="EasyEDA MCP Pro — Connect your editor to AI">
 <meta property="og:description" content="Local-first EasyEDA Pro MCP tools. Optional Cloud with OAuth, explicit pairing and scoped approvals.">
 <link rel="canonical" href="${state === 'consent' ? '/consent' : state === 'account' ? '/cloud' : '/'}">
-<link rel="describedby" href="/llms.txt"><link rel="alternate" type="text/markdown" href="/index.md">
+<link rel="describedby" href="/llms.txt"><link rel="alternate" type="text/markdown" href="/index.md"><link rel="agent-permissions" href="/.well-known/agent-permissions.json">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"EasyEDA MCP Pro","headline":"Connect your EasyEDA Pro designs to MCP AI assistants","url":"https://easyeda-mcp-pro.oaslananka.dev/","description":"MCP tools for EasyEDA Pro with account-free local mode and optional OAuth-protected Cloud.","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Windows, macOS","dateModified":"2026-12-16","softwareHelp":"https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html"}</script>
 <link rel="stylesheet" href="/assets/easyeda-cloud.css?v=${cssVersion}"></head>
 <body><a class="skip-link" href="#cloud-root">Skip to main content</a><div class="wrap${state === 'account' ? ' workspace-shell' : ''}">
@@ -336,6 +336,7 @@ export function mountHostedPortal(
   app.get(
     '/',
     asyncRoute(async (req, res) => {
+      res.vary('Accept');
       if (requestsPublicMarkdown(req)) {
         sendPublicMarkdown(req, res);
         return;
@@ -353,6 +354,13 @@ export function mountHostedPortal(
           .status(400)
           .type('text/plain')
           .send('This authorization request is invalid or expired.');
+        return;
+      }
+      // Only the public, query-free landing is negotiable; OAuth requests
+      // retain their original HTML and signature-validation behavior.
+      res.vary('Accept');
+      if (!hasQuery && requestsPublicMarkdown(req)) {
+        sendPublicMarkdown(req, res);
         return;
       }
       sendHtml(res, signIn());
