@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.28.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.27.0...easyeda-mcp-pro-v1.28.0) (2026-12-16)
+
+
+### Features
+
+* **cloud:** modern editor workspace, Hosted MCP usage and Marketplace readiness ([#1276](https://github.com/oaslananka/easyeda-mcp-pro/issues/1276)) ([d7d0817](https://github.com/oaslananka/easyeda-mcp-pro/commit/d7d08172ddde8e086bd25364ccff576f113fdceb))
+
+
+### Bug Fixes
+
+* **cloud:** conform public agent manifests and canonical content negotiation ([#1274](https://github.com/oaslananka/easyeda-mcp-pro/issues/1274)) ([8bd7d52](https://github.com/oaslananka/easyeda-mcp-pro/commit/8bd7d5227529d3ea4f90019623a2d495cdf969b4))
+
 ## [1.27.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.4...easyeda-mcp-pro-v1.27.0) (2026-12-16)
 
 
