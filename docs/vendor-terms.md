@@ -13,6 +13,31 @@ This page records the compliance posture for integrations used by `easyeda-mcp-p
 | Mouser                | https://www.mouser.com/api-hub/ and Mouser Terms and Conditions | Governs Mouser product data, availability, pricing, cart, order, and order-history API use.                                                                            |
 | DigiKey               | https://developer.digikey.com/                                  | Governs DigiKey developer API credentials, data access, and API usage.                                                                                                 |
 
+## EasyEDA Pro extension SDK and directory-listing rights (16 December 2026)
+
+EasyEDA's current [official Extension API guide](https://prodocs.easyeda.com/en/api/guide/)
+describes JavaScript APIs and an SDK intended for developing custom editor
+extensions. The [pro-api-sdk guide](https://prodocs.easyeda.com/en/api/guide/ancillary-projects/pro-api-sdk.html)
+identifies the development tool as Apache-2.0 licensed and restricts use of
+EasyEDA/JLCEDA trademark information to specified extension-package
+descriptions and open-source release titles. The
+[official Extensions Marketplace guidance](https://prodocs.easyeda.com/en/api/guide/extensions-marketplace.html)
+explicitly provides a review path for third-party EEXT extensions, with an
+extension UUID, compliant custom icon, version metadata and separate approval.
+The [installation guidance](https://prodocs.easyeda.com/en/api/user-guide/using-extension.html)
+documents user-installed third-party extensions and native permission controls.
+
+Those facts support a user-installed, SDK-based extension workflow; they
+**do not** prove that a separate product listing named after EasyEDA is
+authorized to represent the vendor, that a hosted remote MCP service is
+endorsed, or that the OpenAI public Plugin Directory will accept it. OpenAI's
+[current plugin guidelines](https://developers.openai.com/plugins/plugin-guidelines)
+restrict unauthorized third-party service connectors, independently of the
+extension's software license. Record the specific permission and trademark
+basis before making directory attestations. Prefer functional compatibility
+descriptions and avoid using official vendor logos. Do not submit any
+unverified partnership or endorsement claim.
+
 ## Project rules
 
 1. The MCP server may read local EasyEDA project data only through the user's local EasyEDA Pro session and bridge extension.

@@ -172,6 +172,63 @@ describe('Remote Relay documentation policy', () => {
     );
   });
 
+  it('keeps public publisher assets and remote MCP review boundaries accurate', () => {
+    const png = readFileSync(resolve(repoRoot, 'docs/public/logo-512.png'));
+    const directory = read('docs/guide/official-directory-readiness.md');
+    const navigation = read('docs/.vitepress/config.ts');
+    expect(png.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(png.readUInt32BE(16)).toBe(512);
+    expect(png.readUInt32BE(20)).toBe(512);
+    const social = readFileSync(resolve(repoRoot, 'docs/public/og-easyeda-mcp-pro.png'));
+    const logoSvg = read('docs/public/logo.svg');
+    const theme = read('docs/.vitepress/theme/custom.css');
+    expect(social.subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+    expect(social.readUInt32BE(16)).toBe(1200);
+    expect(social.readUInt32BE(20)).toBe(630);
+    expect(logoSvg).toContain('blue circuit cloud logo');
+    expect(logoSvg).toContain('#1350f0');
+    expect(logoSvg).toContain('#6ae2eb');
+    expect(logoSvg).not.toContain('#10362d');
+    expect(theme).toContain('--vp-c-brand-1: #174fe6;');
+    expect(theme).toContain('--vp-c-brand-1: #70d8f5;');
+    expect(navigation).toContain("content: '#020b23'");
+    expect(directory).toContain('supplied blue cloud-and-circuit');
+    expect(directory).toContain('**Submit as “With MCP”**');
+    expect(directory).toContain('does not\nreplace');
+    expect(directory).toContain('**30-character**');
+    expect(directory).toContain('**and a specific justification**');
+    expect(directory).toContain('**exact provider-issued token**');
+    expect(directory).toContain('unauthorized unofficial third-party');
+    const vendorTerms = read('docs/vendor-terms.md');
+    expect(vendorTerms).toContain('pro-api-sdk guide');
+    expect(vendorTerms).toContain('Apache-2.0');
+    expect(vendorTerms).toContain('do not** prove');
+    expect(directory).toContain('separate OpenAI listing and trademark authority');
+
+    expect(directory).toContain('does **not**');
+    expect(navigation).toContain("link: '/guide/official-directory-readiness'");
+  });
+
+  it('publishes distinct, truthful public Hosted terms and support routes', () => {
+    const terms = read('docs/guide/hosted-terms.md');
+    const support = read('docs/guide/hosted-support.md');
+    const privacy = read('docs/guide/privacy-and-support.md');
+    const config = read('docs/.vitepress/config.ts');
+
+    expect(terms).toContain('AGPL-3.0-only');
+    expect(terms).toContain('restricted');
+    expect(terms).toContain('not an official');
+    expect(terms).toContain('Account → Delete Cloud');
+    expect(terms).toContain('retained recovery backups');
+    expect(support).toContain('OAuth success alone');
+    expect(support).toContain('GitHub Issues');
+    expect(support).toContain('private security reporting');
+    expect(support).toContain('not** a private data-subject request channel');
+    expect(privacy).toContain('[Hosted Cloud terms](hosted-terms.md)');
+    expect(privacy).toContain('[dedicated support guide](hosted-support.md)');
+    expect(config).toContain("link: '/guide/hosted-terms'");
+    expect(config).toContain("link: '/guide/hosted-support'");
+  });
   it('links the canonical status page from VitePress navigation', () => {
     const config = read('docs/.vitepress/config.ts');
     expect(config).toContain("{ text: 'Remote Relay Status', link: '/REMOTE_RELAY_STATUS' }");

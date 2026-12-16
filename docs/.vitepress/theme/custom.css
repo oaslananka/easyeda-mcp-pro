@@ -1,10 +1,10 @@
 :root {
   --vp-font-family-base: 'IBM Plex Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
   --vp-font-family-mono: 'JetBrains Mono', 'IBM Plex Mono', Consolas, monospace;
-  --vp-c-brand-1: #206a50;
-  --vp-c-brand-2: #277e60;
-  --vp-c-brand-3: #348e6b;
-  --vp-c-brand-soft: rgba(32, 106, 80, 0.1);
+  --vp-c-brand-1: #174fe6;
+  --vp-c-brand-2: #216efa;
+  --vp-c-brand-3: #278de8;
+  --vp-c-brand-soft: rgba(35, 95, 235, 0.12);
   --ee-copper: #95683a;
   --ee-rail: #2f6e5b;
   --ee-surface: #f2f7f3;
@@ -18,10 +18,10 @@
   --vp-c-bg-alt: #090f1d;
   --vp-c-text-1: #f8fafc;
   --vp-c-text-2: #94a3b8;
-  --vp-c-brand-1: #38bdf8;
-  --vp-c-brand-2: #0ea5e9;
-  --vp-c-brand-3: #0284c7;
-  --vp-c-brand-soft: rgba(14, 165, 233, 0.12);
+  --vp-c-brand-1: #70d8f5;
+  --vp-c-brand-2: #49a1ff;
+  --vp-c-brand-3: #377cff;
+  --vp-c-brand-soft: rgba(64, 147, 255, 0.14);
   --vp-c-divider: rgba(255, 255, 255, 0.08);
   --ee-copper: #f59e0b;
   --ee-rail: #38bdf8;

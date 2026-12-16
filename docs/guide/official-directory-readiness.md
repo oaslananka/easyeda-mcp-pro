@@ -24,20 +24,64 @@ release and provider-review gates pass.
   execution and extension RPC tools especially carefully; do not expose
   unrestricted execution or claim unverified third-party authorization.
 
+## Correct OpenAI publishing route
+
+**Submit as “With MCP”**, using the Universal endpoint above. OpenAI's
+current public submission instructions require the live MCP address, a fresh
+Scan Tools snapshot, verified publisher and server domain, OAuth, test cases,
+and review materials directly in the portal. A ZIP containing `plugin.json`
+and `mcp.json` can be useful for private portability checks but **does not
+replace** the remote MCP submission, and existing private ChatGPT plugin
+records are not a public listing.
+
+The public listing can use the project-owned square 512×512
+[PNG logo](../logo-512.png), using the supplied blue cloud-and-circuit
+brand mark. The [SVG logo](../logo.svg) is its vector-traced site version;
+the submission icon package preserves the uploaded transparent artwork. The name **EasyEDA MCP Pro** is an independently
+maintained open-source integration, not a vendor endorsement. Keep the
+directory-facing short description within the current **30-character**
+limit, with at most three distinct starter prompts (each at most 128
+characters). Provide all four HTTPS listing URLs, including
+[Hosted terms](hosted-terms.md) and [support](hosted-support.md).
+
+Each discovered tool must expose truthful read-only, open-world and
+destructive hints, **and a specific justification** for each hint in the
+portal. The codebase tests explicit boolean hints for its 144 registered
+tools, but this is **not** evidence of an approved OpenAI tool scan or
+of all 144 portal justifications having passed human review.
+
+OpenAI public review additionally requires a real reviewer login without
+unavailable MFA/email/SMS steps, a current domain challenge served using
+the **exact provider-issued token**, five positive and three negative
+scenarios with expected result shapes, a genuine demo recording,
+appropriate country availability, and verified publisher identity. Do not
+invent a challenge token, an independent review account, or a completed
+privacy retention policy.
+
+**Provider-policy caveat:** OpenAI's published guidelines generally do not
+approve plugins that primarily act as unauthorized unofficial third-party
+connectors. An open-source EasyEDA extension SDK, a local project owner
+connecting their own editor, or the absence of vendor branding does **not**
+alone establish directory authorization. Determine the actual integration
+rights before making the required publication attestation. The [vendor terms and
+SDK evidence](../vendor-terms.md) distinguish documented third-party EEXT
+development from separate OpenAI listing and trademark authority. Do not send a
+vendor support request without separate owner approval.
+
 ## Before submitting
 
-| Requirement                                | Evidence or outstanding work                                                                                                                                                                                                                                                           |
-| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public HTTPS, transport, auth discovery    | Deployed 1.30.0; anonymous protected calls reject. Confirm with each provider's real scan.                                                                                                                                                                                             |
-| Actual ChatGPT and Claude account journeys | Not verified end-to-end for the release. Test web and supported mobile UI, OAuth, tool discovery, resource rendering, read, revoke and permitted native action.                                                                                                                        |
-| Publisher identity and domain              | Verify the intended OpenAI organization identity, Apps Management permission and the exact provider-issued domain challenge. Do not manufacture a token. Claude requires a Team or Enterprise organization and appropriate directory management permission.                            |
-| Rights to integration                      | Confirm the relevant EasyEDA extension/API usage, branding and third-party service authorization. OpenAI's unofficial-connector rule is material; an EEXT upload or open-source license alone is not approval of a directory listing.                                                  |
-| Public listing                             | Provide consistent publisher name, logo, description, category, website, documentation, privacy, support and terms URLs. Confirm live HTTPS access. Do not describe this independently maintained integration as vendor-endorsed.                                                      |
-| Privacy and retention                      | Publish accurate, owner-approved policies reflecting social identity, OAuth grants, paired-editor metadata, usage timestamps/counts, retention and deletion, relay data and recipient/processor categories. No invented retention promises.                                            |
-| Reviewer account                           | Missing. Prepare an isolated, populated, disposable review tenant and reachable editor fixture using a legitimate reviewer sign-in flow; no personal owner credentials, MFA bypass, shared production access, or cross-tenant access. Test externally and keep credentials out of Git. |
-| Tool metadata and examples                 | Run the platform scans for all exposed tools; verify effects and annotations. Execute and record each test case below against the review fixture.                                                                                                                                      |
-| MCP Apps media                             | Capture actual widget output, not the Cloud landing page. Claude requires 3–5 PNG carousel images at least 1000px wide with corresponding prompts.                                                                                                                                     |
-| External review                            | Not submitted or approved by these directories. Publish only after successful review and the separate public-rollout decision.                                                                                                                                                         |
+| Requirement                                | Evidence or outstanding work                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Public HTTPS, transport, auth discovery    | Deployed 1.30.0; anonymous protected calls reject. Confirm with each provider's real scan.                                                                                                                                                                                                                                                                                          |
+| Actual ChatGPT and Claude account journeys | Not verified end-to-end for the release. Test web and supported mobile UI, OAuth, tool discovery, resource rendering, read, revoke and permitted native action.                                                                                                                                                                                                                     |
+| Publisher identity and domain              | Verify the intended OpenAI organization identity, Apps Management permission and the exact provider-issued domain challenge. Do not manufacture a token. Claude requires a Team or Enterprise organization and appropriate directory management permission.                                                                                                                         |
+| Rights to integration                      | Confirm the relevant EasyEDA extension/API usage, branding and third-party service authorization. OpenAI's unofficial-connector rule is material; an EEXT upload or open-source license alone is not approval of a directory listing.                                                                                                                                               |
+| Public listing                             | Provide consistent publisher name, logo, description, category, website, documentation, privacy, support and terms URLs. Confirm live HTTPS access. Do not describe this independently maintained integration as vendor-endorsed. Public technical [Hosted terms](hosted-terms.md) and [support](hosted-support.md) are documented; these do not alone prove legal/policy approval. |
+| Privacy and retention                      | Publish accurate, owner-approved policies reflecting social identity, OAuth grants, paired-editor metadata, usage timestamps/counts, retention and deletion, relay data and recipient/processor categories. No invented retention promises.                                                                                                                                         |
+| Reviewer account                           | Missing. Prepare an isolated, populated, disposable review tenant and reachable editor fixture using a legitimate reviewer sign-in flow; no personal owner credentials, MFA bypass, shared production access, or cross-tenant access. Test externally and keep credentials out of Git.                                                                                              |
+| Tool metadata and examples                 | Run the platform scans for all exposed tools; verify effects and annotations. Execute and record each test case below against the review fixture.                                                                                                                                                                                                                                   |
+| MCP Apps media                             | Capture actual widget output, not the Cloud landing page. Claude requires 3–5 PNG carousel images at least 1000px wide with corresponding prompts.                                                                                                                                                                                                                                  |
+| External review                            | Not submitted or approved by these directories. Publish only after successful review and the separate public-rollout decision.                                                                                                                                                                                                                                                      |
 
 ## Privacy lifecycle acceptance
 
