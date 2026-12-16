@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.30.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.30.0...easyeda-mcp-pro-v1.30.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **cloud:** implement OpenAI publisher domain challenge without weakening OAuth ([#1289](https://github.com/oaslananka/easyeda-mcp-pro/issues/1289)) ([e1bd892](https://github.com/oaslananka/easyeda-mcp-pro/commit/e1bd8923c8c080997a92874f2a95e3b775dbe333))
+
 ## [1.30.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.29.1...easyeda-mcp-pro-v1.30.0) (2026-12-16)
 
 
