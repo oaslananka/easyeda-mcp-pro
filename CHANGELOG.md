@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.27.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.4...easyeda-mcp-pro-v1.27.0) (2026-12-16)
+
+
+### Features
+
+* **cloud:** agent discovery and premium user-first dark workspace ([#1272](https://github.com/oaslananka/easyeda-mcp-pro/issues/1272)) ([693e1b7](https://github.com/oaslananka/easyeda-mcp-pro/commit/693e1b783516bdceb1a0ecd5e833a0f5817511b6))
+
 ## [1.26.4](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.26.3...easyeda-mcp-pro-v1.26.4) (2026-12-15)
 
 
