@@ -3,6 +3,7 @@ import type { Express, Request, Response, RequestHandler } from 'express';
 import type { HostedAuth } from './hosted-auth.js';
 import type { HostedUsageStore } from './usage.js';
 import { CLOUD_CSS, CLOUD_JS } from './portal-assets.js';
+import { mountHostedAgentDiscovery, requestsPublicMarkdown } from './agent-discovery.js';
 import type { RemoteGateway } from '../remote/gateway.js';
 import { SERVER_VERSION } from '../config/version.js';
 
@@ -42,20 +43,29 @@ function asyncRoute(handler: (req: Request, res: Response) => Promise<void>): Re
 
 const workspaceNavigation = `<nav class="workspace-nav" aria-label="Workspace navigation">
 <p class="workspace-nav-label">Workspace</p>
-<a href="#start"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
+<a href="#start" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
 <a href="#extensions-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>EasyEDA devices</a>
 <a id="nav-connect-device" href="#pair-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>Connect a device</a>
-<a id="nav-ai-connections" href="#guided-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>AI connections</a>
+<a id="nav-ai-connections" href="#guided-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>Set up AI</a>
 <a href="#clients-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>AI permissions</a>
 <a href="#usage-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V4m7 15v-7"/></svg>Usage</a>
+<div class="workspace-nav-footer"><span aria-hidden="true">●</span> Scoped access · Your designs stay local</div>
 </nav>`;
 
 function page(title: string, body: string, state: 'sign-in' | 'consent' | 'account'): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
-<title>${escaped(title)} · EasyEDA MCP Pro Cloud</title><link rel="stylesheet" href="/assets/easyeda-cloud.css?v=${cssVersion}"></head>
+<title>${escaped(title)} · EasyEDA MCP Pro Cloud</title>
+<meta name="description" content="Connect your EasyEDA Pro schematic or PCB to an MCP AI assistant with optional OAuth-protected Cloud, explicit device pairing and scoped approvals. Local MCP stays account-free.">
+<meta name="robots" content="${state === 'consent' || state === 'account' ? 'noindex,nofollow' : 'index,follow,max-snippet:-1,max-image-preview:large'}">
+<meta property="og:type" content="website"><meta property="og:title" content="EasyEDA MCP Pro — Connect your editor to AI">
+<meta property="og:description" content="Local-first EasyEDA Pro MCP tools. Optional Cloud with OAuth, explicit pairing and scoped approvals.">
+<link rel="canonical" href="${state === 'consent' ? '/consent' : state === 'account' ? '/cloud' : '/'}">
+<link rel="describedby" href="/llms.txt"><link rel="alternate" type="text/markdown" href="/index.md">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"EasyEDA MCP Pro","headline":"Connect your EasyEDA Pro designs to MCP AI assistants","url":"https://easyeda-mcp-pro.oaslananka.dev/","description":"MCP tools for EasyEDA Pro with account-free local mode and optional OAuth-protected Cloud.","applicationCategory":"DeveloperApplication","operatingSystem":"Linux, Windows, macOS","dateModified":"2026-12-16","softwareHelp":"https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html"}</script>
+<link rel="stylesheet" href="/assets/easyeda-cloud.css?v=${cssVersion}"></head>
 <body><a class="skip-link" href="#cloud-root">Skip to main content</a><div class="wrap${state === 'account' ? ' workspace-shell' : ''}">
-<header class="nav"><a class="brand" href="/" aria-label="EasyEDA MCP Pro Cloud"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke="currentColor" stroke-width="1.8" fill="rgba(14, 165, 233, 0.15)"/><path d="M7 8h6M7 12h4M7 16h7M17 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="8" r="1.5" fill="currentColor"/><circle cx="17" cy="16" r="1.5" fill="currentColor"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/><circle cx="11" cy="12" r="1.5" fill="currentColor"/></svg></span><span class="brand-name">EasyEDA <span>MCP Pro</span></span></a><div class="nav-right"><span class="tag"><span class="tag-dot" aria-hidden="true"></span>Cloud preview</span><a class="nav-link" href="https://github.com/oaslananka/easyeda-mcp-pro">GitHub <span class="nav-arrow" aria-hidden="true">↗</span></a></div></header>
+<header class="nav"><a class="brand" href="/" aria-label="EasyEDA MCP Pro Cloud"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke="currentColor" stroke-width="1.8" fill="rgba(14, 165, 233, 0.15)"/><path d="M7 8h6M7 12h4M7 16h7M17 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="8" r="1.5" fill="currentColor"/><circle cx="17" cy="16" r="1.5" fill="currentColor"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/><circle cx="11" cy="12" r="1.5" fill="currentColor"/></svg></span><span class="brand-name">EasyEDA <span>MCP Pro</span></span></a><div class="nav-right"><span class="tag"><span class="tag-dot" aria-hidden="true"></span>Cloud preview</span><a class="nav-link" href="https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html">Docs</a><a class="nav-link" href="https://github.com/oaslananka/easyeda-mcp-pro">GitHub <span class="nav-arrow" aria-hidden="true">↗</span></a></div></header>
 ${state === 'account' ? workspaceNavigation : ''}
 <main id="cloud-root" tabindex="-1" data-page="${state}">${body}<p class="muted" id="notice" role="status" aria-live="polite"></p></main>
 <footer><span>EasyEDA MCP Pro Cloud · Preview</span><span>Your designs stay on your device. <a href="https://github.com/oaslananka/easyeda-mcp-pro">Use Local MCP without an account ↗</a></span></footer></div>
@@ -70,6 +80,7 @@ const signIn = (): string =>
 <p class="eyebrow">EASYEDA MCP PRO / CLOUD</p>
 <h1 id="landing-title" class="hero">Connect your EasyEDA workspace.</h1>
 <p class="subtitle">Link your editor to the AI assistant you use. Choose which design it may access and what it may do.</p>
+<h2 class="journey-heading">Three clear steps, full control</h2>
 <div class="journey" aria-label="How it works">
 <div class="journey-step"><span class="step-num">01</span><span><strong>Sign in</strong><small>Use your GitHub or Google account</small></span></div>
 <div class="journey-step"><span class="step-num">02</span><span><strong>Pair EasyEDA</strong><small>Enter a one-time code in MCP Bridge</small></span></div>
@@ -85,11 +96,17 @@ const signIn = (): string =>
 </div>
 <div class="auth-card-foot"><span class="privacy-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 6.5 12 13 4.5"/></svg></span><span>No new password. Your editor stays on your device. Authorized design data is shared with your connected assistant.</span></div>
 </section></div>
+<section class="local-route" aria-labelledby="local-route-title">
+<div><p class="section-kicker">LOCAL MCP · DEFAULT</p><h2 id="local-route-title">Prefer no account or cloud connection?</h2>
+<p>Use Local MCP to inspect your EasyEDA Pro design on your own computer. No Cloud account, device pairing or hosted subscription is needed. Your AI app connects directly to the local server; keep the Cloud option only when remote access fits your workflow. <a href="/glossary.md">Learn the terminology</a>.</p>
+</div><a class="btn secondary" href="https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html">Start with Local MCP ↗</a>
+</section>
+<section class="trust-section" aria-labelledby="trust-heading"><h2 id="trust-heading">Built around your control</h2>
 <div class="trust-strip" aria-label="Cloud safeguards">
 <div><span class="trust-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><span><strong>Local first</strong><small>Design files remain on your device</small></span></div>
 <div><span class="trust-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span><span><strong>Explicit pairing</strong><small>Only devices you connect</small></span></div>
 <div><span class="trust-mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span><span><strong>In your control</strong><small>Revoke access whenever you need</small></span></div>
-</div>`,
+</div></section>`,
     'sign-in',
   );
 
@@ -304,6 +321,7 @@ export function mountHostedPortal(
   usage?: HostedUsageStore,
 ): void {
   const requireSession = sessionRequired(auth);
+  const sendPublicMarkdown = mountHostedAgentDiscovery(app, auth.origin);
   // Static browser assets stay accessible before the optional owner-only /cloud* preview gate.
   // Keep the legacy routes for compatibility with already-open Cloud pages.
   app.get(['/assets/easyeda-cloud.css', '/cloud/app.css'], (_req, res) => {
@@ -318,6 +336,10 @@ export function mountHostedPortal(
   app.get(
     '/',
     asyncRoute(async (req, res) => {
+      if (requestsPublicMarkdown(req)) {
+        sendPublicMarkdown(req, res);
+        return;
+      }
       const user = await auth.getSessionUser(sessionHeaders(req));
       sendHtml(res, user ? account() : signIn());
     }),

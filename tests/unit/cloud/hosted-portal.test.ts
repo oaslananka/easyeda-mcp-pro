@@ -2180,6 +2180,111 @@ describe('Hosted Cloud consent keyboard recovery', () => {
   });
 });
 
+describe('Hosted Cloud public agent-discovery and content negotiation', () => {
+  it('serves actual public text, markdown and JSON manifests instead of an HTML catch-all', async () => {
+    await withPortal(async (base) => {
+      for (const path of ['/llms.txt', '/llms-full.txt', '/sitemap.md', '/AGENTS.md']) {
+        const response = await fetch(base + path);
+        expect(response.status, path).toBe(200);
+        expect(response.headers.get('content-type'), path).toMatch(/text\/(plain|markdown)/);
+        expect(await response.text(), path).toContain('EasyEDA MCP Pro');
+      }
+      for (const path of ['/agents.json', '/.well-known/agents.json']) {
+        const response = await fetch(base + path);
+        expect(response.status, path).toBe(200);
+        expect(response.headers.get('content-type')).toContain('application/json');
+        const payload = await response.json();
+        expect(payload).toMatchObject({
+          agentsJson: '0.1.0',
+          info: { title: expect.stringContaining('EasyEDA MCP Pro') },
+          sources: expect.any(Array),
+          flows: expect.any(Array),
+        });
+      }
+      for (const path of ['/agent-permissions.json', '/.well-known/agent-permissions.json']) {
+        const response = await fetch(base + path);
+        expect(response.status, path).toBe(200);
+        const payload = await response.json();
+        expect(payload).toMatchObject({
+          metadata: { schema_version: '1.0.0' },
+          strict: true,
+          resource_rules: expect.any(Array),
+          action_guidelines: expect.any(Array),
+        });
+        expect(JSON.stringify(payload)).toContain('easyeda.write');
+      }
+      const spec = await fetch(base + '/openapi.json');
+      expect(spec.status).toBe(200);
+      await expect(spec.json()).resolves.toMatchObject({
+        openapi: '3.1.0',
+        paths: { '/.well-known/oauth-protected-resource': expect.any(Object) },
+      });
+      const xml = await fetch(base + '/sitemap.xml');
+      expect(xml.status).toBe(200);
+      expect(xml.headers.get('content-type')).toContain('xml');
+      expect(await xml.text()).toContain('<url><loc>');
+      const missing = await fetch(base + '/no-such-agent-file-should-be-404');
+      // Unknown paths remain behind the hosted bearer-auth boundary.
+      expect(missing.status).toBe(401);
+    });
+  });
+
+  it('exposes canonical, structured metadata and an accurate public markdown twin', async () => {
+    await withPortal(async (base) => {
+      const landing = await fetch(base + '/');
+      const html = await landing.text();
+      for (const expected of [
+        'rel="canonical"',
+        'name="description"',
+        'property="og:title"',
+        'property="og:description"',
+        'application/ld+json',
+        'rel="describedby" href="/llms.txt"',
+        'rel="alternate" type="text/markdown"',
+      ])
+        expect(html).toContain(expected);
+      const jsonLdMatch = html.match(/<script type="application\/ld\+json">([^<]+)<\/script>/);
+      expect(jsonLdMatch).toBeTruthy();
+      expect(JSON.parse(jsonLdMatch![1])).toMatchObject({
+        '@type': 'SoftwareApplication',
+        headline: expect.any(String),
+        description: expect.any(String),
+        url: expect.stringContaining('easyeda-mcp-pro'),
+        dateModified: expect.any(String),
+      });
+      const markdown = await fetch(base + '/', { headers: { Accept: 'text/markdown' } });
+      expect(markdown.status).toBe(200);
+      expect(markdown.headers.get('content-type')).toContain('text/markdown');
+      expect(markdown.headers.get('link')).toContain('rel="canonical"');
+      const md = await markdown.text();
+      expect(md).toContain('title: EasyEDA MCP Pro');
+      expect(md).toContain('## Sitemap');
+      const explicitMarkdown = await fetch(base + '/index.md');
+      expect(explicitMarkdown.status).toBe(200);
+      expect(explicitMarkdown.headers.get('content-type')).toContain('text/markdown');
+      expect(await explicitMarkdown.text()).toContain('EasyEDA MCP Pro');
+      const protectedRoute = await fetch(base + '/cloud/api/me');
+      expect(protectedRoute.status).toBe(401);
+    });
+  });
+});
+
+describe('Hosted Cloud refined task navigation and dark visual identity', () => {
+  it('marks the current section accessibly, supports section tracking and preserves the dark-first design', async () => {
+    await withPortal(async (base) => {
+      const response = await fetch(base + '/cloud', { headers: { cookie: 'session=owner-a' } });
+      const html = await response.text();
+      expect(html).toContain('aria-current="location"');
+      expect(html).toContain('href="#clients-title"');
+      expect(CLOUD_JS).toContain('setActiveWorkspaceSection');
+      expect(CLOUD_JS).toContain('hashchange');
+      expect(CLOUD_CSS).toContain('.workspace-nav a[aria-current="location"]');
+      expect(CLOUD_CSS).toContain('prefers-reduced-motion:reduce');
+      expect(CLOUD_CSS).toContain('color-scheme:dark;');
+    });
+  });
+});
+
 describe('Hosted Cloud browser portal', () => {
   it('renders discoverable GitHub and Google sign-in with strict executable asset CSP', async () => {
     await withPortal(async (base) => {
