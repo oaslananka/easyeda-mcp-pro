@@ -32,6 +32,7 @@ A record can remain historically valid while being stale for a new release candi
 
 | EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated | Extension package | Evidence status | Validated  | Review by  |
 | -------------------- | ------------------------------------------- | -------------------- | --------------------- | ----------------- | --------------- | ---------- | ---------- |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.30.1               | 1.30.1                | 1.30.1            | Live validated  | 2026-12-16 | 2027-03-16 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.29.0               | 1.29.0                | 1.29.0            | Live validated  | 2026-12-16 | 2027-03-16 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.29.0               | 1.29.0                | 1.29.0            | Live validated  | 2026-12-16 | 2027-03-16 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.28.0               | 1.28.0                | 1.28.0            | Live validated  | 2026-12-16 | 2027-03-16 |
@@ -108,6 +109,50 @@ A record can remain historically valid while being stale for a new release candi
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-e679c6c-release-1301-readonly
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-e679c6c-release-1301-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                              |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                                       |
+| Electron                                 | `not independently recorded`                                                             |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured for this run.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                       |
+| Kernel                                   | `7.0.0-48-generic`                                                                       |
+| Architecture                             | `x86_64`                                                                                 |
+| Node.js used by validation server        | `24.23.0`                                                                                |
+| Validation package version               | `1.30.1`                                                                                 |
+| Fix version represented by evidence      | `1.30.1`                                                                                 |
+| Compatibility-sensitive base commit      | `e679c6cb21fb3775ca1904e34ddc7cdd86d77cb9`                                               |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                 |
+| Installed extension package metadata     | `1.30.1`                                                                                 |
+| Live-validated extension package SHA-256 | `26b4a0e6c4bcb9b313e8fb32b14135ee874b80d7c52b51d560d30db02e666d73`                       |
+| Live-validated extension package size    | `403635 bytes`                                                                           |
+| Loader-reported version                  | `1.30.1`                                                                                 |
+| Bridge contract                          | `1.0.0`                                                                                  |
+| Dispatcher                               | `baked`                                                                                  |
+| Method registry hash                     | `4ae75b786795fddb`                                                                       |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                        |
+
+The installed extension package and loader both reported version `1.30.1` during this validation.
+
+### Capability evidence
+
+| Capability                                                                    | Level  | Status   | Result                                                                                                                                                                                                                                | Evidence                                                                                                                                              |
+| ----------------------------------------------------------------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Exact 1.30.1 candidate archive imported into native editor and cold-restarted | `live` | `passed` | Candidate 403635-byte .eext SHA-256 26b4a0e6c4bc… imported in isolated native Extensions Manager; after full editor stop/relaunch, installed extension inventory reported 1.30.1; native doctor was connected with versionMatch true. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-e679c6c-local-readonly.json) |
+| Six required native read-only smoke checks on exact 1.30.1 candidate          | `live` | `passed` | Post-restart: system.getStatus, system.apiInventory, schematic.listNets, schematic.listComponents, bom.generate, design.erc all passed with write opt-in disabled, bridge 1.30.1, method hash 4ae75b786795fddb.                       | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-e679c6c-local-readonly.json) |
+| Five-file disposable project integrity after graceful close                   | `live` | `passed` | Five separate SHA-256 checks of isolated .eprj3, PCB and schematic files all match pretest hashes after session destroy and service stop; no design mutation was requested.                                                           | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-16-easyeda-4.1.128-e679c6c-local-readonly.json) |
+
+### Known limitations
+
+- The initial same-process smoke after extension import failed only the BOM gate because the active dispatcher still reported 1.30.0. After explicit session close, full native editor stop and restart, freshly installed version 1.30.1 passed every required read-only check. This version-lock protection was not weakened.
+- This run validated the exact release-branch source and official-style local .eext build on Ubuntu 26.04 EasyEDA Pro 4.1.128. HTTP OpenAI domain challenge security was verified by focused automated HTTP tests, not by a real provider-issued token or OpenAI external verification.
+- No write-mode smoke, external ChatGPT/Claude client acceptance, cross-account reviewer scenario or Windows/macOS native editor acceptance is claimed; all five disposable design files remained unchanged.
 
 ## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-0e3f702-local-export
 
