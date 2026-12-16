@@ -15,6 +15,7 @@ export function mountHostedAgentDiscovery(
 ): (req: Request, res: Response) => void {
   const site = origin.replace(/\/+$/, '');
   const docs = 'https://oaslananka.github.io/easyeda-mcp-pro';
+  const markdownDocs = 'https://raw.githubusercontent.com/oaslananka/easyeda-mcp-pro/main/docs';
   const updated = '2026-12-16';
   const title = 'EasyEDA MCP Pro';
   const summary =
@@ -72,26 +73,26 @@ export function mountHostedAgentDiscovery(
     '## Start here',
     '',
     '- [Local setup](' +
-      docs +
-      '/guide/getting-started.html): Account-free default installation and first schematic read.',
+      markdownDocs +
+      '/guide/getting-started.md): Account-free default installation and first schematic read.',
     '- [Cloud MCP connectors](' +
-      docs +
-      '/guide/cloud-ai-connectors.html): OAuth-protected optional Hosted Cloud setup.',
+      markdownDocs +
+      '/guide/cloud-ai-connectors.md): OAuth-protected optional Hosted Cloud setup.',
     '- [Local and Cloud modes](' +
-      docs +
-      '/REMOTE_MCP_MODES.html): Product choices, trust boundaries and limitations.',
+      markdownDocs +
+      '/REMOTE_MCP_MODES.md): Product choices, trust boundaries and limitations.',
     '',
     '## Reference and safety',
     '',
     '- [MCP tool reference](' +
-      docs +
-      '/reference/tools.html): Available operations, profiles and parameter guides.',
+      markdownDocs +
+      '/reference/tools.md): Available operations, profiles and parameter guides.',
     '- [Remote maturity status](' +
-      docs +
-      '/REMOTE_RELAY_STATUS.html): Experimental hosted readiness; not general-public certification.',
+      markdownDocs +
+      '/REMOTE_RELAY_STATUS.md): Experimental hosted readiness; not general-public certification.',
     '- [Security architecture](' +
-      docs +
-      '/security-architecture.html): Scoped authorization, explicit native approval and revocation.',
+      markdownDocs +
+      '/security-architecture.md): Scoped authorization, explicit native approval and revocation.',
     '- [Machine-readable public introduction](' +
       site +
       '/index.md): Markdown twin of the public site description.',
@@ -112,13 +113,16 @@ export function mountHostedAgentDiscovery(
       author: title,
     },
     strict: true,
+    // Rules describe browser DOM elements, not URLs. Strict mode leaves all
+    // unlisted actions denied; public documentation access is not API consent.
     resource_rules: [
-      { verb: 'read_content', selector: site + '/llms.txt', allowed: true },
-      { verb: 'read_content', selector: site + '/index.md', allowed: true },
-      { verb: 'read_metadata', selector: site + '/*', allowed: true },
-      { verb: 'follow_link', selector: site + '/*', allowed: true },
-      { verb: 'execute_script', selector: '*', allowed: false },
-      { verb: 'upload_file', selector: '*', allowed: false },
+      { verb: 'read_content', selector: 'main[data-page="sign-in"]', allowed: true },
+      { verb: 'read_metadata', selector: 'head', allowed: true },
+      {
+        verb: 'follow_link',
+        selector: 'main[data-page="sign-in"] a, header.nav a, footer a',
+        allowed: true,
+      },
     ],
     action_guidelines: [
       {
@@ -224,6 +228,20 @@ export function mountHostedAgentDiscovery(
             operationId: 'getOAuthProtectedResourceMetadata',
           },
         ],
+        fields: {
+          parameters: [],
+          responses: {
+            success: {
+              type: 'object',
+              required: ['resource', 'authorization_servers'],
+              properties: {
+                resource: { type: 'string' },
+                authorization_servers: { type: 'array', items: { type: 'string' } },
+                scopes_supported: { type: 'array', items: { type: 'string' } },
+              },
+            },
+          },
+        },
         links: [],
       },
     ],
@@ -232,11 +250,15 @@ export function mountHostedAgentDiscovery(
   const visitorGuide = [
     '# EasyEDA MCP Pro — public agent use guide',
     '',
-    '## Scope and product choice',
+    '## Installation',
     '',
     'Use the account-free Local MCP by default. The optional Hosted Cloud requires signed-in OAuth client authorization and deliberate device/project selection. It is experimental, not a general-public production certification.',
     '',
-    '## Safe tool use',
+    '## Configuration',
+    '',
+    'For Hosted Cloud, configure the MCP client with the published OAuth-protected MCP endpoint and pair the editor using the signed-in workspace. For Local, follow the account-free setup guide.',
+    '',
+    '## Usage',
     '',
     'Prefer reads before proposing design changes. Native writes/exports require the authorized user and applicable approval. Never bypass project scopes, client grants, revocation, or high-risk confirmation.',
     '',
@@ -319,7 +341,9 @@ export function mountHostedAgentDiscovery(
     'http://www.sitemaps.org/schemas/sitemap/0.9',
     'urlset',
   );
-  for (const path of ['/', '/sign-in', '/index.md']) {
+  // XML sitemap lists canonical HTML entry points only. Sign-in and its
+  // Markdown alternate are deliberately not duplicate search-index pages.
+  for (const path of ['/']) {
     const entry = sitemap.ele('url');
     entry.ele('loc').txt(site + path);
     entry.ele('lastmod').txt(updated);
@@ -336,7 +360,8 @@ export function mountHostedAgentDiscovery(
     res.json(value);
   };
   const markdownTwin = (_req: Request, res: Response): void => {
-    res.setHeader('Link', '<' + site + '/>; rel="canonical"');
+    res.setHeader('Link', '<' + site + '/>; rel="canonical", </llms.txt>; rel="describedby"');
+    res.vary('Accept');
     text(res, markdown, 'text/markdown; charset=utf-8');
   };
 
@@ -375,6 +400,5 @@ export function mountHostedAgentDiscovery(
 }
 
 export function requestsPublicMarkdown(req: Request): boolean {
-  const accept = String(req.get('accept') ?? '').toLowerCase();
-  return accept.split(',').some((value) => value.split(';', 1)[0]?.trim() === 'text/markdown');
+  return req.accepts(['html', 'text/markdown']) === 'text/markdown';
 }
