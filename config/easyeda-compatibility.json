@@ -19,8 +19,8 @@
         "versionProvenance": "Installed CLI --help and isolated native doctor 4.1.128.eafc08c8; genuine GUI focused Schematic1 / P1, bridge smoke reported 4.1.128.",
         "electronVersion": "not independently recorded",
         "chromiumVersion": "not independently recorded",
-        "electronVersionProvenance": "Not measured for this run.",
-        "chromiumVersionProvenance": "Not measured for this run."
+        "electronVersionProvenance": "Electron version not independently measured for this run.",
+        "chromiumVersionProvenance": "Chromium version not independently measured for this run."
       },
       "server": {
         "validationPackageVersion": "1.30.1",
