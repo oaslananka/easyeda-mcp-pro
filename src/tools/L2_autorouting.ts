@@ -1,8 +1,12 @@
-import * as fs from 'node:fs';
-import * as path from 'node:path';
 import { z } from 'zod';
 import { type ToolDefinition, type ToolContext } from './types.js';
 import { type EnvConfig } from '../config/env.js';
+import {
+  deliverArtifact,
+  artifactDeliveryShape,
+  artifactDeliveryFields,
+  hostedArtifactPathError,
+} from './artifact-delivery.js';
 import { planFloorplan, type FloorplanInput } from '../pcb-layout/floorplan.js';
 import {
   applyLayoutOperations,
@@ -54,7 +58,7 @@ function registerFloorplanTool(registry: { register: (def: ToolDefinition) => vo
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: false,
       openWorldHint: false,
     },
@@ -645,7 +649,7 @@ function writeRouteContextFile(
   data: unknown,
   requestedPath: string | undefined,
   defaultFileName: string,
-): { ok: boolean; filePath?: string; byteLength?: number; error?: string } {
+): ReturnType<typeof deliverArtifact> {
   if (
     data === undefined ||
     data === null ||
@@ -659,16 +663,7 @@ function writeRouteContextFile(
   }
   const buffer = Buffer.from(binary.base64, 'base64');
   const fileName = binary.fileName || defaultFileName;
-  const artifactDir = path.resolve(ctx.config.artifactDir);
-  const target = requestedPath ? path.resolve(requestedPath) : path.resolve(artifactDir, fileName);
-  const relative = path.relative(artifactDir, target);
-  if (relative.startsWith('..') || path.isAbsolute(relative)) {
-    return { ok: false, error: 'File path must be inside the artifact directory.' };
-  }
-  const parentDir = path.dirname(target);
-  if (!fs.existsSync(parentDir)) fs.mkdirSync(parentDir, { recursive: true });
-  fs.writeFileSync(target, buffer);
-  return { ok: true, filePath: target, byteLength: buffer.byteLength };
+  return deliverArtifact(ctx, buffer, requestedPath, fileName);
 }
 
 function registerExportRouteContextTool(registry: { register: (def: ToolDefinition) => void }) {
@@ -688,15 +683,19 @@ function registerExportRouteContextTool(registry: { register: (def: ToolDefiniti
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: true,
-      idempotentHint: true,
+      destructiveHint: false,
+      idempotentHint: false,
       openWorldHint: false,
     },
     inputSchema: z.object({
       projectId: z.string().min(1),
-      filePath: z.string().optional(),
+      filePath: z
+        .string()
+        .optional()
+        .describe('Local only: new path in ARTIFACT_DIR. Omit in Cloud for inline content.'),
     }),
     outputSchema: z.object({
+      ...artifactDeliveryShape,
       project_id: z.string(),
       artifact_path: z.string().optional(),
       byte_length: z.number().int().nonnegative().optional(),
@@ -706,6 +705,9 @@ function registerExportRouteContextTool(registry: { register: (def: ToolDefiniti
     }),
     handler: async (ctx: ToolContext, params: unknown) => {
       const { projectId, filePath } = params as { projectId: string; filePath?: string };
+      const pathError = hostedArtifactPathError(ctx, filePath);
+      if (pathError)
+        return { project_id: projectId, exported: false, not_available: true, error: pathError };
       try {
         const result = await ctx.bridge.call('pcb.exportRouteContext', {
           fileName: `${projectId}-route-context`,
@@ -727,7 +729,7 @@ function registerExportRouteContextTool(registry: { register: (def: ToolDefiniti
         return {
           project_id: projectId,
           artifact_path: written.filePath,
-          byte_length: written.byteLength,
+          ...artifactDeliveryFields(written),
           exported: true,
         };
       } catch (err) {

@@ -1293,7 +1293,7 @@ export function registerSchematicLayoutTools(
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: false,
       openWorldHint: false,
     },

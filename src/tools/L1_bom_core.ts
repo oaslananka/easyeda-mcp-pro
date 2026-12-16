@@ -375,7 +375,7 @@ function registerBomCoreTools(
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: _config.MCP_BRIDGE_BACKEND !== 'remote_relay',
       openWorldHint: false,
     },
     inputSchema: z.object({

@@ -385,17 +385,30 @@ const ROUTINE_PROJECT_WRITES = new Set([
   'easyeda_pcb_add_silkscreen_line',
 ]);
 
+// These exact bounded edits were already eligible for a verified native same-design
+// grant. The MCP hint also covers overwriting existing fields; it is not itself
+// a native authorization decision. Never extend this exception to deletions,
+// external effects, unknown tools or high-risk operations.
+const REVIEWED_ROUTINE_OVERWRITES = new Set([
+  'easyeda_schematic_modify_primitive',
+  'easyeda_schematic_set_pin_no_connect',
+  'easyeda_schematic_set_title_block',
+  'easyeda_project_save',
+  'easyeda_pcb_modify_component',
+]);
+
 export function projectSessionConsentEligible(tool: ToolDefinition): boolean {
-  if (tool.risk === 'high' || tool.annotations.destructiveHint) return false;
+  if (tool.risk === 'high') return false;
   const effect = sideEffectForTool(tool);
   if (remoteRiskForTool(tool) === 'export') {
-    return effect === 'artifact-write';
+    return effect === 'artifact-write' && tool.annotations.destructiveHint !== true;
   }
   return (
     tool.risk === 'medium' &&
     tool.confirmWrite &&
     effect === 'design-mutation' &&
-    ROUTINE_PROJECT_WRITES.has(tool.name)
+    ROUTINE_PROJECT_WRITES.has(tool.name) &&
+    (tool.annotations.destructiveHint !== true || REVIEWED_ROUTINE_OVERWRITES.has(tool.name))
   );
 }
 

@@ -1313,6 +1313,7 @@ function registerSchematicWriteTools(
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
+      destructiveHint: true,
       idempotentHint: false,
       openWorldHint: false,
     },
@@ -1392,7 +1393,7 @@ function registerSchematicWriteTools(
       readOnlyHint: false,
       idempotentHint: true,
       openWorldHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
     },
     inputSchema: setPinNoConnectInputSchema,
     outputSchema: z.object({
@@ -1832,6 +1833,7 @@ function registerSchematicWriteTools(
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
+      destructiveHint: true,
       idempotentHint: false,
       openWorldHint: false,
     },
@@ -1921,6 +1923,7 @@ function registerSchematicWriteTools(
     version: '1.1.0',
     annotations: {
       readOnlyHint: false,
+      destructiveHint: true,
       idempotentHint: false,
       openWorldHint: false,
     },

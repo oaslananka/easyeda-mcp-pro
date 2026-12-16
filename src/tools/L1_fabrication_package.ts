@@ -435,7 +435,7 @@ export function registerFabricationPackageTools(registry: ToolRegistry): void {
     version: '1.0.0',
     annotations: {
       readOnlyHint: false,
-      destructiveHint: false,
+      destructiveHint: true,
       idempotentHint: true,
       openWorldHint: false,
     },
