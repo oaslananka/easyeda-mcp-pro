@@ -312,6 +312,88 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
   .workspace-nav a svg{width:16px;height:16px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+
+/* Contemporary engineering-workspace finish: calm dark depth and clear active wayfinding. */
+:root{
+  --accent:#76d5c5;--accent-rgb:118 213 197;
+  --primary:#176c74;--primary-hover:#12565f;
+  --muted:#b7c6d7;--surface:#161f2b;--surface-muted:#111a25;
+}
+body{
+  background:radial-gradient(ellipse 900px 450px at 75% -240px,rgb(var(--accent-rgb)/.105),transparent 80%),var(--canvas);
+}
+.workspace-shell>.nav{border-bottom-color:rgb(var(--edge-rgb)/.11)}
+.nav{border-bottom-color:rgb(var(--edge-rgb)/.12)}
+.brand-name{letter-spacing:-.035em}
+.mark{background:linear-gradient(150deg,rgb(var(--accent-rgb)/.18),rgb(var(--accent-rgb)/.045));border-color:rgb(var(--accent-rgb)/.27)}
+.nav-link{transition:color .15s ease}
+.nav-link:hover{color:var(--accent)}
+.workspace-head{margin-bottom:30px}
+.workspace-head .eyebrow{letter-spacing:.18em}
+.workspace-title{font-weight:750}
+.workspace-desc{line-height:1.65}
+.account-identity{border-color:rgb(var(--edge-rgb)/.13);box-shadow:0 6px 22px rgb(0 0 0/.10)}
+.panel,.auth-card{
+  background:linear-gradient(155deg,rgb(27 39 53/.98),rgb(18 27 39/.99));
+  border:1px solid rgb(var(--edge-rgb)/.125);
+  box-shadow:0 10px 30px rgb(0 0 0/.10),inset 0 1px 0 rgb(255 255 255/.025);
+}
+.panel{border-radius:18px}
+.panel:focus-within{border-color:rgb(var(--accent-rgb)/.32)}
+.guided-panel{border-color:rgb(var(--accent-rgb)/.24);background:linear-gradient(125deg,rgb(25 47 55/.96),rgb(18 28 41/.99) 65%)}
+.section-kicker{letter-spacing:.15em}
+.section-heading{min-height:35px}
+.section-description{color:var(--muted)}
+.journey-heading,.trust-section>h2{font-size:15px;color:var(--ink);letter-spacing:-.015em;font-weight:710;margin:0 0 14px}
+.journey{border-top:1px solid rgb(var(--edge-rgb)/.08)}
+.journey-step{border-top:none;border-bottom:1px solid rgb(var(--edge-rgb)/.10)}
+.trust-section{margin-top:40px}
+.trust-section .trust-strip{margin-top:12px}
+.auth-card{border-radius:20px;box-shadow:0 18px 45px rgb(0 0 0/.18)}
+.btn{transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
+.btn:not(.subtle):not(.secondary):not(.danger){box-shadow:0 6px 18px rgb(13 102 102/.16)}
+.btn:not(.subtle):not(.secondary):not(.danger):hover{box-shadow:0 7px 22px rgb(13 102 102/.24)}
+.workspace-nav{border-right-color:rgb(var(--edge-rgb)/.13);gap:5px;padding-right:18px}
+.workspace-nav-label{color:var(--muted);margin-bottom:12px}
+.workspace-nav a{position:relative;border-radius:11px;transition:background .16s,border-color .16s,color .16s}
+.workspace-nav a:hover{color:var(--ink);border-color:rgb(var(--accent-rgb)/.20)}
+.workspace-nav a[aria-current="location"]{
+  color:var(--ink);background:linear-gradient(92deg,rgb(var(--accent-rgb)/.16),rgb(var(--accent-rgb)/.045));
+  border-color:rgb(var(--accent-rgb)/.27);
+  box-shadow:inset 0 0 0 1px rgb(var(--accent-rgb)/.025)
+}
+.workspace-nav a[aria-current="location"] svg{color:var(--accent)}
+.workspace-nav a[aria-current="location"]:before{
+  content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)
+}
+.workspace-nav-footer{font-size:11px;line-height:1.55;color:var(--muted);margin:22px 12px 0;padding-top:16px;border-top:1px solid rgb(var(--edge-rgb)/.1)}
+.workspace-nav-footer span{color:var(--success);margin-right:5px}
+.usage-stat,.guided-instructions,.guided-status,.empty,.session{
+  background:rgb(9 16 26/.25);border-color:rgb(var(--edge-rgb)/.12)
+}
+.workspace-shell [id]{scroll-margin-top:32px}
+@media(max-width:1050px){
+  .workspace-nav{border-bottom-color:rgb(var(--edge-rgb)/.13)}
+  .workspace-nav a[aria-current="location"]{border-color:rgb(var(--accent-rgb)/.35)}
+  .workspace-nav-footer{flex-basis:100%;margin:8px 0 0}
+}
+@media(max-width:640px){
+  .workspace-nav{gap:8px}
+  .workspace-nav-footer{grid-column:1/-1}
+  .panel,.auth-card{border-radius:16px}
+  .nav-right{gap:10px}
+  .nav-link{font-size:12px}
+}
+
+
+.local-route{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:22px 26px;margin-top:26px;border:1px solid rgb(var(--accent-rgb)/.18);border-radius:16px;background:rgb(var(--accent-rgb)/.055)}
+.local-route .section-kicker{margin-bottom:6px}
+.local-route h2{font-size:17px;letter-spacing:-.025em;margin:0 0 6px}
+.local-route p:not(.section-kicker){color:var(--muted);font-size:13px;max-width:760px;line-height:1.65;margin:0}
+.local-route .btn{flex-shrink:0;white-space:nowrap}
+@media(max-width:760px){.local-route{flex-direction:column;align-items:stretch;padding:20px}.local-route .btn{width:100%}}
+
 `;
 
 export const CLOUD_JS = String.raw`
@@ -421,6 +503,46 @@ export const CLOUD_JS = String.raw`
     });
   }
   if (page === 'account') {
+    // The workspace is a single task page. A navigation click takes the owner
+    // to a real section, not a simulated tab, while the active destination is
+    // visible to sighted and screen-reader users.
+    const workspaceLinks = typeof document.querySelectorAll === 'function'
+      ? Array.from(document.querySelectorAll('.workspace-nav a[href^="#"]')) : [];
+    let navigationClickAt = 0;
+    const setActiveWorkspaceSection = (destination) => {
+      const target = String(destination || '#start');
+      workspaceLinks.forEach((link) => {
+        if (link.getAttribute('href') === target) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    };
+    setActiveWorkspaceSection(window.location.hash || '#start');
+    workspaceLinks.forEach((link) => {
+      link.addEventListener('click', () => {
+        navigationClickAt = Date.now();
+        setActiveWorkspaceSection(link.getAttribute('href'));
+      });
+    });
+    window.addEventListener('hashchange', () => {
+      setActiveWorkspaceSection(window.location.hash || '#start');
+    });
+    if (typeof window.IntersectionObserver === 'function') {
+      // Observe headings, rather than cards whose heights change during async
+      // data loading. No scroll listener or layout work on every paint.
+      const observer = new window.IntersectionObserver((entries) => {
+        // Prefer the deliberate destination while anchor scrolling settles.
+        if (Date.now() - navigationClickAt < 900) return;
+        const visible = entries.filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        const id = visible[0]?.target?.id;
+        if (id) setActiveWorkspaceSection('#' + id);
+      }, { rootMargin: '-8% 0px -75% 0px', threshold: 0 });
+      workspaceLinks.forEach((link) => {
+        const selector = link.getAttribute('href');
+        const target = selector?.startsWith('#') ? document.getElementById(selector.slice(1)) : null;
+        if (target) observer.observe(target);
+      });
+    }
     // The URL is public configuration, never a bearer token or extension WSS link.
     const mcpUrl = (window.location.origin || 'https://easyeda-mcp-pro.oaslananka.dev') + '/mcp';
     const firstQuestionForSelectedDocument = () =>
@@ -543,10 +665,12 @@ export const CLOUD_JS = String.raw`
     // Direct navigation also opens a collapsed setup panel for returning owners.
     get('nav-connect-device')?.addEventListener('click', (event) => {
       event?.preventDefault();
+      window.history?.pushState?.(null, '', '#pair-title');
       focusStep('pairing-setup-summary', 'pairing-setup');
     });
     get('nav-ai-connections')?.addEventListener('click', (event) => {
       event?.preventDefault();
+      window.history?.pushState?.(null, '', '#guided-choice');
       focusStep('guided-choice-summary', 'guided-choice');
     });
     const disclosureStates = new Map();

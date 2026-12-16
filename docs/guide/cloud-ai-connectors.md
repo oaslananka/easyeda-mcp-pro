@@ -1,10 +1,12 @@
 # Connect EasyEDA MCP Pro Cloud to AI agents
 
-> **Status:** Experimental owner-restricted Hosted Cloud pilot, not general
-> availability. Public rollout [#850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)
-> remains HOLD. See [Canonical Remote Relay status](../REMOTE_RELAY_STATUS.md)
-> for the recorded deployed version, live acceptance evidence and remaining
-> gates. Local MCP remains account-free.
+> **Status:** The real-editor owner-pilot acceptance in
+> [#850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850) is **closed**.
+> Hosted Cloud is still an Experimental owner-restricted pilot, not general
+> availability; broader public rollout remains HOLD. See
+> [Canonical Remote Relay status](../REMOTE_RELAY_STATUS.md) for the exact
+> deployed version and separately unverified public-release boundaries.
+> Local MCP remains account-free.
 
 ## One MCP endpoint, multiple agent hosts
 
@@ -16,6 +18,21 @@ Hosted Cloud requires HTTPS Streamable HTTP, OAuth 2.1 authorization
 discovery, PKCE, resource-bound access tokens, and a paired EasyEDA Pro
 extension with an **explicitly selected** real schematic or PCB. The local
 MCP server stays account-free and offline by default.
+
+### Public agent discovery (no design access)
+
+The Cloud site also offers **public, read-only descriptions** for MCP clients,
+search engines and agents. These do not authenticate a client or authorize any
+EasyEDA design operation:
+
+- [llms.txt](https://easyeda-mcp-pro.oaslananka.dev/llms.txt) and [llms-full.txt](https://easyeda-mcp-pro.oaslananka.dev/llms-full.txt) — human-readable product/connection references.
+- [Public Markdown overview](https://easyeda-mcp-pro.oaslananka.dev/index.md), [sitemap](https://easyeda-mcp-pro.oaslananka.dev/sitemap.md) and [glossary](https://easyeda-mcp-pro.oaslananka.dev/glossary.md) — readable summaries and terminology.
+- [agents.json](https://easyeda-mcp-pro.oaslananka.dev/agents.json), [agent-permissions.json](https://easyeda-mcp-pro.oaslananka.dev/agent-permissions.json) and [OpenAPI](https://easyeda-mcp-pro.oaslananka.dev/openapi.json) — discovery of the **existing** protected MCP transport and OAuth/resource boundaries. The OpenAPI document is a narrow public discovery description, not a REST replacement for MCP.
+
+Only these documentation paths are intended for unauthenticated reading.
+The Cloud workspace, device management and `/mcp` continue to enforce their
+own OAuth/session, project and native-approval boundaries. Discovery does **not**
+claim A2A, commerce/checkout or other unsupported protocols.
 
 Set `MCP_APPS_ENABLED=true` on Hosted Cloud to expose the standard read-only
 project-review MCP Apps widget. The underlying tools still work without a UI.
@@ -44,8 +61,9 @@ client supplies `Mcp-Method`, per-request version metadata and no
    reports `bridge_connected: false` and `status: degraded` until the owner's
    paired, focused project is reachable. After that check passes, verify
    read-only schematic/PCB inventory on a **disposable** project.
-4. Revoke client access and confirm the old token cannot read again; use a
-   second independently authenticated user to prove owner isolation.
+4. Revoke client access and confirm the old token cannot read again. Cross-account
+   tenant isolation is covered separately by synthetic automated regression tests,
+   not a mandatory long-running manual prerequisite for a usable owner workflow.
 5. For a separately authorized disposable write, require native
    `confirmWrite` and remote one-time approval, then cold-reopen the design
    to verify disk persistence. Do not treat an API response `true` or an
