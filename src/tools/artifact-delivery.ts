@@ -93,7 +93,7 @@ function writeNewArtifact(root: string, target: string, bytes: Buffer): void {
     fs.constants.O_WRONLY |
       fs.constants.O_CREAT |
       fs.constants.O_EXCL |
-      (fs.constants.O_NOFOLLOW ?? 0),
+      (Object.hasOwn(fs.constants, 'O_NOFOLLOW') ? fs.constants.O_NOFOLLOW : 0),
     0o600,
   );
   try {
