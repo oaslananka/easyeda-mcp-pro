@@ -2222,7 +2222,15 @@ describe('Hosted Cloud public agent-discovery and content negotiation', () => {
       const xml = await fetch(base + '/sitemap.xml');
       expect(xml.status).toBe(200);
       expect(xml.headers.get('content-type')).toContain('xml');
-      expect(await xml.text()).toContain('<url><loc>');
+      expect(xml.headers.get('x-content-type-options')).toBe('nosniff');
+      const { create } = await import('xmlbuilder2');
+      const document = create(await xml.text()).root();
+      expect(document.node.localName).toBe('urlset');
+      expect(document.node.namespaceURI).toBe('http://www.sitemaps.org/schemas/sitemap/0.9');
+      const locations = Array.from(document.node.getElementsByTagName('loc')).map(
+        (element) => element.textContent,
+      );
+      expect(locations).toEqual([base + '/', base + '/sign-in', base + '/index.md']);
       const missing = await fetch(base + '/no-such-agent-file-should-be-404');
       // Unknown paths remain behind the hosted bearer-auth boundary.
       expect(missing.status).toBe(401);

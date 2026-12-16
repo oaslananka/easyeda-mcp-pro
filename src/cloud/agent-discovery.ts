@@ -1,4 +1,5 @@
 import type { Express, Request, Response } from 'express';
+import { create } from 'xmlbuilder2';
 import { SERVER_VERSION } from '../config/version.js';
 
 /**
@@ -313,36 +314,17 @@ export function mountHostedAgentDiscovery(
     '',
   ].join('\n');
 
-  // A sitemap is an XML document, not HTML. Encode every text value before
-  // assembling the fixed set of public locations.
-  const encodeXmlText = (value: string): string =>
-    value
-      .replaceAll('&', '&amp;')
-      .replaceAll('<', '&lt;')
-      .replaceAll('>', '&gt;')
-      .replaceAll('"', '&quot;')
-      .replaceAll("'", '&apos;');
-
-  // Express sends this explicitly as application/xml with nosniff. Keep
-  // the XML bytes separate from the HTML and generic text response paths.
-  const makeSitemap = (): Buffer => {
-    const chunks = [
-      '<?xml version="1.0" encoding="UTF-8"?>\n',
-      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ];
-    for (const path of ['/', '/sign-in', '/index.md']) {
-      chunks.push(
-        '<url><loc>',
-        encodeXmlText(site + path),
-        '</loc><lastmod>',
-        encodeXmlText(updated),
-        '</lastmod></url>',
-      );
-    }
-    chunks.push('</urlset>');
-    return Buffer.from(chunks.join(''), 'utf8');
-  };
-  const sitemapBytes = makeSitemap();
+  // Build XML elements and text nodes instead of interpolating markup.
+  const sitemap = create({ version: '1.0', encoding: 'UTF-8' }).ele(
+    'http://www.sitemaps.org/schemas/sitemap/0.9',
+    'urlset',
+  );
+  for (const path of ['/', '/sign-in', '/index.md']) {
+    const entry = sitemap.ele('url');
+    entry.ele('loc').txt(site + path);
+    entry.ele('lastmod').txt(updated);
+  }
+  const sitemapBytes = Buffer.from(sitemap.end(), 'utf8');
 
   const text = (res: Response, value: string, contentType = 'text/plain; charset=utf-8'): void => {
     res.setHeader('Content-Type', contentType);
