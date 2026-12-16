@@ -6,6 +6,7 @@ import type { EnvConfig } from '../config/env.js';
 import { createHostedAuth, type HostedAuth, type HostedAuthSettings } from './hosted-auth.js';
 import { HostedUsageStore } from './usage.js';
 import { HostedDeviceResumeStore } from './device-resume.js';
+import { installHostedOwnerErasure } from './owner-erasure.js';
 import { parseTrustedProxyIp } from './trusted-ingress.js';
 
 export interface HostedCloudSettings extends Omit<HostedAuthSettings, 'database'> {
@@ -138,6 +139,7 @@ export async function createHostedCloudRuntime(
     auth.installGrantProtection();
     const usage = new HostedUsageStore(database);
     const devices = new HostedDeviceResumeStore(database);
+    installHostedOwnerErasure(database);
     return { auth, usage, devices, close: () => database.close() };
   } catch (error) {
     database.close();

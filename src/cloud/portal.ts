@@ -49,6 +49,7 @@ const workspaceNavigation = `<nav class="workspace-nav" aria-label="Workspace na
 <a id="nav-ai-connections" href="#guided-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>AI connections</a>
 <a href="#clients-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>AI clients</a>
 <a href="#usage-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V4m7 15v-7"/></svg>Usage</a>
+<a href="#account-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Account</a>
 <div class="workspace-nav-footer"><div class="nav-usage"><div class="nav-usage-heading"><strong>Monthly tool calls</strong><span id="monthly-percent">—</span></div><progress id="monthly-meter" max="10000" value="0" aria-label="Monthly reference usage"></progress><p id="monthly-count">Checking usage…</p><small id="monthly-reset">Preview · No enforced limit</small><a href="#usage-title" class="nav-usage-link">View usage →</a></div><div class="nav-security"><span aria-hidden="true">●</span> Scoped access · No automatic design upload</div></div>
 </nav>`;
 
@@ -192,7 +193,21 @@ const account = (): string =>
 <button class="btn subtle small" id="refresh-clients" type="button">↻ Refresh</button></div>
 <p class="section-description">Review each client's permissions. Each MCP client has its own Read, Write, Export and Admin permissions. Manage access here. For verified clients and selected projects, EasyEDA asks once to allow eligible routine edits or local exports while that client and design remain authorized; high-risk actions still need individual approval. Revoke client access here to stop its future calls.</p>
 <div id="clients" aria-live="polite"><div class="empty">Checking authorizations…</div></div></section>
-<div class="account-actions"><button id="sign-out" class="btn subtle small" type="button">Sign out</button></div>`,
+<section class="panel account-panel" data-workspace-view="account-title" aria-labelledby="account-title">
+<div class="section-heading"><div><p class="section-kicker">ACCOUNT CONTROLS</p><h2 id="account-title" tabindex="-1">Account &amp; privacy</h2></div></div>
+<p class="section-description">Review what Cloud processes and revoke client or editor access independently. Your local EasyEDA projects are not deleted by Cloud account actions.</p>
+<p class="section-description"><a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html" target="_blank" rel="noopener noreferrer">Privacy, data handling and support</a> — this pilot does not promise immediate removal from retained backups or external AI services.</p>
+<div class="account-actions"><button id="sign-out" class="btn subtle small" type="button">Sign out</button></div>
+<details class="account-danger" id="account-delete-details">
+<summary>Delete Cloud account</summary>
+<p class="section-description">This permanently removes your Cloud account and active OAuth, editor and permission records from the live service. It does not delete your local EasyEDA designs, backups retained for recovery or data held by third-party AI clients. Deletion cannot be undone.</p>
+<p class="section-description">For security, you must have signed in within the past 10 minutes. Sign out and sign in again first if needed.</p>
+<label for="account-delete-confirm">Type <strong>DELETE MY CLOUD ACCOUNT</strong> to confirm</label>
+<input id="account-delete-confirm" name="account-delete-confirm" type="text" spellcheck="false" autocomplete="off" aria-describedby="account-delete-description">
+<p id="account-delete-description" class="muted">The delete button is disabled until the phrase matches. No design files are removed from your computer.</p>
+<button id="account-delete-submit" class="btn danger" type="button" disabled>Delete my Cloud account</button>
+<p id="account-delete-status" role="status" aria-live="polite"></p>
+</details></section>`,
     'account',
   );
 

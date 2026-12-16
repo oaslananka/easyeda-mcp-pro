@@ -127,6 +127,16 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .clients-panel{margin-top:20px}
 .clients-panel .empty{padding:16px}
 .account-actions{display:flex;justify-content:flex-end;margin-top:24px}
+.account-panel .section-description{max-width:760px}
+.account-danger{margin-top:22px;border:1px solid rgb(var(--danger-rgb)/.25);background:var(--surface-muted);padding:16px 18px;border-radius:12px;max-width:760px}
+.account-danger summary{color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;min-height:36px}
+.account-danger summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.account-danger label{display:block;margin:16px 0 8px;font-size:13px;color:var(--ink)}
+.account-danger input{display:block;min-height:44px;width:100%;max-width:380px;color:var(--ink);background:var(--canvas);border:1px solid var(--edge);border-radius:9px;padding:10px 12px;font:inherit}
+.account-danger input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.account-danger .btn{margin-top:12px}
+.account-danger .muted,.account-danger [role="status"]{font-size:12px;line-height:1.6}
+
 .notice{background:var(--surface-muted);border:1px solid rgb(var(--accent-rgb)/0.25);color:var(--muted);border-radius:11px;padding:12px 16px;font-size:13px}
 .notice.error{background:rgb(var(--danger-rgb)/0.1);border-color:rgb(var(--danger-rgb)/0.3);color:var(--danger)}
 #notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:1000;background:var(--surface);border:1px solid rgb(var(--accent-rgb)/0.35);color:var(--ink);padding:10px 22px;border-radius:9999px;box-shadow:0 6px 24px rgb(15 23 42/.14);font-size:13px;font-weight:550;max-width:90vw;text-align:center;pointer-events:none}
@@ -588,6 +598,7 @@ export const CLOUD_JS = String.raw`
       ['guided-choice', ['AI connections', 'Connect an AI app', 'Use your preferred MCP assistant with one secure connection.']],
       ['clients-title', ['AI clients', 'Authorized AI clients', 'Review and revoke the permissions granted to each assistant.']],
       ['usage-title', ['Usage', 'Your usage', 'See monthly Hosted MCP calls and lifetime editor activity.']],
+      ['account-title', ['Account', 'Account & privacy', 'Control sign-in, permissions and Cloud account deletion.']],
     ]);
     const setActiveWorkspaceSection = (destination, updateHistory = false) => {
       const requested = String(destination || '#start').replace(/^#/, '');
@@ -1404,6 +1415,37 @@ export const CLOUD_JS = String.raw`
           try {await post('/api/auth/sign-out',{});window.location.assign('/sign-in');}
           catch(error){fail(error);}
         });
+        const deletePhrase = 'DELETE MY CLOUD ACCOUNT';
+        const confirmation = get('account-delete-confirm');
+        const deleteButton = get('account-delete-submit');
+        if (confirmation && deleteButton) {
+          let deleting = false;
+          const syncDeleteButton = () => {
+            deleteButton.disabled = deleting || confirmation.value.trim() !== deletePhrase;
+          };
+          confirmation.addEventListener('input', syncDeleteButton);
+          deleteButton.addEventListener('click', async () => {
+            if (deleting || confirmation.value.trim() !== deletePhrase) return;
+            deleting = true;
+            syncDeleteButton();
+            setText('account-delete-status', 'Deleting your Cloud account…');
+            try {
+              const result = await request('/api/auth/delete-user', {
+                method: 'POST',
+                headers: {'Content-Type':'application/json', 'X-EasyEDA-Confirm-Delete':deletePhrase},
+                body: '{}',
+              });
+              if (!result?.success) throw new Error('Deletion could not be verified.');
+              setText('account-delete-status', 'Cloud account access removed. Your local designs are unchanged.');
+              window.location.assign('/sign-in');
+            } catch (error) {
+              setText('account-delete-status', 'Unable to delete your account. Check the notice and retry only after confirming the account is still present.');
+              fail(error);
+              deleting = false;
+              syncDeleteButton();
+            }
+          });
+        }
       } catch (error) {
         if (!ownerSignedIn && error?.status === 401) window.location.assign('/sign-in');
         else fail(error);

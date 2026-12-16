@@ -97,6 +97,18 @@ async function main() {
             : {},
         )
       : undefined;
+  if (hostedCloud && remoteGateway) {
+    hostedCloud.auth.setOwnerDeletionHandler(async (userId) => {
+      const identity = { userId, scopes: ['easyeda.read'] as const };
+      // Every online and remembered offline association belongs to this owner.
+      // If one cannot be revoked, fail closed before deleting the account.
+      for (const session of remoteGateway.listPairedExtensions(identity)) {
+        if (!remoteGateway.revokePairedExtension(identity, session.sessionId)) {
+          throw new Error('Could not revoke an owned EasyEDA connection.');
+        }
+      }
+    });
+  }
   const instance = await createServer(config, {
     remoteGateway,
     hostedOAuthResource: hostedCloud ? config.OAUTH_AUDIENCE : undefined,
