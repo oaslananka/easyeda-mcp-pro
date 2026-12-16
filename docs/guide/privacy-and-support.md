@@ -76,6 +76,9 @@ dedicated private privacy-request channel. These outstanding issues and
 independent reviewer verification remain prerequisites for broader Hosted
 Cloud availability and official directory submission.
 
+Read the [Hosted Cloud terms](hosted-terms.md) for the currently restricted
+service and the [dedicated support guide](hosted-support.md) for public help routes.
+
 ## Get help
 
 - For connection or installation problems, start with [Troubleshooting](troubleshooting.md).

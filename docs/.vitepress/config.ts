@@ -67,6 +67,8 @@ export default defineConfig({
           { text: 'Local vs Cloud', link: '/REMOTE_MCP_MODES' },
           { text: 'Troubleshooting', link: '/guide/troubleshooting' },
           { text: 'Privacy & Support', link: '/guide/privacy-and-support' },
+          { text: 'Hosted Terms', link: '/guide/hosted-terms' },
+          { text: 'Help & Support', link: '/guide/hosted-support' },
         ],
       },
       {
@@ -96,6 +98,7 @@ export default defineConfig({
           { text: 'Resources & Prompts', link: '/reference/resources-prompts' },
           { text: 'Remote MCP Modes', link: '/REMOTE_MCP_MODES' },
           { text: 'Remote Relay Status', link: '/REMOTE_RELAY_STATUS' },
+          { text: 'Official Directory Readiness', link: '/guide/official-directory-readiness' },
           { text: 'CDP Bridge (Experimental)', link: '/guide/cdp-bridge' },
         ],
       },
