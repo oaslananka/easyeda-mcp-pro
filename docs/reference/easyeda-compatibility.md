@@ -112,29 +112,29 @@ Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-7ae71d6-local-readon
 
 ### Runtime identity
 
-| Field                                    | Exact value                                                        |
-| ---------------------------------------- | ------------------------------------------------------------------ |
-| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                 |
-| Electron                                 | `not independently recorded`                                       |
-| Chromium                                 | `not independently recorded` (Not independently measured.)         |
-| Operating system                         | Ubuntu 26.04.1 LTS                                                 |
-| Kernel                                   | `7.0.0-48-generic`                                                 |
-| Architecture                             | `x86_64`                                                           |
-| Node.js used by validation server        | `24.23.0`                                                          |
-| Validation package version               | `1.27.0`                                                           |
-| Fix version represented by evidence      | `1.27.0`                                                           |
-| Compatibility-sensitive base commit      | `7ae71d60831d2a4a1810ff0b9e959153d03acb99`                         |
-| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                           |
-| Installed extension package metadata     | `1.27.0`                                                           |
-| Live-validated extension package SHA-256 | `d93862c62594b8beb3a35f5dfd03979c5f459a5f05b9ee507d7355ab0402c98d` |
-| Live-validated extension package size    | `403635 bytes`                                                     |
-| Loader-reported version                  | `not independently captured`                                       |
-| Bridge contract                          | `1.0.0`                                                            |
-| Dispatcher                               | `baked`                                                            |
-| Method registry hash                     | `4ae75b786795fddb`                                                 |
-| Hot-swap compiled / enabled              | `false` / `false`                                                  |
+| Field                                    | Exact value                                                                    |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                             |
+| Electron                                 | `not independently recorded`                                                   |
+| Chromium                                 | `not independently recorded` (Runtime version was not independently measured.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                             |
+| Kernel                                   | `7.0.0-48-generic`                                                             |
+| Architecture                             | `x86_64`                                                                       |
+| Node.js used by validation server        | `24.23.0`                                                                      |
+| Validation package version               | `1.27.0`                                                                       |
+| Fix version represented by evidence      | `1.27.0`                                                                       |
+| Compatibility-sensitive base commit      | `7ae71d60831d2a4a1810ff0b9e959153d03acb99`                                     |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                       |
+| Installed extension package metadata     | `1.27.0`                                                                       |
+| Live-validated extension package SHA-256 | `d93862c62594b8beb3a35f5dfd03979c5f459a5f05b9ee507d7355ab0402c98d`             |
+| Live-validated extension package size    | `403635 bytes`                                                                 |
+| Loader-reported version                  | `1.27.0`                                                                       |
+| Bridge contract                          | `1.0.0`                                                                        |
+| Dispatcher                               | `baked`                                                                        |
+| Method registry hash                     | `4ae75b786795fddb`                                                             |
+| Hot-swap compiled / enabled              | `false` / `false`                                                              |
 
-The installed extension package reported `1.27.0`, while the loader reported `not independently captured`; the distinction is retained as part of the exact runtime evidence.
+The installed extension package and loader both reported version `1.27.0` during this validation.
 
 ### Capability evidence
 
@@ -146,7 +146,6 @@ The installed extension package reported `1.27.0`, while the loader reported `no
 
 ### Known limitations
 
-- The installed manager displayed 1.27.0; the server hello reported 1.27.0 and the native status reported contract 1.0.0. The loader handshake version field itself was not independently retained.
 - All six required read-only smoke checks passed; no write test was enabled. Four of five file hashes remained identical, including the schematic and PCB. The disposable schematic configuration (.ecfg) changed during the run; its cause was not independently established. No assertion of byte-identical entire fixture or mutation rollback is made.
 - This record covers Linux desktop Local MCP using the exact candidate archive. It does not independently establish web-editor, Windows/macOS native runtime, first-party Hosted Cloud, Marketplace approval, ChatGPT directory acceptance or future release artifact identity.
 

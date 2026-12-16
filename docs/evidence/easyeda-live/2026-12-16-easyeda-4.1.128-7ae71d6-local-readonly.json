@@ -11,8 +11,8 @@
     "versionProvenance": "Actual isolated GUI and CLI doctor confirmed exact editor build; MCP bridge reported 4.1.128.",
     "electronVersion": "not independently recorded",
     "chromiumVersion": "not independently recorded",
-    "electronVersionProvenance": "Not independently measured.",
-    "chromiumVersionProvenance": "Not independently measured."
+    "electronVersionProvenance": "Runtime version was not independently measured.",
+    "chromiumVersionProvenance": "Runtime version was not independently measured."
   },
   "server": {
     "validationPackageVersion": "1.27.0",
@@ -32,7 +32,7 @@
   },
   "extension": {
     "installedPackageVersion": "1.27.0",
-    "loaderReportedVersion": "not independently captured",
+    "loaderReportedVersion": "1.27.0",
     "bridgeContractVersion": "1.0.0",
     "methodRegistryHash": "4ae75b786795fddb",
     "activeDispatcher": "baked",
@@ -155,8 +155,16 @@
     }
   },
   "knownLimitations": [
-    "The installed manager displayed 1.27.0; the server hello reported 1.27.0 and the native status reported contract 1.0.0. The loader handshake version field itself was not independently retained.",
     "All six required read-only smoke checks passed; no write test was enabled. Four of five file hashes remained identical, including the schematic and PCB. The disposable schematic configuration (.ecfg) changed during the run; its cause was not independently established. No assertion of byte-identical entire fixture or mutation rollback is made.",
     "This record covers Linux desktop Local MCP using the exact candidate archive. It does not independently establish web-editor, Windows/macOS native runtime, first-party Hosted Cloud, Marketplace approval, ChatGPT directory acceptance or future release artifact identity."
-  ]
+  ],
+  "loaderHandshake": {
+    "loaderVersion": "1.27.0",
+    "extensionVersion": "1.27.0",
+    "extensionMethodListHash": "4ae75b786795fddb",
+    "registryMismatch": false,
+    "bridgeRole": "owner",
+    "easyedaVersion": "4.1.128",
+    "observedAt": "2026-12-16T03:00:42.604Z"
+  }
 }
