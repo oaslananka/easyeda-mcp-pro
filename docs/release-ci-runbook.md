@@ -125,19 +125,20 @@ The repository config does not activate the hosted service by itself. For Mend-h
 
 ### Renovate Behavior
 
-| Update Type               | Auto-merge? | Notes                                                |
-| ------------------------- | ----------- | ---------------------------------------------------- |
-| devDependency patch/minor | ✅ Yes      | Required CI must pass                                |
-| Runtime dependencies      | ❌ No       | Maintainer review required                           |
-| GitHub Actions / hooks    | ❌ No       | Critical automation path; maintainer review required |
-| Major updates             | ❌ No       | Requires manual approval on the Dependency Dashboard |
-| Lockfile maintenance      | ✅ Yes      | Runs weekly; required CI must pass                   |
+| Update Type               | Auto-merge? | Notes                                                         |
+| ------------------------- | ----------- | ------------------------------------------------------------- |
+| devDependency patch/minor | ✅ Yes      | Mergify queue; all required checks must pass                  |
+| Runtime dependencies      | ✅ Yes      | Mergify queue; all required checks must pass                  |
+| GitHub Actions / hooks    | ✅ Yes      | Mergify queue; all required checks must pass                  |
+| Major updates             | ✅ Yes      | Opened without Dashboard approval; required checks must pass  |
+| Node.js / pnpm versions   | ❌ No       | Dashboard approval; atomic runtime change per CONTRIBUTING.md |
+| Lockfile maintenance      | ✅ Yes      | Runs weekly; Mergify queue after required checks pass         |
 
 ### Dependency Dashboard
 
 A healthy hosted Renovate run creates an issue titled **Dependency Dashboard**. [Find the current dashboard by title](https://github.com/oaslananka/easyeda-mcp-pro/issues?q=is%3Aissue+%22Dependency+Dashboard%22) rather than hard-coding an issue number. Open it to:
 
-- Approve major updates that need manual review
+- Approve Node.js or pnpm runtime updates when a deliberate runtime migration is prepared
 - See which updates are blocked by failing CI
 - Check for vulnerability alerts
 

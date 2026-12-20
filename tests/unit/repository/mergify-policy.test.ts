@@ -11,8 +11,21 @@ const readText = (path: string): string => {
   return existsSync(absolutePath) ? readFileSync(absolutePath, 'utf8').replace(/\r\n/g, '\n') : '';
 };
 
+const governance = (): { branchProtection: { requiredChecks: string[] } } =>
+  JSON.parse(readText('config/repository-governance.json')) as {
+    branchProtection: { requiredChecks: string[] };
+  };
+
+const queueRuleBlock = (mergify: string, name: string): string => {
+  const start = mergify.indexOf(`  - name: ${name}\n`);
+  expect(start, `queue rule ${name} must exist`).toBeGreaterThanOrEqual(0);
+  const next = mergify.indexOf('\n  - name: ', start + 1);
+  const end = next === -1 ? mergify.indexOf('\npull_request_rules:', start) : next;
+  return mergify.slice(start, end === -1 ? undefined : end);
+};
+
 describe('Mergify repository policy', () => {
-  it('uses a conservative in-place merge queue without automatic merging', () => {
+  it('uses a serial, single-PR merge queue with squash merges', () => {
     const mergify = readText('.mergify.yml');
 
     expect(mergify).toContain('merge_queue:');
@@ -21,30 +34,60 @@ describe('Mergify repository policy', () => {
     expect(mergify).toContain('status_comments: outcomes');
     expect(mergify).toContain('queue_controls_comment: true');
     expect(mergify).toContain('queue_rules:');
-    expect(mergify).toContain('batch_size: 1');
-    expect(mergify).toContain('merge_method: squash');
-    expect(mergify).toContain('update_method: merge');
-    expect(mergify).toContain('base = main');
-    expect(mergify).toContain('-draft');
-    expect(mergify).toContain('-conflict');
-
-    expect(mergify).not.toMatch(/^\s+merge_conditions:/m);
+    expect(mergify).not.toMatch(/^\s+batch_size: (?!1$)/m);
+    expect(mergify).not.toMatch(/^\s+merge_method: (?!squash$)/m);
+    expect(mergify).not.toMatch(/^\s+max_checks_retries:\s*[1-9]/m);
     expect(mergify).not.toMatch(/^\s+autoqueue:/m);
     expect(mergify).not.toMatch(/^\s+allow_inplace_checks:/m);
-    expect(mergify).not.toMatch(/^\s+max_checks_retries:\s*[1-9]/m);
-    expect(mergify).not.toMatch(/^\s+auto_merge_conditions:/m);
+  });
+
+  it('queues every dependency-bot PR by author only once all required checks pass', () => {
+    const mergify = readText('.mergify.yml');
+    const { requiredChecks } = governance().branchProtection;
+
+    for (const [rule, author] of [
+      ['renovate-dependencies', 'author = renovate[bot]'],
+      ['dependabot-dependencies', 'author = dependabot[bot]'],
+    ] as const) {
+      const block = queueRuleBlock(mergify, rule);
+      expect(block).toContain(author);
+      expect(block).toContain('merge_conditions:');
+      expect(block).toContain('queue_conditions:');
+      expect(block).toContain('base = main');
+      expect(block).toContain('-draft');
+      expect(block).toContain("'#review-threads-unresolved = 0'");
+      for (const check of requiredChecks) {
+        expect(block.split(`check-success = ${check}`)).toHaveLength(3);
+      }
+      expect(block).not.toMatch(/label\s*[!=]?=/);
+      expect(block).not.toMatch(/files\s*~=/);
+    }
+
+    expect(mergify).toContain('pull_request_rules:');
+    expect(mergify).toContain('name: renovate-dependencies');
+    expect(mergify).toContain('name: dependabot-dependencies');
+  });
+
+  it('keeps maintainer pull requests command-only behind the same required checks', () => {
+    const mergify = readText('.mergify.yml');
+    const block = queueRuleBlock(mergify, 'maintainer');
+    const { requiredChecks } = governance().branchProtection;
+
+    expect(block).toContain('author != renovate[bot]');
+    expect(block).toContain('author != dependabot[bot]');
+    for (const check of requiredChecks) {
+      expect(block.split(`check-success = ${check}`)).toHaveLength(3);
+    }
+    expect(mergify).toContain('commands_restrictions:');
+    expect(mergify).toContain('sender-permission >= write');
   });
 
   it('keeps Mergify merge protections out of the required-check path', () => {
     const mergify = readText('.mergify.yml');
-    const governance = JSON.parse(readText('config/repository-governance.json')) as {
-      branchProtection: { requiredChecks: string[] };
-    };
 
     expect(mergify).not.toContain('merge_protections_settings:');
     expect(mergify).not.toMatch(/^merge_protections:/m);
-    expect(mergify).not.toMatch(/^pull_request_rules:/m);
-    expect(governance.branchProtection.requiredChecks).not.toContain('Mergify Merge Protections');
+    expect(governance().branchProtection.requiredChecks).not.toContain('Mergify Merge Protections');
   });
 
   it('treats the Mergify configuration as critical automation', () => {

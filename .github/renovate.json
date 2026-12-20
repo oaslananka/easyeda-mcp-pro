@@ -1,5 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Renovate opens dependency PRs; the protected Mergify queue merges every bot PR after all required checks pass.",
   "extends": ["config:recommended"],
   "dependencyDashboard": {
     "enabled": true
@@ -9,14 +10,15 @@
   "schedule": ["before 6am on monday"],
   "prConcurrentLimit": 3,
   "prHourlyLimit": 1,
+  "rebaseWhen": "behind-base-branch",
+  "automerge": false,
+  "platformAutomerge": false,
   "osvVulnerabilityAlerts": true,
-  "automergeType": "pr",
-  "automergeStrategy": "squash",
   "labels": ["dependencies"],
   "commitMessagePrefix": "chore(deps):",
   "lockFileMaintenance": {
     "enabled": true,
-    "automerge": true,
+    "automerge": false,
     "schedule": ["before 5am on monday"]
   },
   "packageRules": [
@@ -24,18 +26,16 @@
       "matchDepTypes": ["devDependencies"],
       "matchUpdateTypes": ["minor", "patch"],
       "matchCurrentVersion": "!/^0/",
-      "automerge": true
+      "automerge": false
     },
     {
       "matchManagers": ["npm"],
       "matchDepTypes": ["overrides", "pnpm-workspace.overrides"],
-      "rebaseWhen": "conflicted",
       "automerge": false
     },
     {
       "matchDepTypes": ["dependencies"],
-      "automerge": false,
-      "rebaseWhen": "conflicted"
+      "automerge": false
     },
     {
       "matchPackageNames": ["eslint", "@eslint/js", "/^typescript-eslint/"],
@@ -53,15 +53,14 @@
       "matchUpdateTypes": ["minor", "patch"],
       "matchPackageNames": ["fast-check", "prettier", "globals"],
       "groupName": "development utility dependencies",
-      "automerge": true
+      "automerge": false
     },
     {
       "matchManagers": ["github-actions"],
       "groupName": "github-actions dependencies",
       "commitMessageTopic": "github-actions",
       "commitMessagePrefix": "ci(deps):",
-      "automerge": false,
-      "rebaseWhen": "conflicted"
+      "automerge": false
     },
     {
       "description": "The pnpm version is a repository-wide runtime contract, not an isolated Actions update",
@@ -74,36 +73,31 @@
       "groupName": "pre-commit hook dependencies",
       "commitMessageTopic": "pre-commit-hooks",
       "commitMessagePrefix": "chore(deps):",
-      "automerge": false,
-      "rebaseWhen": "conflicted"
+      "automerge": false
     },
     {
       "matchUpdateTypes": ["major"],
-      "dependencyDashboardApproval": true,
-      "rebaseWhen": "never",
-      "recreateWhen": "never",
-      "automerge": false
+      "automerge": false,
+      "description": "Major updates open without Dashboard approval and are merged by the Mergify queue once required checks pass."
     },
     {
       "matchPackageNames": ["node", "pnpm"],
       "dependencyDashboardApproval": true,
       "automerge": false,
-      "rebaseWhen": "never",
-      "recreateWhen": "never"
+      "description": "Node.js and pnpm are a repository-wide runtime contract; an isolated Renovate bump cannot pass runtime parity, so creation stays Dashboard-gated."
     },
     {
-      "description": "Automerge pnpm-workspace override patches only after required checks pass; repair pnpm lockfile peers after updates",
+      "description": "Repair pnpm lockfile peers after pnpm-workspace override patch updates",
       "matchManagers": ["npm"],
       "matchDepTypes": ["pnpm-workspace.overrides"],
       "matchUpdateTypes": ["patch"],
       "postUpdateOptions": ["pnpmDedupe"],
-      "automerge": true
+      "automerge": false
     },
     {
-      "description": "Regenerate hashed pre-commit Python requirements via pip-compile; require reviewed PR and passing OSV, CI and pip hash installation",
+      "description": "Regenerate hashed pre-commit Python requirements via pip-compile; merged by the Mergify queue after OSV, CI and pip hash installation pass",
       "matchManagers": ["pip-compile"],
-      "automerge": false,
-      "rebaseWhen": "conflicted"
+      "automerge": false
     }
   ],
   "pip-compile": {

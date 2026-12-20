@@ -119,3 +119,25 @@ synchronize all runtime pin files and lockfiles atomically if applicable,
 run every required security and CI check, and only then use protected squash
 merge. Low-risk development dependencies and urgent advisory remediation
 remain on their existing automated paths.
+
+## Addendum: single Mergify merge authority for all dependency-bot PRs (2026-12)
+
+Dependency-bot pull requests stalled because three mechanisms overlapped: Renovate's
+platform auto-merge for a subset of updates, a manual-only Mergify queue, and
+review-gated rules that left most bot PRs waiting for a person. This addendum
+supersedes the review gates in the 2026-10 addenda for dependency-bot PRs.
+
+Mergify is now the single merge authority. Every pull request authored by
+`renovate[bot]` or `dependabot[bot]` is queued by author only, with no label,
+update-type or file filter, and is squash-merged after all five required ruleset
+checks pass on an up-to-date branch. This deliberately includes runtime
+dependencies, overrides, GitHub Actions, pre-commit hooks and major updates.
+Renovate no longer merges anything itself (`automerge: false`,
+`platformAutomerge: false`) and keeps every branch current with
+`rebaseWhen: behind-base-branch`; `rebaseWhen: conflicted`/`never` and
+`recreateWhen: never` are removed. Major updates no longer need Dashboard approval.
+
+Node.js and pnpm version updates stay Dashboard-gated: an isolated Renovate bump
+cannot satisfy the atomic runtime parity contract and would only produce a failing PR.
+The required checks, strict up-to-date rule and dependency-audit policy are unchanged
+and remain the safety boundary for automatically merged updates.
