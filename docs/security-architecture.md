@@ -405,8 +405,8 @@ The required quality gate runs `pnpm check:architecture` against `.github/archit
 
 - Renovate policy is defined in `.github/renovate.json`; hosted-provider activation must be verified independently through a Renovate Dependency Dashboard or Renovate-authored update activity.
 - `pnpm security:audit` fails closed if a registry-backed `pnpm audit --json` attempt exceeds 300 seconds. A structured audit error payload is retried exactly once; a second error still fails closed and emits JSON/summary evidence. CI applies an 11-minute step timeout across both bounded attempts. `DEPENDENCY_AUDIT_TIMEOUT_MS` is available only as a bounded per-attempt operational override (1–900 seconds).
-- Runtime dependencies require manual review — never auto-merged.
-- When the hosted Renovate provider is active, patch/minor devDependencies may auto-merge only if CI passes.
+- Every Renovate or Dependabot pull request, runtime dependencies and major updates included, is merged automatically by the serial Mergify queue only after all required ruleset checks pass; there is no separate manual review gate for dependency-bot PRs.
+- Node.js and pnpm version updates remain Dashboard-gated because they are an atomic repository-wide runtime contract.
 - Vulnerability alerts via OSV database.
 
 ### 9.3 Branch Protection

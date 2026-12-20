@@ -44,42 +44,59 @@ describe('dependency updater ownership', () => {
     expect(config.osvVulnerabilityAlerts).toBe(true);
   });
 
-  it('automerge is limited to low-risk dev updates and lockfile maintenance', () => {
-    const config = JSON.parse(readFileSync(renovateConfigPath, 'utf8')) as RenovateConfig & {
+  it('leaves every merge to the protected Mergify queue instead of Renovate', () => {
+    const raw = readFileSync(renovateConfigPath, 'utf8');
+    const config = JSON.parse(raw) as RenovateConfig & {
+      automerge?: boolean;
+      platformAutomerge?: boolean;
+      rebaseWhen?: string;
       lockFileMaintenance?: { automerge?: boolean };
     };
-    const devRule = config.packageRules?.find((rule) =>
-      rule.matchDepTypes?.includes('devDependencies'),
-    );
-    const runtimeRule = config.packageRules?.find((rule) =>
-      rule.matchDepTypes?.includes('dependencies'),
-    );
-    const actionsRule = config.packageRules?.find((rule) =>
-      rule.matchManagers?.includes('github-actions'),
-    );
 
-    expect(devRule).toMatchObject({ matchUpdateTypes: ['minor', 'patch'], automerge: true });
-    expect(runtimeRule?.automerge).toBe(false);
-    expect(actionsRule?.automerge).toBe(false);
-    expect(config.lockFileMaintenance?.automerge).toBe(true);
-    expect(
-      config.packageRules?.some(
-        (rule) =>
-          rule.matchUpdateTypes?.length === 1 &&
-          rule.matchUpdateTypes[0] === 'patch' &&
-          rule.automerge === true &&
-          !rule.matchDepTypes,
-      ),
-    ).toBe(false);
+    expect(config.automerge).toBe(false);
+    expect(config.platformAutomerge).toBe(false);
+    expect(config.lockFileMaintenance?.automerge).toBe(false);
+    expect(config['pip-compile']?.lockFileMaintenance?.automerge).toBe(false);
+    expect(config.packageRules?.some((rule) => rule.automerge === true)).toBe(false);
+    expect(raw).not.toContain('automergeType');
+    expect(raw).not.toContain('automergeStrategy');
   });
 
-  it('automerge is limited to pnpm workspace override patch updates with deduped lockfile peers', () => {
+  it('keeps bot branches current so the strict ruleset and serial queue never stall', () => {
+    const raw = readFileSync(renovateConfigPath, 'utf8');
+    const config = JSON.parse(raw) as RenovateConfig & { rebaseWhen?: string };
+
+    expect(config.rebaseWhen).toBe('behind-base-branch');
+    expect(raw).not.toMatch(/"rebaseWhen":\s*"(conflicted|never)"/);
+    expect(raw).not.toContain('recreateWhen');
+  });
+
+  it('opens major updates without Dashboard approval but keeps the Node/pnpm runtime contract gated', () => {
     const config = JSON.parse(readFileSync(renovateConfigPath, 'utf8')) as RenovateConfig & {
-      automergeStrategy?: string;
-      automergeType?: string;
+      packageRules?: Array<
+        RenovatePackageRule & {
+          matchPackageNames?: string[];
+          dependencyDashboardApproval?: boolean;
+        }
+      >;
     };
-    expect(config.automergeType).toBe('pr');
-    expect(config.automergeStrategy).toBe('squash');
+    const majorRule = config.packageRules?.find(
+      (rule) =>
+        rule.matchUpdateTypes?.length === 1 &&
+        rule.matchUpdateTypes[0] === 'major' &&
+        !rule.matchPackageNames,
+    );
+    const runtimeRule = config.packageRules?.find(
+      (rule) => rule.matchPackageNames?.includes('node') && rule.matchPackageNames.includes('pnpm'),
+    );
+
+    expect(majorRule).toBeDefined();
+    expect(majorRule?.dependencyDashboardApproval).toBeUndefined();
+    expect(runtimeRule?.dependencyDashboardApproval).toBe(true);
+  });
+
+  it('repairs pnpm lockfile peers after pnpm-workspace override patch updates', () => {
+    const config = JSON.parse(readFileSync(renovateConfigPath, 'utf8')) as RenovateConfig;
     const rule = config.packageRules?.find(
       (entry) =>
         entry.matchManagers?.includes('npm') &&
@@ -91,37 +108,8 @@ describe('dependency updater ownership', () => {
       matchDepTypes: ['pnpm-workspace.overrides'],
       matchUpdateTypes: ['patch'],
       postUpdateOptions: ['pnpmDedupe'],
-      automerge: true,
+      automerge: false,
     });
-    expect(
-      config.packageRules?.some(
-        (entry) =>
-          entry.matchDepTypes?.includes('pnpm-workspace.overrides') &&
-          entry.automerge === true &&
-          entry.matchUpdateTypes?.some((type) => type === 'minor' || type === 'major'),
-      ),
-    ).toBe(false);
-    const denyRule = config.packageRules?.find(
-      (entry) =>
-        entry.matchManagers?.includes('npm') &&
-        entry.matchDepTypes?.includes('overrides') &&
-        entry.matchDepTypes?.includes('pnpm-workspace.overrides'),
-    );
-    expect(denyRule).toMatchObject({ automerge: false });
-    expect(denyRule?.matchUpdateTypes).toBeUndefined();
-    expect(
-      config.packageRules?.some(
-        (entry) => entry.matchDepTypes?.includes('overrides') && entry.automerge === true,
-      ),
-    ).toBe(false);
-    expect(
-      config.packageRules?.some(
-        (entry) =>
-          entry.matchDepTypes?.includes('pnpm-workspace.overrides') &&
-          entry.automerge === true &&
-          (entry.matchUpdateTypes?.length !== 1 || entry.matchUpdateTypes[0] !== 'patch'),
-      ),
-    ).toBe(false);
   });
 
   it('documents hosted Renovate activation without hard-coding a dashboard issue number', () => {
@@ -174,7 +162,7 @@ describe('dependency updater ownership', () => {
     expect(lockfile).toContain('.github/requirements/pre-commit.in');
     expect(input).toContain('pre-commit==');
     expect(lockfile).toContain('--hash=sha256:');
-    expect(config.lockFileMaintenance?.automerge).toBe(true);
+    expect(config.lockFileMaintenance?.automerge).toBe(false);
   });
 
   it('keeps GitHub Actions and pre-commit hooks under Renovate management', () => {

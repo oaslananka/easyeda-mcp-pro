@@ -109,9 +109,11 @@ A required-check name is a public interface. Renaming, replacing, adding, or rem
 
 ## Mergify merge controls
 
-Mergify is optional queue automation only; it does not replace or itself bypass the required-check boundary of the GitHub `main-standard` ruleset. The repository-owned [`.mergify.yml`](../.mergify.yml) keeps the merge queue in conservative in-place mode with one pull request per check (`batch_size: 1`, `max_parallel_checks: 1`), serial scheduling, and squash merges. It deliberately omits Merge Protections, separate `merge_conditions`, automatic merge conditions, queue retries, and deprecated `autoqueue`/`allow_inplace_checks` settings.
+Mergify is the single merge authority for dependency-bot pull requests; it does not replace or itself bypass the required-check boundary of the GitHub `main-standard` ruleset. The repository-owned [`.mergify.yml`](../.mergify.yml) runs a serial merge queue with one pull request per check (`batch_size: 1`, `max_parallel_checks: 1`) and squash merges.
 
-A maintainer may request the queue through Mergify's pull-request queue control or the `@mergifyio queue` command. Queueing never grants a ruleset bypass: GitHub's five required checks, strict up-to-date requirement, conversation resolution, and squash-only ruleset policy remain authoritative. Mergify is not a required status check and receives no ruleset bypass actor. The owner's separate PR-only exception is not a permission granted to Mergify.
+Every pull request authored by `renovate[bot]` or `dependabot[bot]` is queued automatically, by author only, once it is not a draft, has no unresolved review thread and passes all five required checks. This includes runtime dependencies, GitHub Actions, pre-commit hooks, major updates and security updates; there is no label, update-type or file filter. Each queue rule's `queue_conditions` and `merge_conditions` list the same five checks as the ruleset, so a renamed required check must be updated here too. Maintainer pull requests use a separate queue rule with the same checks and enter it only through Mergify's queue control or the `@mergifyio queue` command (write permission required).
+
+Queueing never grants a ruleset bypass: GitHub's five required checks, strict up-to-date requirement, conversation resolution, and squash-only ruleset policy remain authoritative. Mergify is not a required status check and receives no ruleset bypass actor. The owner's separate PR-only exception is not a permission granted to Mergify. The configuration omits Merge Protections, queue retries, and deprecated `autoqueue`/`allow_inplace_checks` settings. Mergify has announced that `pull_request_rules` queue actions are being retired; migrating them to `merge_protections_settings.auto_merge_conditions` first requires Merge Protections to be enabled for this repository in the Mergify dashboard.
 
 ## Emergency exception
 
@@ -134,9 +136,9 @@ Release-specific emergency publication additionally follows [`RELEASE_POLICY.md`
 
 Renovate is the configured sole automated dependency-update PR source for npm packages and GitHub Actions. Platform Dependabot alerts and security updates remain enabled for vulnerability detection. The hosted provider is an account-level prerequisite: the Mend Renovate App must have repository access and run the repository in Interactive mode. `.github/renovate.json` alone does not prove the provider is active; a Renovate-created Dependency Dashboard or Renovate-authored update activity is the operational evidence.
 
-- Patch/minor devDependency updates may auto-merge only after all required checks pass.
-- Lockfile maintenance may auto-merge only after all required checks pass.
-- Runtime dependencies, GitHub Actions, pre-commit hooks, and major-version updates require manual maintainer review.
+- Every Renovate or Dependabot pull request, including runtime dependencies, GitHub Actions, pre-commit hooks, lockfile maintenance and major-version updates, is merged by the Mergify queue only after all required checks pass. Renovate never merges by itself (`automerge: false`, `platformAutomerge: false`).
+- Renovate keeps its branches current with `rebaseWhen: behind-base-branch`, so the strict up-to-date ruleset does not leave bot PRs waiting.
+- Node.js and pnpm version updates still require Dependency Dashboard approval because they are a repository-wide runtime contract (see CONTRIBUTING.md).
 - Vulnerability remediation is not delayed by a release-age timer.
 - Lockfile maintenance runs on the documented schedule.
 - Dependency exceptions require a repository-tracked allowlist entry with owner, review date, and expiry.
