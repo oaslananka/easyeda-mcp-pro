@@ -6,15 +6,14 @@ This guide outlines the system requirements and setup options for `easyeda-mcp-p
 
 ## 1. System Requirements
 
-- **Node.js**: Node.js 24.x; source builds and automation are pinned to `24.23.0`.
-- **pnpm**: exactly `11.29.0` for a source checkout and development workflows; pnpm is not required for an installed package, npx-only usage, or a production runtime.
+- **Node.js**: Node.js 24.x or 26.x; source builds and automation are pinned to `26.15.1`.
+- **pnpm**: exactly `11.29.1` for a source checkout and development workflows; pnpm is not required for an installed package, npx-only usage, or a production runtime.
 - **EasyEDA Pro**: use the [exact-version compatibility evidence](reference/easyeda-compatibility.md) for live-tested desktop runtimes.
 
 ```bash
-nvm install 24.23.0
-nvm use 24.23.0
-corepack enable
-corepack prepare pnpm@11.29.0 --activate
+nvm install 26.15.1
+nvm use 26.15.1
+npm install --global pnpm@11.29.1
 node scripts/check-runtime.mjs --require-pnpm
 ```
 

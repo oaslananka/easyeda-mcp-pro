@@ -18,8 +18,13 @@ export function evaluateNodeVersion(value) {
   const major = normalized ? Number(normalized.split('.')[0]) : Number.NaN;
   return {
     version: normalized,
-    supported: Number.isInteger(major) && major === policy.node.supportedMajor,
-    required: `${policy.node.supportedMajor}.x`,
+    supported:
+      Number.isInteger(major) &&
+      (major === policy.node.supportedMajor || major === policy.node.compatibilityMajor),
+    required: [policy.node.compatibilityMajor, policy.node.supportedMajor]
+      .filter(Number.isInteger)
+      .map((value) => `${value}.x`)
+      .join(' or '),
     pinned: policy.node.pinnedVersion,
   };
 }
@@ -91,8 +96,7 @@ function main() {
   if (!result.ok) {
     for (const error of result.errors) console.error(`Runtime preflight failed: ${error}`);
     console.error(`Recovery: install Node.js ${policy.node.pinnedVersion}, then run:`);
-    console.error('  corepack enable');
-    console.error(`  corepack prepare pnpm@${policy.pnpm.pinnedVersion} --activate`);
+    console.error(`  npm install --global pnpm@${policy.pnpm.pinnedVersion}`);
     process.exitCode = 1;
     return;
   }

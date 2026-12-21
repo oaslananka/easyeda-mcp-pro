@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { BridgeRequestSchema, BridgeResponseSchema } from '../../../src/bridge/protocol.js';
 import { RelayMessageSchema } from '../../../src/remote/protocol.js';

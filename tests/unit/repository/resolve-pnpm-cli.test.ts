@@ -27,6 +27,36 @@ describe('portable pnpm CLI resolution for package preparation', () => {
     ).toBe(expected);
   });
 
+  it.each([
+    ['linux', 'pnpm'],
+    ['win32', 'pnpm.exe'],
+  ])('uses the pinned pnpm/setup standalone executable on %s', (platform, name) => {
+    const pnpmHome = join(process.cwd(), 'runner-pnpm');
+    const expected = join(pnpmHome, name);
+    expect(
+      resolvePnpmCli({
+        nodeExecutable: join('opt', 'node', 'bin', 'node'),
+        pnpmExecPath: '/npm/bin/npm-cli.js',
+        pnpmHome,
+        platform,
+        exists: (path: string) => path === expected,
+      }),
+    ).toBe(expected);
+  });
+
+  it('resolves the npm-installed Unix pnpm symlink to its JavaScript entry', () => {
+    const pnpmExecPath = '/toolchain/node_modules/.bin/pnpm';
+    const expected = '/toolchain/node_modules/pnpm/bin/pnpm.mjs';
+    expect(
+      resolvePnpmCli({
+        pnpmExecPath,
+        pnpmHome: '',
+        exists: (path: string) => path === pnpmExecPath,
+        realpath: () => expected,
+      }),
+    ).toBe(expected);
+  });
+
   it('fails clearly when neither installed CLI is available', () => {
     expect(() =>
       resolvePnpmCli({

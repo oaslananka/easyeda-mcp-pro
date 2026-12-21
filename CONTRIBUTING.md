@@ -6,13 +6,12 @@ Welcome! We appreciate your contributions to `easyeda-mcp-pro`. Please review th
 
 ## 1. Local Development Setup
 
-Use Node.js **24.x** (pinned development version **24.23.0**) and exactly **pnpm 11.29.0**. The repository fails before install/build/test when these runtimes drift.
+Use Node.js **24.x or 26.x** (pinned development version **26.15.1**) and exactly **pnpm 11.29.1**. The repository fails before install/build/test when these runtimes drift.
 
 ```bash
-nvm install 24.23.0
-nvm use 24.23.0
-corepack enable
-corepack prepare pnpm@11.29.0 --activate
+nvm install 26.15.1
+nvm use 26.15.1
+npm install --global pnpm@11.29.1
 node scripts/check-runtime.mjs --require-pnpm
 ```
 
