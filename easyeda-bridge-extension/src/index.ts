@@ -59,7 +59,7 @@ declare const __MCP_BAKED_METHOD_LIST_HASH__: string | undefined;
 // Single source for the extension version; sync-versions.mjs patches the
 // literal below (first `extensionVersion: '...'` match in this file).
 const EXTENSION_INFO = {
-  extensionVersion: '1.30.2', // x-release-please-version
+  extensionVersion: '1.30.3', // x-release-please-version
 };
 
 // Safe accessors for optional EasyEDA Pro runtime globals.

@@ -1,1 +1,1 @@
-export const SERVER_VERSION = '1.30.2'; // x-release-please-version
+export const SERVER_VERSION = '1.30.3'; // x-release-please-version
