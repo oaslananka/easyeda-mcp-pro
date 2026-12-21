@@ -28,7 +28,11 @@ function runExecutable(command, args) {
 
 function runPnpmScript(script) {
   const pnpmCli = resolvePnpmCli();
-  runExecutable(process.execPath, [pnpmCli, script]);
+  if (/\.(?:mjs|cjs|js)$/i.test(pnpmCli)) {
+    runExecutable(process.execPath, [pnpmCli, script]);
+  } else {
+    runExecutable(pnpmCli, [script]);
+  }
 }
 
 runExecutable(process.execPath, ['scripts/check-metadata.mjs']);

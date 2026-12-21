@@ -1,0 +1,4 @@
+# GitHub-hosted Ubuntu 26.04 is available; the pinned actionlint release predates the label.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04

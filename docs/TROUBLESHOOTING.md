@@ -12,19 +12,18 @@ The AI client (e.g. Claude Desktop or Cursor) displays an error: `"Failed to sta
 
 ### Resolving Node.js and Command Conflicts:
 
-1. **Wrong runtime**: Use Node.js **24.x**. A source checkout is pinned to Node.js **24.23.0** and pnpm **11.29.0**; pnpm is not required for an installed package or production runtime. Run `npx easyeda-mcp-pro doctor --fix` first, and use `node scripts/check-runtime.mjs --require-pnpm` only for repository workflows.
+1. **Wrong runtime**: Use Node.js **24.x or 26.x**. A source checkout is pinned to Node.js **26.15.1** and pnpm **11.29.1**; pnpm is not required for an installed package or production runtime. Run `npx easyeda-mcp-pro doctor --fix` first, and use `node scripts/check-runtime.mjs --require-pnpm` only for repository workflows.
 2. **Global `npx` not found**: If `npx` is not in the system PATH, specify the absolute path to `node` and pointing to `dist/index.js` instead.
 3. **Execution Policy (Windows)**: In Windows PowerShell, if scripts are disabled, use `.cmd` commands or run from command prompt (`cmd`).
 4. **Restore the pinned local toolchain**:
 
    ```bash
-   nvm install 24.23.0
-   nvm use 24.23.0
-   corepack enable
-   corepack prepare pnpm@11.29.0 --activate
+   nvm install 26.15.1
+   nvm use 26.15.1
+   npm install --global pnpm@11.29.1
    ```
 
-5. **Stale user service**: `doctor --fix` inspects `easyeda-mcp-pro.service`. If its absolute `ExecStart` Node path no longer exists, stop/disable that unit and rerun MCP client setup under Node 24.23.0 instead of leaving `Restart=on-failure` in a restart loop.
+5. **Stale user service**: `doctor --fix` inspects `easyeda-mcp-pro.service`. If its absolute `ExecStart` Node path no longer exists, stop/disable that unit and rerun MCP client setup under Node 26.15.1 instead of leaving `Restart=on-failure` in a restart loop.
 
 ---
 

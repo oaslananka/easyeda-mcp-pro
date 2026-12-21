@@ -300,10 +300,10 @@ describe('release channel policy', () => {
 
     expect(manager).toContain('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1');
     expect(manager).toContain(
-      'googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7',
+      'googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc',
     );
     expect(publisher).toMatch(/pnpm\/setup@[0-9a-f]{40}/);
-    expect(publisher).toContain('actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1');
+    expect(publisher).toContain('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce');
     expect(publisher).toMatch(/docker\/login-action@[0-9a-f]{40}/);
     expect(manager).not.toContain('contents: write');
     expect(manager).not.toContain('pull-requests: write');
@@ -312,7 +312,7 @@ describe('release channel policy', () => {
     expect(manager).toContain('token: ${{ secrets.RELEASE_PLEASE_TOKEN }}');
     expect(manager).not.toContain('token: ${{ secrets.GITHUB_TOKEN }}');
     expect(publisher).not.toContain(
-      'googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7',
+      'googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc',
     );
     expect(publisher).not.toContain('token: ${{ secrets.RELEASE_PLEASE_TOKEN }}');
     expect(publisher).toContain('GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}');

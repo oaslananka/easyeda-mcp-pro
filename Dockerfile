@@ -1,9 +1,9 @@
 # ── Multi-stage Build Stage ───────────────────────────────────
-# node:24.23.0-alpine
-FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS builder
+# node:26.15.1-alpine
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 
-# Enable corepack for pnpm
-RUN corepack enable && corepack prepare pnpm@11.29.0 --activate
+# Install the exact pnpm release (Node 26 does not bundle Corepack).
+RUN npm install --global pnpm@11.29.1
 
 WORKDIR /app
 
@@ -39,8 +39,8 @@ RUN pnpm build:extension
 RUN pnpm --filter easyeda-mcp-pro deploy --legacy --prod --frozen-lockfile /prod
 
 # ── Production Runner Stage ────────────────────────────────────
-# node:24.23.0-alpine
-FROM node:24.23.0-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS runner
+# node:26.15.1-alpine
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS runner
 
 WORKDIR /app
 
@@ -66,7 +66,7 @@ COPY --from=builder --chown=node:node /prod ./
 # Local installs keep their existing DATA_DIR and do not use the Cloud mount.
 # Coolify's in-container HTTP health check also needs wget (BusyBox in Alpine).
 RUN apk add --no-cache --upgrade libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
-    busybox=1.37.0-r35 busybox-binsh=1.37.0-r35 ssl_client=1.37.0-r35 \
+    busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
     && mkdir -p /app/data     && chown node:node /app /app/data     && chmod 0700 /app/data     && command -v wget >/dev/null

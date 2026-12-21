@@ -356,7 +356,7 @@ describe('repository security tooling policy', () => {
     expect(workflow).toContain('actions/setup-node@820762786026740c76f36085b0efc47a31fe5020');
     expect(workflow).toContain('actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a');
     expect(workflow).toContain('persist-credentials: false');
-    expect(workflow).toContain("node-version: '24.23.0'");
+    expect(workflow).toContain("node-version: '26.15.1'");
     expect(workflow).toContain('run: pnpm runtime:check');
     expect(workflow).toContain('package-manager-cache: false');
     expect(workflow).toContain('pnpm install --frozen-lockfile --ignore-scripts');
@@ -507,7 +507,7 @@ describe('repository security tooling policy', () => {
     expect(dockerfile).toContain(
       'apk add --no-cache --upgrade libcrypto3=3.5.10-r0 libssl3=3.5.10-r0',
     );
-    for (const pin of ['busybox=1.37.0-r35', 'busybox-binsh=1.37.0-r35', 'ssl_client=1.37.0-r35']) {
+    for (const pin of ['busybox=1.38.0-r13', 'busybox-binsh=1.38.0-r13', 'ssl_client=1.38.0-r13']) {
       expect(dockerfile).toContain(pin);
     }
     expect(dockerfile).toContain('USER node');

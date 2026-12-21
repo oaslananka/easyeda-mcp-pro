@@ -44,10 +44,10 @@
     "config/runtime-policy.json",
     "scripts/check-runtime.mjs"
   ],
-  "packageManager": "pnpm@11.29.0",
+  "packageManager": "pnpm@11.29.1",
   "engines": {
-    "node": ">=24 <25",
-    "pnpm": "11.29.0"
+    "node": ">=24 <25 || >=26 <27",
+    "pnpm": "11.29.1"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
@@ -138,7 +138,7 @@
     "@better-auth/cimd": "1.7.31",
     "@better-auth/mcp": "1.7.31",
     "@better-auth/oauth-provider": "1.7.31",
-    "@modelcontextprotocol/ext-apps": "2.0.4",
+    "@modelcontextprotocol/ext-apps": "2.2.0",
     "@modelcontextprotocol/node": "^2.1.2",
     "@modelcontextprotocol/server": "^2.5.0",
     "better-auth": "1.7.31",
@@ -149,20 +149,20 @@
     "pino": "^10.3.1",
     "undici": "8.14.1",
     "ws": "^8.23.1",
-    "xmlbuilder2": "5.1.1",
+    "xmlbuilder2": "5.1.4",
     "zod": "^4.4.3"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@modelcontextprotocol/client": "^2.5.0",
     "@types/express": "^5.0.6",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.0.0",
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "^4.1.12",
     "esbuild": "0.28.2",
     "eslint": "^10.16.0",
     "eslint-plugin-security": "4.2.1",
-    "fast-check": "4.11.1",
+    "fast-check": "5.0.1",
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
     "tsx": "^4.22.4",

@@ -1,6 +1,8 @@
-export const SUPPORTED_NODE_MAJOR = 24;
-export const PINNED_NODE_VERSION = '24.23.0';
-export const PINNED_PNPM_VERSION = '11.29.0';
+export const SUPPORTED_NODE_MAJOR = 26;
+export const COMPATIBILITY_NODE_MAJOR = 24;
+export const SUPPORTED_NODE_RANGE = `${COMPATIBILITY_NODE_MAJOR}.x or ${SUPPORTED_NODE_MAJOR}.x`;
+export const PINNED_NODE_VERSION = '26.15.1';
+export const PINNED_PNPM_VERSION = '11.29.1';
 
 export interface RuntimeVersionEvaluation {
   version: string | null;
@@ -19,8 +21,10 @@ export function evaluateNodeRuntime(version: string): RuntimeVersionEvaluation {
   const major = normalized ? Number(normalized.split('.')[0]) : Number.NaN;
   return {
     version: normalized,
-    supported: Number.isInteger(major) && major === SUPPORTED_NODE_MAJOR,
-    required: `${SUPPORTED_NODE_MAJOR}.x`,
+    supported:
+      Number.isInteger(major) &&
+      (major === SUPPORTED_NODE_MAJOR || major === COMPATIBILITY_NODE_MAJOR),
+    required: SUPPORTED_NODE_RANGE,
     pinned: PINNED_NODE_VERSION,
   };
 }

@@ -14,7 +14,7 @@ Automated reviews help you investigate a design. They do not certify electrical 
 
 ## Connect locally (recommended)
 
-1. Install EasyEDA Pro and Node.js 24.x. You also need an MCP-compatible assistant.
+1. Install EasyEDA Pro and Node.js 24.x or 26.x. You also need an MCP-compatible assistant.
 2. In EasyEDA Pro, open **Advanced > Extensions Manager**, import this extension and allow external interaction when prompted. Fully quit and reopen EasyEDA Pro.
 3. In a terminal, run the interactive setup:
 

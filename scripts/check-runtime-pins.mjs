@@ -192,6 +192,19 @@ function isPinnedNodeAlpineImage(policy) {
   );
 }
 
+function validateCompatibilityMajor(policy, errors) {
+  if (
+    policy?.node?.compatibilityMajor !== undefined &&
+    (!Number.isInteger(policy.node.compatibilityMajor) ||
+      policy.node.compatibilityMajor < 1 ||
+      policy.node.compatibilityMajor >= policy.node.supportedMajor)
+  ) {
+    errors.push(
+      'config/runtime-policy.json node.compatibilityMajor must be an older positive major.',
+    );
+  }
+}
+
 function validatePolicy(policy, errors) {
   if (policy?.schemaVersion !== 2) {
     errors.push('config/runtime-policy.json schemaVersion: expected 2.');
@@ -199,6 +212,7 @@ function validatePolicy(policy, errors) {
   if (!Number.isInteger(policy?.node?.supportedMajor) || policy.node.supportedMajor < 1) {
     errors.push('config/runtime-policy.json node.supportedMajor must be a positive integer.');
   }
+  validateCompatibilityMajor(policy, errors);
   if (!SEMVER_RE.test(policy?.node?.pinnedVersion ?? '')) {
     errors.push('config/runtime-policy.json node.pinnedVersion must be an exact semver version.');
   }
@@ -218,6 +232,28 @@ function validatePolicy(policy, errors) {
   }
 }
 
+function inspectCompatibilitySource(policy, runtimeSource, errors) {
+  if (policy.node.compatibilityMajor !== undefined) {
+    expectContains(
+      errors,
+      'src/runtime/policy.ts',
+      runtimeSource,
+      `COMPATIBILITY_NODE_MAJOR = ${policy.node.compatibilityMajor}`,
+    );
+  }
+}
+
+function inspectDockerPnpmInstall(policy, dockerfile, pnpmVersion, errors) {
+  expectContains(
+    errors,
+    'Dockerfile',
+    dockerfile,
+    policy.node.supportedMajor >= 25
+      ? `npm install --global pnpm@${pnpmVersion}`
+      : `corepack prepare pnpm@${pnpmVersion} --activate`,
+  );
+}
+
 export async function inspectRuntimePinParity(root = defaultRepoRoot) {
   const errors = [];
   const policyText = await readRequired(root, 'config/runtime-policy.json', errors);
@@ -233,7 +269,10 @@ export async function inspectRuntimePinParity(root = defaultRepoRoot) {
 
   const nodeVersion = policy.node.pinnedVersion;
   const pnpmVersion = policy.pnpm.pinnedVersion;
-  const nodeEngine = `>=${policy.node.supportedMajor} <${policy.node.supportedMajor + 1}`;
+  const nodeEngine = [policy.node.compatibilityMajor, policy.node.supportedMajor]
+    .filter(Number.isInteger)
+    .map((major) => `>=${major} <${major + 1}`)
+    .join(' || ');
 
   expectEqual(
     errors,
@@ -292,6 +331,8 @@ export async function inspectRuntimePinParity(root = defaultRepoRoot) {
     `PINNED_PNPM_VERSION = '${pnpmVersion}'`,
   );
 
+  inspectCompatibilitySource(policy, runtimeSource, errors);
+
   const dockerfile = await readRequired(root, 'Dockerfile', errors);
   const nodeVersionComment = `# node:${nodeVersion}-alpine`;
   const nodeImagePrefix = `FROM ${policy.docker.nodeAlpineImage}`;
@@ -310,12 +351,7 @@ export async function inspectRuntimePinParity(root = defaultRepoRoot) {
     ),
     2,
   );
-  expectContains(
-    errors,
-    'Dockerfile',
-    dockerfile,
-    `corepack prepare pnpm@${pnpmVersion} --activate`,
-  );
+  inspectDockerPnpmInstall(policy, dockerfile, pnpmVersion, errors);
 
   const workflows = await listWorkflowFiles(root);
   if (workflows.length === 0) {

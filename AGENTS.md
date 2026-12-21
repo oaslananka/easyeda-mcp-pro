@@ -51,8 +51,8 @@ Nested instruction boundaries:
 
 The supported development runtime is intentionally pinned.
 
-- Node.js: `24.23.0`
-- pnpm: `11.29.0`
+- Node.js: `26.15.1`
+- pnpm: `11.29.1`
 
 Start with:
 

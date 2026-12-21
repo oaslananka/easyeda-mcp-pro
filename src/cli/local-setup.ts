@@ -20,6 +20,7 @@ import {
   evaluateNodeRuntime,
   evaluatePnpmRuntime,
   PINNED_NODE_VERSION,
+  SUPPORTED_NODE_RANGE,
   PINNED_PNPM_VERSION,
 } from '../runtime/policy.js';
 
@@ -599,7 +600,9 @@ export async function inspectUserServiceRuntime(
   const nodeSupported = nodeVersion ? evaluateNodeRuntime(nodeVersion).supported : false;
   if (!nodeVersion) issues.push(`Unable to read Node.js version from ${nodePath}.`);
   else if (!nodeSupported)
-    issues.push(`User service requires Node.js 24.x but ${nodePath} reports ${nodeVersion}.`);
+    issues.push(
+      `User service requires Node.js ${SUPPORTED_NODE_RANGE} but ${nodePath} reports ${nodeVersion}.`,
+    );
 
   return {
     applicable: true,
@@ -698,7 +701,7 @@ function buildSuggestedFixes(report: DoctorReport): string[] {
 
   if (!report.nodeSupported) {
     fixes.push(
-      `Node.js ${report.nodeVersion} is not supported (required: 24.x; pinned: ${PINNED_NODE_VERSION}).`,
+      `Node.js ${report.nodeVersion} is not supported (required: ${SUPPORTED_NODE_RANGE}; pinned: ${PINNED_NODE_VERSION}).`,
       `  Fix: nvm install ${PINNED_NODE_VERSION} && nvm use ${PINNED_NODE_VERSION}   (or install the pinned Node.js runtime from https://nodejs.org)`,
     );
   }
@@ -711,8 +714,7 @@ function buildSuggestedFixes(report: DoctorReport): string[] {
       report.pnpmVersion
         ? `pnpm ${report.pnpmVersion} is not supported (required: ${PINNED_PNPM_VERSION}).`
         : 'pnpm was not found on PATH.',
-      '  Fix: corepack enable',
-      `  Fix: corepack prepare pnpm@${PINNED_PNPM_VERSION} --activate`,
+      `  Fix: npm install --global pnpm@${PINNED_PNPM_VERSION}`,
     );
   }
 
@@ -850,7 +852,7 @@ export function formatDoctorReport(report: DoctorReport, options?: { fix?: boole
     'easyeda-mcp-pro doctor',
     '',
     `Runtime mode: ${installationMode}`,
-    `Node.js: ${report.nodeSupported ? 'OK' : 'UNSUPPORTED'} ${report.nodeVersion} (required: 24.x; pinned: ${PINNED_NODE_VERSION})`,
+    `Node.js: ${report.nodeSupported ? 'OK' : 'UNSUPPORTED'} ${report.nodeVersion} (required: ${SUPPORTED_NODE_RANGE}; pinned: ${PINNED_NODE_VERSION})`,
     pnpmLine,
     `Environment: ${status(report.envValid)}${report.envIssues.length ? ` ${report.envIssues.join('; ')}` : ''}`,
     `MCP server entry: ${artifactStatus(report.setup.serverEntryExists, serverEntryValid)} ${report.setup.serverEntryPath}`,
