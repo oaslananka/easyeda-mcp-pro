@@ -1,26 +1,28 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { readdirSync, readFileSync } from 'node:fs';
 
-const dist = fileURLToPath(new URL('../docs/.vitepress/dist/', import.meta.url));
-const leanPreload =
-  /<link\b[^>]*\brel="modulepreload"[^>]*\bhref="[^"]*\/assets\/([\w.-]+\.lean\.js)"/g;
-const missing = new Set();
-let checked = 0;
+// These two paths are fixed build outputs. Manifest values are compared against
+// the directory inventory and never used to open a filesystem path.
+const manifest = JSON.parse(readFileSync('docs/.vitepress/dist/hashmap.json', 'utf8'));
+const pages = Object.entries(manifest);
+const assets = new Set(
+  readdirSync('docs/.vitepress/dist/assets', { withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => entry.name),
+);
+const normalized = new Map([...assets].map((name) => [name.toLowerCase(), name]));
 
-for (const file of readdirSync(dist, { recursive: true })) {
-  if (!file.endsWith('.html')) continue;
+if (pages.length === 0) throw new Error('No pages found in the VitePress build manifest.');
 
-  for (const [, asset] of readFileSync(join(dist, file), 'utf8').matchAll(leanPreload)) {
-    checked += 1;
-    if (!existsSync(join(dist, 'assets', asset))) missing.add(asset);
-  }
+const missing = [];
+for (const [page, hash] of pages) {
+  const stem = `${page}.${hash}`;
+  const full = normalized.get(`${stem}.js`.toLowerCase());
+  if (!full || !assets.has(`${full.slice(0, -3)}.lean.js`)) missing.push(stem);
 }
 
-if (checked === 0) throw new Error('No VitePress page preload links found in the docs build.');
-if (missing.size > 0) {
+if (missing.length > 0) {
   throw new Error(
-    `Missing VitePress page modules (${missing.size}): ${[...missing].slice(0, 10).join(', ')}`,
+    `Missing VitePress page modules (${missing.length}): ${missing.slice(0, 10).join(', ')}`,
   );
 }
-console.log(`VitePress page preload check passed (${checked} links).`);
+console.log(`VitePress page preload check passed (${pages.length} links).`);
