@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.30.3](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.30.2...easyeda-mcp-pro-v1.30.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* **ci:** update Alpine BusyBox security pins to 1.37.0-r35 ([#1325](https://github.com/oaslananka/easyeda-mcp-pro/issues/1325)) ([a0e8457](https://github.com/oaslananka/easyeda-mcp-pro/commit/a0e84573f0037ed903627e73466c48e3a19db9c0))
+* **docs:** restore VitePress page assets ([#1332](https://github.com/oaslananka/easyeda-mcp-pro/issues/1332)) ([5cedc98](https://github.com/oaslananka/easyeda-mcp-pro/commit/5cedc98c509cc6f96d2d9ced5db738a7f4a122d9))
+
 ## [1.30.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.30.1...easyeda-mcp-pro-v1.30.2) (2026-12-16)
 
 
