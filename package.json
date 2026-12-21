@@ -83,7 +83,7 @@
     "check:compatibility": "node scripts/generate-easyeda-compatibility.mjs --check",
     "verify:tool-coverage": "tsx scripts/verify-tool-coverage.mts",
     "docs:dev": "vitepress dev docs",
-    "docs:build": "pnpm check:compatibility && vitepress build docs",
+    "docs:build": "pnpm check:compatibility && vitepress build docs && node scripts/check-docs-assets.mjs",
     "docs:preview": "vitepress preview docs",
     "check:metadata": "pnpm check:environment-metadata && node scripts/check-metadata.mjs",
     "inventory:capture": "tsx scripts/capture-runtime-inventory.mts",
