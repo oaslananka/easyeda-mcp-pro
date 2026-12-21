@@ -44,10 +44,10 @@
     "config/runtime-policy.json",
     "scripts/check-runtime.mjs"
   ],
-  "packageManager": "pnpm@11.29.0",
+  "packageManager": "pnpm@11.29.1",
   "engines": {
     "node": ">=24 <25",
-    "pnpm": "11.29.0"
+    "pnpm": "11.29.1"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",
