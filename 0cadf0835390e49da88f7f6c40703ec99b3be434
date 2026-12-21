@@ -1,0 +1,1 @@
+Migrated the existing property tests to fast-check v5 named exports; assertion coverage and test cases are unchanged.
