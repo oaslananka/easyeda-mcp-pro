@@ -1,0 +1,109 @@
+{
+  "recordId": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-21-ae56c25-release-1303-readonly",
+  "nativeExtensionInventory": {
+    "version": "1.30.3",
+    "enabled": true,
+    "externalInteractionsEnabledInIsolatedProfile": true,
+    "verifiedAfterColdRestart": true
+  },
+  "smoke": {
+    "status": "passed",
+    "writeEnabled": false,
+    "bridgeVersion": "1.30.3",
+    "easyedaVersion": "4.1.128",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "generatedAt": "2026-12-21T03:27:21.270Z",
+    "rawLocalReportSha256": "aee329383ca8c06ee3e1314737374ef14f03f9527c42f0641316d28a82a0c177",
+    "checks": [
+      {
+        "id": "system_status",
+        "method": "system.getStatus",
+        "status": "passed"
+      },
+      {
+        "id": "api_inventory",
+        "method": "system.apiInventory",
+        "status": "passed"
+      },
+      {
+        "id": "schematic_nets",
+        "method": "schematic.listNets",
+        "status": "passed"
+      },
+      {
+        "id": "schematic_components",
+        "method": "schematic.listComponents",
+        "status": "passed"
+      },
+      {
+        "id": "bom_generate",
+        "method": "bom.generate",
+        "status": "passed"
+      },
+      {
+        "id": "erc_check",
+        "method": "design.erc",
+        "status": "passed"
+      }
+    ]
+  },
+  "disposableProjectIntegrity": {
+    "checkedFiles": 5,
+    "allMatch": true,
+    "originalExampleUnchanged": true
+  },
+  "status": "live-validated",
+  "validatedAt": "2026-12-21T03:27:21.270Z",
+  "easyedaPro": {
+    "version": "4.1.128.eafc08c8",
+    "versionProvenance": "Isolated native CLI doctor verified 4.1.128.eafc08c8; bridge smoke reported 4.1.128.",
+    "electronVersion": "not independently recorded",
+    "chromiumVersion": "not independently recorded",
+    "electronVersionProvenance": "Electron version not independently measured for this run.",
+    "chromiumVersionProvenance": "Chromium version not independently measured for this run."
+  },
+  "environment": {
+    "operatingSystem": "Ubuntu 26.04.1 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-48-generic",
+    "nodeVersion": "26.15.0"
+  },
+  "server": {
+    "validationPackageVersion": "1.30.3",
+    "releaseContainingFixes": "1.30.3",
+    "commit": "ae56c2592f8d5ca4989cb000b2380d250d54df3c",
+    "compatibilitySnapshot": {
+      "algorithm": "git-tree-sha1",
+      "paths": {
+        "easyeda-bridge-extension/src": "350a43ab3f95168b9de503f41e1a3841c57066fc",
+        "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+        "src/remote": "9036bf1ef32ed063c6636592240b1ec3305a553b",
+        "src/server/transports": "d564f559bf35d3bd69eabb4ebcdd4104439db464",
+        "src/tools": "528d2b69050d6599e423adf417af6b025c03dd73",
+        "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+      }
+    }
+  },
+  "extension": {
+    "installedPackageVersion": "1.30.3",
+    "loaderReportedVersion": "1.30.3",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d666ax3f66x836f",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "8d75466018e5b859ec96873574fbeaba1851bc1b2c4c0bbf3b1f64546f7f095a",
+    "packageSizeBytes": 403641
+  },
+  "fixture": {
+    "project": "Vendor Quick Start copied into an isolated temporary editor profile and converted to a disposable native folder project before baseline.",
+    "schematic": "Schematic / P1",
+    "disposable": true,
+    "readOnly": true
+  },
+  "knownLimitations": [
+    "Validated one Linux native desktop editor and one disposable schematic, not hosted sessions or other platforms.",
+    "Writes, exports, and hot-swap were not exercised. The fixture was converted before the read-only baseline."
+  ]
+}
