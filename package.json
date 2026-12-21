@@ -166,9 +166,9 @@
     "globals": "^17.14.0",
     "prettier": "^3.10.1",
     "tsx": "^4.22.4",
-    "typescript": "^6.0.3",
+    "typescript": "^7.0.0",
     "typescript-eslint": "^8.74.0",
     "vitepress": "^1.6.4",
-    "vitest": "^4.1.12"
+    "vitest": "^5.0.0"
   }
 }
