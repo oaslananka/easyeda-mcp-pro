@@ -45,7 +45,7 @@ jobs:
         # actions/setup-node v7.0.0
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: '24.23.0'
+          node-version: '24.24.0'
           cache: pnpm
 
       - name: Verify runtime pin parity
@@ -68,7 +68,7 @@ jobs:
           enablement: true
 
       - name: Upload artifact
-        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: docs/.vitepress/dist
 
