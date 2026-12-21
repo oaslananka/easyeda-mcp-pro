@@ -125,14 +125,15 @@ The repository config does not activate the hosted service by itself. For Mend-h
 
 ### Renovate Behavior
 
-| Update Type               | Auto-merge? | Notes                                                         |
-| ------------------------- | ----------- | ------------------------------------------------------------- |
-| devDependency patch/minor | ✅ Yes      | Mergify queue; all required checks must pass                  |
-| Runtime dependencies      | ✅ Yes      | Mergify queue; all required checks must pass                  |
-| GitHub Actions / hooks    | ✅ Yes      | Mergify queue; all required checks must pass                  |
-| Major updates             | ✅ Yes      | Opened without Dashboard approval; required checks must pass  |
-| Node.js / pnpm versions   | ❌ No       | Dashboard approval; atomic runtime change per CONTRIBUTING.md |
-| Lockfile maintenance      | ✅ Yes      | Runs weekly; Mergify queue after required checks pass         |
+| Update type                                      | When                                                          | Merge                                   |
+| ------------------------------------------------ | ------------------------------------------------------------- | --------------------------------------- |
+| Minor, patch, digest (npm, Actions, pip-compile) | One grouped PR, Monday 03:00–07:00 Istanbul, 7 days old       | GitHub auto-merge after required checks |
+| Major updates                                    | 1st of the month, 14 days old; ESLint toolchain grouped       | GitHub auto-merge after required checks |
+| Security fixes (vulnerability and OSV alerts)    | Immediately, in their own PR                                  | GitHub auto-merge after required checks |
+| Lockfile maintenance                             | 1st of the month                                              | GitHub auto-merge after required checks |
+| Node.js / pnpm versions                          | Dashboard approval; atomic runtime change per CONTRIBUTING.md | Not automatic                           |
+
+Renovate turns on GitHub native auto-merge (squash) for every PR it opens. GitHub merges only after all five required checks of the `main-standard` ruleset pass on a branch that is up to date with `main`; Renovate rebases its branch when `main` moves. A failing check keeps the PR open.
 
 ### Dependency Dashboard
 

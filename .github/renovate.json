@@ -1,44 +1,46 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Renovate opens dependency PRs; the protected Mergify queue merges every bot PR after all required checks pass.",
-  "extends": ["config:recommended"],
+  "description": "Renovate is the only dependency update bot. Non-major updates arrive as one weekly grouped PR and majors monthly; GitHub native auto-merge squashes each PR once the main-standard ruleset checks pass.",
+  "extends": ["config:recommended", "group:allNonMajor", "helpers:pinGitHubActionDigestsToSemver"],
   "dependencyDashboard": {
     "enabled": true
   },
   "timezone": "Europe/Istanbul",
   "semanticCommits": "enabled",
-  "schedule": ["before 6am on monday"],
+  "schedule": ["* 3-6 * * 1"],
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
   "prConcurrentLimit": 3,
-  "prHourlyLimit": 1,
+  "prHourlyLimit": 2,
   "rebaseWhen": "behind-base-branch",
-  "automerge": false,
-  "platformAutomerge": false,
+  "automerge": true,
+  "automergeType": "pr",
+  "platformAutomerge": true,
+  "automergeStrategy": "squash",
   "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": [],
+    "minimumReleaseAge": null,
+    "labels": ["dependencies", "security"]
+  },
   "labels": ["dependencies"],
   "commitMessagePrefix": "chore(deps):",
   "lockFileMaintenance": {
     "enabled": true,
-    "automerge": false,
-    "schedule": ["before 5am on monday"]
+    "schedule": ["* 3-6 1 * *"]
   },
   "packageRules": [
     {
-      "matchDepTypes": ["devDependencies"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "matchCurrentVersion": "!/^0/",
-      "automerge": false
+      "description": "Batch major updates once a month after a 14-day quarantine; they auto-merge only when CI passes.",
+      "matchUpdateTypes": ["major"],
+      "schedule": ["* 3-6 1 * *"],
+      "minimumReleaseAge": "14 days"
     },
     {
-      "matchManagers": ["npm"],
-      "matchDepTypes": ["overrides", "pnpm-workspace.overrides"],
-      "automerge": false
-    },
-    {
-      "matchDepTypes": ["dependencies"],
-      "automerge": false
-    },
-    {
+      "description": "ESLint and typescript-eslint majors only work together.",
       "matchPackageNames": ["eslint", "@eslint/js", "/^typescript-eslint/"],
+      "matchUpdateTypes": ["major"],
       "groupName": "eslint toolchain",
       "commitMessageTopic": "eslint-toolchain"
     },
@@ -56,68 +58,29 @@
       "allowedVersions": "<8"
     },
     {
-      "matchPackageNames": ["typescript", "tsx", "vitest", "vitepress"],
-      "groupName": "toolchain dependencies",
-      "commitMessageTopic": "toolchain"
-    },
-    {
-      "matchManagers": ["npm"],
-      "matchDepTypes": ["devDependencies"],
-      "matchUpdateTypes": ["minor", "patch"],
-      "matchPackageNames": ["fast-check", "prettier", "globals"],
-      "groupName": "development utility dependencies",
-      "automerge": false
-    },
-    {
-      "matchManagers": ["github-actions"],
-      "groupName": "github-actions dependencies",
-      "commitMessageTopic": "github-actions",
-      "commitMessagePrefix": "ci(deps):",
-      "automerge": false
-    },
-    {
       "description": "The pnpm version is a repository-wide runtime contract, not an isolated Actions update",
       "matchManagers": ["github-actions"],
       "matchPackageNames": ["pnpm"],
       "enabled": false
     },
     {
-      "matchManagers": ["pre-commit"],
-      "groupName": "pre-commit hook dependencies",
-      "commitMessageTopic": "pre-commit-hooks",
-      "commitMessagePrefix": "chore(deps):",
-      "automerge": false
-    },
-    {
-      "matchUpdateTypes": ["major"],
-      "automerge": false,
-      "description": "Major updates open without Dashboard approval and are merged by the Mergify queue once required checks pass."
-    },
-    {
+      "description": "Node.js and pnpm are a repository-wide runtime contract; an isolated Renovate bump cannot pass runtime parity, so creation stays Dashboard-gated.",
       "matchPackageNames": ["node", "pnpm"],
-      "dependencyDashboardApproval": true,
-      "automerge": false,
-      "description": "Node.js and pnpm are a repository-wide runtime contract; an isolated Renovate bump cannot pass runtime parity, so creation stays Dashboard-gated."
+      "dependencyDashboardApproval": true
     },
     {
       "description": "Repair pnpm lockfile peers after pnpm-workspace override patch updates",
       "matchManagers": ["npm"],
       "matchDepTypes": ["pnpm-workspace.overrides"],
       "matchUpdateTypes": ["patch"],
-      "postUpdateOptions": ["pnpmDedupe"],
-      "automerge": false
-    },
-    {
-      "description": "Regenerate hashed pre-commit Python requirements via pip-compile; merged by the Mergify queue after OSV, CI and pip hash installation pass",
-      "matchManagers": ["pip-compile"],
-      "automerge": false
+      "postUpdateOptions": ["pnpmDedupe"]
     }
   ],
   "pip-compile": {
     "managerFilePatterns": ["/^\\.github\\/requirements\\/pre-commit\\.txt$/"],
     "lockFileMaintenance": {
       "enabled": true,
-      "automerge": false
+      "schedule": ["* 3-6 1 * *"]
     }
   }
 }

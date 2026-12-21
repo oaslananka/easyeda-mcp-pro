@@ -1,0 +1,747 @@
+{
+  "schemaVersion": 1,
+  "profiles": {
+    "core": {
+      "count": 84,
+      "tools": "b1ec4f65b13ad8cfcabe0712e4af3469c449c11ed2a30b62bb1c3d6d8215521c"
+    },
+    "pro": {
+      "count": 119,
+      "tools": "d2116d3444709da3e3bfe24539d82eda3c3244fdd72e5a2fc53ad94185e4321a"
+    },
+    "full": {
+      "count": 136,
+      "tools": "868bf05e10feae5097ed12bf488c44c18fdbcf22179691c3e131c2e778be026b"
+    },
+    "dev": {
+      "count": 141,
+      "tools": "e86a19e37167de246da991d97243fca597aa30108f327c0137285bf5e430a595"
+    },
+    "experimental": {
+      "count": 144,
+      "tools": "d394fd3dbd3c7d1c688fda11d9a16bac3d9a7afcdfc0e8ba14af4d3e118deb36"
+    }
+  },
+  "tools": {
+    "easyeda_api_call": {
+      "inputSchema": "55e11bb1947c96fb45cad2649ed52f9d63cb042dae4448f82824c0b2a1233851",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "bbca3f90a8f37a2e09188309470b131134c395dbc4eccad15de06d2c2f94f06a"
+    },
+    "easyeda_api_inventory": {
+      "inputSchema": "8bcbf2f95c0f7c3cba10f1cde6fca2eed8f441fbd7c95c08550ea5ac5a1b214c",
+      "outputSchema": "f2c1329dd89a814a42f0f9650793ff61e177ce97cf8e879ce2e977f45a8fc586",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_api_read": {
+      "inputSchema": "db46c3accf312d6c88629e8fce869b622ac7fc48a91dec874f902a4a0b962f24",
+      "outputSchema": "02f5d5d552b4cc4763b753f423335b60c73e9d105a3606658fac90a2f4517fb6",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_board_design_rules": {
+      "inputSchema": "eb992a835f83b70eaa8d031bfec2229317123a10a4d02e1e0f7537289d3284e3",
+      "outputSchema": "761d4577529ca245b4ccb1c1477b42a82e8e6c0c0b6f6c109dc3baf0c985af6a",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_board_dimensions": {
+      "inputSchema": "eb992a835f83b70eaa8d031bfec2229317123a10a4d02e1e0f7537289d3284e3",
+      "outputSchema": "0f921a9a1d3cccd27c38c2fde9efa297e61b7c00d742d146c6acefcf474a238c",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_board_features": {
+      "inputSchema": "eb992a835f83b70eaa8d031bfec2229317123a10a4d02e1e0f7537289d3284e3",
+      "outputSchema": "780ac89ffadf01663c53f4f066f2e07ec43b722815b323e9bbf609dcdeee9529",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_board_layers": {
+      "inputSchema": "eb992a835f83b70eaa8d031bfec2229317123a10a4d02e1e0f7537289d3284e3",
+      "outputSchema": "95a1cb9019f23350fc6405e8fcf220c0c04fdd25fe9594dc4a64168164f76f9c",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_board_stackup": {
+      "inputSchema": "eb992a835f83b70eaa8d031bfec2229317123a10a4d02e1e0f7537289d3284e3",
+      "outputSchema": "6b7f6a4862527e420bf33408937807b72eff4fc53b85e5aed9154fd970864a6b",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_bom_export": {
+      "inputSchema": "aec0a8ebeda1accb7c52cc899574b9704a5f88d23aa19f8174f5ae6f961999f2",
+      "outputSchema": "3814b8129397ba3bbb615b575647cccfcf10b4c8dffb4786746f17cc4d7c2025",
+      "annotations": "546f7b4c30c42b1656990f9f54028d4f7f1661973170e7c608d7bec74ce92a82"
+    },
+    "easyeda_bom_generate": {
+      "inputSchema": "dbf87cea52cd0da799bca03f83b4948b2c24bc702149a97d9712e979e7cd1534",
+      "outputSchema": "cd522364c28c58bb3b2ec79756ebc541da37dc4431b7d5d6708018d98bf52b55",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_bom_quality_report": {
+      "inputSchema": "9b27ff74c02acf0d2e04a21fb711af3b54e66c7c3adad9128ff237c4cca6f19c",
+      "outputSchema": "7bd42a8135006c054e1d0f14af44a46bf406cf94c6d594f33acc6c05f2649c6e",
+      "annotations": "139076388a98d13d07bb3df5c31e17088f4e37e0af35e2d89a7d5b112ee0e214"
+    },
+    "easyeda_bom_sourcing": {
+      "inputSchema": "1efe1203162ce2e8cfcd217f15312f6fe50a6d55b945071dddd95b89d15b632d",
+      "outputSchema": "856e20144c4e9b3d64757bbcc4d67f4c3daa0826608e01729e8af0c48c5b6580",
+      "annotations": "139076388a98d13d07bb3df5c31e17088f4e37e0af35e2d89a7d5b112ee0e214"
+    },
+    "easyeda_bom_validate": {
+      "inputSchema": "eb992a835f83b70eaa8d031bfec2229317123a10a4d02e1e0f7537289d3284e3",
+      "outputSchema": "29c7ad3d5a59b04cedd5c102ee8bd5888cbac0a2e216957a6c2d29bd337f12e3",
+      "annotations": "139076388a98d13d07bb3df5c31e17088f4e37e0af35e2d89a7d5b112ee0e214"
+    },
+    "easyeda_bridge_probe_methods": {
+      "inputSchema": "8bcbf2f95c0f7c3cba10f1cde6fca2eed8f441fbd7c95c08550ea5ac5a1b214c",
+      "outputSchema": "2b18d25c08548131d74b41f8cdb94a54a4ca7383095457ed9dceca6735ec1627",
+      "annotations": "b85f31ecc2581a2ad1d163e54abebb69d31e072969ae6e45f69bb72686c69ecc"
+    },
+    "easyeda_bridge_status": {
+      "inputSchema": "2cc7c161a0591517480dcdc20a8b37ec1aee1312fb256a0b95c33b365e2a95aa",
+      "outputSchema": "c95042ae23cee4ac9c8c0e1b31c415fa47759230299bbd49f175e868d6888e00",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_canvas_capture": {
+      "inputSchema": "6cdb57f5002ce518c3852a7972f11bb8718694c1d25a492554b1f7df84ccfd2d",
+      "outputSchema": "735a75bb3d784b0ed70e8974e1013a6e3a88ac0a5d83ad880205e8dd63a214c9",
+      "annotations": "2e7fcf324b2df2692aecf8a5e83d1c37d2768dd32128caf778a19c3603ed8e0e"
+    },
+    "easyeda_canvas_capture_region": {
+      "inputSchema": "a2191594d5ccd11372d4c26ec9a69a384fc3e9cf219a2cc9a7bd54a7a6de18d6",
+      "outputSchema": "735a75bb3d784b0ed70e8974e1013a6e3a88ac0a5d83ad880205e8dd63a214c9",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_canvas_locate": {
+      "inputSchema": "75943d33b4946a9d97fc81d4cac633fb9e2cfb5664743001b538e744d09d84a5",
+      "outputSchema": "181d335306c313164bed120a7e99c435d4bb6f648365652c7c0034c57cec8037",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_catalog_list": {
+      "inputSchema": "168b1f0790341c5721d8a1db9541fe8df00611ae1a1d18da28d2145a190822ad",
+      "outputSchema": "456f753a5079c806951a0d84585f8f4f786a49bdf2cc9808b65bb40937c1db8e",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_catalog_verify_device": {
+      "inputSchema": "0f4ee6a03c20e6d0d3323b5a6e6d8a0e2cbfc729810bfafbcd79cabbdea6d0f0",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "dcaac5a4c621d25a66775ac4a0115d8c69a9742eb7c877a25fdf67ae14871828"
+    },
+    "easyeda_component_probe": {
+      "inputSchema": "85e4568726d4fbf902fea8993da579b2362378ae9680224d0b00e8fd283ac1da",
+      "outputSchema": "2430c7b4e1c3f9a97f0a2cee6ddfc72142fc26892d235371dd340425d9b8aba5",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_design_rules_lookup": {
+      "inputSchema": "92b43da4e66b619b0c234d6bfbcb3e25f5d36ed9346ad3ecf3816645ab42dbe5",
+      "outputSchema": "ebc34dadd4941eebe84133f0c33078cfe80324adfeaf7719c6cd8a97a31d08f2",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_document_activate": {
+      "inputSchema": "ca59bcb393c2c938a670f1e6697b973816e753606914069f571e495952bf6774",
+      "outputSchema": "331c219c416a089bc4eb6ad71a3db3bf982ade902b44831711e32f261b0e507d",
+      "annotations": "73a3e8d549eea999d3de31ff52b0e27d51638d6060a922263264427c67a8cbb4"
+    },
+    "easyeda_drc_run": {
+      "inputSchema": "4b18dfb073c62ff8400162b3bf457e629f419b2039843b942b18ba6ea953f813",
+      "outputSchema": "cd998e9d4e4271ead5c7e743ec291b68fec2eaef64943e4f25a3297ad3713c55",
+      "annotations": "73a3e8d549eea999d3de31ff52b0e27d51638d6060a922263264427c67a8cbb4"
+    },
+    "easyeda_engineering_review": {
+      "inputSchema": "d3d75c2730235c223d9c00f0b085849f67383f1c0ca3a84187af23c587456a4c",
+      "outputSchema": "295746d481d16ceebcf4bc15611759ab5b13b661fcd05cde89ba931cd2723bfb",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_erc_run": {
+      "inputSchema": "5bde8d9803e5151ba16b55888c89ba5d2f2379e21310e02b8f30a88c4e5d41d9",
+      "outputSchema": "2a3ecdc082fffa74c22dd950e60d17ea267bdfe150d63cfda4baf478f84d0ea4",
+      "annotations": "73a3e8d549eea999d3de31ff52b0e27d51638d6060a922263264427c67a8cbb4"
+    },
+    "easyeda_export_3d": {
+      "inputSchema": "ecb828f2963cc842ba5f5670260da6c92dd33147b615c458812ba576325f9b2a",
+      "outputSchema": "0b5c4f7e62925b48e5e3b0044c951495adfbc1eb6a8cc0bc45aa36f859c09529",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_export_design_file": {
+      "inputSchema": "bbf2d21c275c7cb8f36b252b6ea69ae9ba7141dec00b1fc843aa62a6a75e68c5",
+      "outputSchema": "7a175921abdc6f84067374b5d41ff2526ae8ec5c628addbc8d085ae75ad9eec2",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_export_fabrication_package": {
+      "inputSchema": "aad3590cbc1ea3d9e5445047dc197d8c5ffaaafc8eb008fec1048de188f9c59c",
+      "outputSchema": "66d44f37168c6ae306e4dd75772b4fe5108f77ff6d54080eefa34576541a7c0e",
+      "annotations": "eac8ce4ef2f806dc71b6ab74b1b7f45db5d763fc21c243fac665161bb8d6fb60"
+    },
+    "easyeda_export_gerbers": {
+      "inputSchema": "85b00aaa852be2ebe0835b3c09e9f473ea79fb182661799349d3787774fe46fa",
+      "outputSchema": "cfb7b89a62131f940617a744c010bb617d6fdd63e694a1bb277bfc199c94ac5e",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_export_netlist": {
+      "inputSchema": "d39b62053d50cc95aa2497d96aa3a86eb112e6e7ac02c4eb4f2278c5ab473a35",
+      "outputSchema": "d010c3d5ac4661cc5b1ee633c0d92803c4ee716fae92228bc6aac55313a29af0",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_export_odb": {
+      "inputSchema": "7ea95b29c87f138076b1b092d57c40927406dc2dcaba9b093ece425e5752f982",
+      "outputSchema": "e08bcdcd0493bc2b06a8516a615c21f457fb0c466b0c517c010889126f0151a7",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_export_pdf": {
+      "inputSchema": "e41ff45c31cc715700a61f223364d3386cbeeeab498c95c6377ebbdeb6caadd8",
+      "outputSchema": "ea3c2e0fa15c34d1da7b5cc5af922add88adc4c03d791bb9749944c83baddaa5",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_export_pick_place": {
+      "inputSchema": "fe8aa5e723bbda00959573d94a298c60e9071380dfcf4296b870a1713e28a2d9",
+      "outputSchema": "07278eeab8778ab99081afb19e0d8a305cb3060377fd127f492507e0af2a5d2a",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_extension_call": {
+      "inputSchema": "d962bbe5816476863cdca32693a18626fd49738718e1b31df4590085619a28e0",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "bbca3f90a8f37a2e09188309470b131134c395dbc4eccad15de06d2c2f94f06a"
+    },
+    "easyeda_get_capabilities": {
+      "inputSchema": "2cc7c161a0591517480dcdc20a8b37ec1aee1312fb256a0b95c33b365e2a95aa",
+      "outputSchema": "107df46a7f745c1e7f3bb5107d3d00602b11cca867429a1088fca59320221e31",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_get_feature_flags": {
+      "inputSchema": "2cc7c161a0591517480dcdc20a8b37ec1aee1312fb256a0b95c33b365e2a95aa",
+      "outputSchema": "956dbcd9efb81d4caa6f35d77109a188cd87cfcbba60c021a7795109d8b28005",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_get_server_config": {
+      "inputSchema": "289ceb8dc7d7bdaabfda7723af97d56b03672ff51bb3e03078da9f25194f07d2",
+      "outputSchema": "f9d29da0191d67e100f5b81c5c114f866094e52f59cc15604a5046b9916683e4",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_get_tool_profiles": {
+      "inputSchema": "2cc7c161a0591517480dcdc20a8b37ec1aee1312fb256a0b95c33b365e2a95aa",
+      "outputSchema": "2d363193dea92e4e0652001984391cbbd38d303d2cc2baa45d6ba2833c176a07",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_health_check": {
+      "inputSchema": "2cc7c161a0591517480dcdc20a8b37ec1aee1312fb256a0b95c33b365e2a95aa",
+      "outputSchema": "292de40e184d7feefcc1c7212388a8cd82bbe189f4ea58c837dd8d2c4f808a71",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_jlcpcb_quote_workflow": {
+      "inputSchema": "ce9396702b0d9e2cfceb9ac1df716f71f7cf42402b233007c59f34603283da7a",
+      "outputSchema": "6213aa4fb266e47fb09a1413211fefed777c0998d3f0b1e9769fc6045f33b827",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_library_update_device_metadata": {
+      "inputSchema": "f519720ca386e9f1347dd4ba6e42f7d6cb7f80e6f4f4be9b0d55edc1f8249f91",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "e5353bd55229d1d406860634b38788fe1fb5f806e1e6e7741deff31511fbcd04"
+    },
+    "easyeda_live_smoke_report": {
+      "inputSchema": "15c30131e1486c7e4b74e550758092a8b6b8c36276549050196a5e0f4b41d7c6",
+      "outputSchema": "a2747cf98bffef1d16eb58f511319cf010940a5efca58ad241fba582fa34b053",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_live_write_regression": {
+      "inputSchema": "51cb23e194edeff90f2d8dad6e59243e017abe7e5e227898cdd2b159600443a5",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_observability_report": {
+      "inputSchema": "ee6b25da07aa3212ff9be4ff10e81a65443cb21a06e68f54c53a987f2553842c",
+      "outputSchema": "f5824026df45e4b31294388d26e4ea163af1e41169ce858e62db3fc0dd163869",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_3d_preview": {
+      "inputSchema": "f98b700f674b6028ebf030eae720d3618f237a588bc4eb4f01af859a7b2f410c",
+      "outputSchema": "cd6baddbbe6990c392770d29c8d3dea88e64382f3b84965f62940b8bbcc63f4f",
+      "annotations": "73a3e8d549eea999d3de31ff52b0e27d51638d6060a922263264427c67a8cbb4"
+    },
+    "easyeda_pcb_add_region": {
+      "inputSchema": "df4d3c04d3b65c808ee52b60a8257a3218a60729a21a6b771a19865be8def3d7",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_pcb_add_silkscreen_line": {
+      "inputSchema": "690b364230290bdc4d2943437a95a62bd23cd134800ff3d027b2e610d7fbbe78",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "546f7b4c30c42b1656990f9f54028d4f7f1661973170e7c608d7bec74ce92a82"
+    },
+    "easyeda_pcb_add_text": {
+      "inputSchema": "8effe15ae7e36064fe317bad4ab24fa6ab20b6596cc93e7d1c317fb3fab6090a",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "546f7b4c30c42b1656990f9f54028d4f7f1661973170e7c608d7bec74ce92a82"
+    },
+    "easyeda_pcb_add_track": {
+      "inputSchema": "a1a3f0a66f2e3ad42163eeaf4d20f2a4ad332c00ac3c3f7e461c35a5ef36f9b5",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "546f7b4c30c42b1656990f9f54028d4f7f1661973170e7c608d7bec74ce92a82"
+    },
+    "easyeda_pcb_add_via": {
+      "inputSchema": "1253093c3c742ec1f028e1ce9407434ecfb00a547023aff91db3349d041e3beb",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "546f7b4c30c42b1656990f9f54028d4f7f1661973170e7c608d7bec74ce92a82"
+    },
+    "easyeda_pcb_add_zone": {
+      "inputSchema": "881e113532238843b40d54cb2fb9574ad50f8a5e076bf8d907757e2d92d9a32c",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "546f7b4c30c42b1656990f9f54028d4f7f1661973170e7c608d7bec74ce92a82"
+    },
+    "easyeda_pcb_autoroute": {
+      "inputSchema": "f3807749e1c719c7355a6873d4428df2c4f2314e69ae87ed5eb147885a5fba15",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_pcb_components": {
+      "inputSchema": "ae0467a34854c5c32d85bd00dea0c9b20862214f09625c14cfacfe16ebeb3811",
+      "outputSchema": "d3ab3cef2ed69b6ad86a4814896143d973742858cf80ad27dc8a195d4a520676",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_constraint_check": {
+      "inputSchema": "9a82e9f8639e3d66557dc3852bbc8eb4e33541037059ed740b7266f2b35367e6",
+      "outputSchema": "a780540ff325e8f6f13ab59b00a5432bafee2d78ac7a82c688b3fbb7339fe447",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_constraint_report": {
+      "inputSchema": "9a82e9f8639e3d66557dc3852bbc8eb4e33541037059ed740b7266f2b35367e6",
+      "outputSchema": "bb8d5e06bea21f447f348ae16feadecf33975d4691149bd1027ddce403d0d43d",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_delete_component": {
+      "inputSchema": "b934b648c1654d3ca26e43d10f6997f124d9a4721edd16d48b5befcd8c99e532",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "cd50fdcbaa729f4c823da1ea106ac38c9893ed5c33b0dd63b20f750a4637cec9"
+    },
+    "easyeda_pcb_export_route_context": {
+      "inputSchema": "2f6143239f873a9a9463eec9b26bfb858e1b04e200d3b29183eec62d2e69ca63",
+      "outputSchema": "f5dd2889ad8e7f1f969c1e1e24ad8f95283d9fc354b7d40b556e57d083ecb075",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_pcb_fills": {
+      "inputSchema": "ae0467a34854c5c32d85bd00dea0c9b20862214f09625c14cfacfe16ebeb3811",
+      "outputSchema": "dfb4867912111dfa52185fd6caab5462fcd0ab3277da419920799812ae0fce11",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_floorplan": {
+      "inputSchema": "3d589a9e81b249e90d5f8cc822ceeeca920bd35c6485482f9e17d6bf1f589f1f",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_pcb_import_dxf_outline": {
+      "inputSchema": "baa15dc93fcb2737c2975339f0c6b5f59745578f01f027fbaefaa55355833d48",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_pcb_import_from_schematic": {
+      "inputSchema": "8d7505a82701dabce68d2b921f3902e1e1f351698f75dc4464cf22695254a02f",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_pcb_modify_component": {
+      "inputSchema": "03e9b6002f2b871d2e174c750bb2a34a4ac58e65d8569d219d4e8bf46442dff8",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "eac8ce4ef2f806dc71b6ab74b1b7f45db5d763fc21c243fac665161bb8d6fb60"
+    },
+    "easyeda_pcb_place_batch": {
+      "inputSchema": "de5587afcb434a0dc67b4c16541038d1d89b99a1df10845f124f934c945a0486",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "eac8ce4ef2f806dc71b6ab74b1b7f45db5d763fc21c243fac665161bb8d6fb60"
+    },
+    "easyeda_pcb_place_component": {
+      "inputSchema": "0e1ddbd170267f667c8499e22e943b4e474e41c7f44b8afcafb95e99c2163ed9",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "546f7b4c30c42b1656990f9f54028d4f7f1661973170e7c608d7bec74ce92a82"
+    },
+    "easyeda_pcb_place_component_group": {
+      "inputSchema": "1627731f4d669b33e593b88633abfde4b767269ade5f22b13e5f8b342de2216d",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_pcb_placement_context": {
+      "inputSchema": "7348adab818600f1ec861376d12a22c2fe314b55928d6a837ac302cc9d85e107",
+      "outputSchema": "00a428ed498313a31bcd8de4321b9e657bf5c2be1cb56d67ff8865c1121643f2",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_pours": {
+      "inputSchema": "ae0467a34854c5c32d85bd00dea0c9b20862214f09625c14cfacfe16ebeb3811",
+      "outputSchema": "60ec440d9eb6e91cb87abf6bf4aa4d0e63f81cc12e6a0e52f2b571e18fc64cc5",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_preview_dxf_outline": {
+      "inputSchema": "12f575f774f3ada4f6d0c5d7a302cc0067b42475fd0c7cad3d85b163927f2a8c",
+      "outputSchema": "84cb10796e33e4af8dff612dd8714517a8c196a9bee67d9b242729a8021df6cb",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_production_review": {
+      "inputSchema": "0c56eca8f80ec258e4c53c17ae09b4833ba4ba49a98dab57412b80e0f2194ad7",
+      "outputSchema": "5f29614b4434cf1f5982ee693a9c73b28e0a701edc6143060bd58a92287eedf2",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_rebuild_copper": {
+      "inputSchema": "3f590435d1bdda634a96eb6e6137889033ab67ae71629e5b1ad75263abe0481f",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_pcb_regions": {
+      "inputSchema": "ae0467a34854c5c32d85bd00dea0c9b20862214f09625c14cfacfe16ebeb3811",
+      "outputSchema": "915bbe4728cb72f4265be5567a7676cb54a23aa3c16712c44d1c4bb30009783b",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_route_geometry_review": {
+      "inputSchema": "de757c896a08a09566221bf6002198e353e8fd2db6ca3a8a52b389bf300612fa",
+      "outputSchema": "3a34e229052a137460e1c38895f44629afb19914d8d6c71f41df4e9eec4b23eb",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_route_path_plan": {
+      "inputSchema": "94aac23f961b442b7e31129d8145a4f431c5e57181c8bab2365aec8c82f426f6",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_pcb_set_board_outline": {
+      "inputSchema": "2e49bd59f3d9b87741a69f0e9e9266aa2a8e22582eccf357d0079c892f22a09a",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_pcb_tracks": {
+      "inputSchema": "ae0467a34854c5c32d85bd00dea0c9b20862214f09625c14cfacfe16ebeb3811",
+      "outputSchema": "fb58f071059569d4881fa8c622b8a4fdad3ccd2581f1c38f7995b4261de9f9e6",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_vias": {
+      "inputSchema": "ae0467a34854c5c32d85bd00dea0c9b20862214f09625c14cfacfe16ebeb3811",
+      "outputSchema": "390b1a1d98234b5d37f6ca005d20600150a1612a9ebfb691e06ed5780f31970f",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_zone_preflight": {
+      "inputSchema": "7f67459351c9a525b050a34c5fb3604b3d323e3da995db6a3173a6b26193f294",
+      "outputSchema": "c9c8521cf48427725524440f920ebfc20001217ac425fce72f18ab261b1f4cde",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_post_write_qa": {
+      "inputSchema": "9130bce9bbb43d0b279e7d0112349a5970db7b44c8d4e181555e0028aa58f343",
+      "outputSchema": "6fe00bf40db069ff4ed52a8b270b44634062b68cf185e34b4247fe835a124776",
+      "annotations": "73a3e8d549eea999d3de31ff52b0e27d51638d6060a922263264427c67a8cbb4"
+    },
+    "easyeda_power_tree_analyze": {
+      "inputSchema": "1302142fbce6263e0ae288bb128a563d4f84e203e6efdefde2946737db07c2ef",
+      "outputSchema": "cd4002f99754a4fca4e122f9bcbf0c1a3e03c2debf71023e1b01eabd4f33f510",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_production_qa_artifacts": {
+      "inputSchema": "ab1cda15830bf34326ca3c24d5a4228fe34198b0772eeee763665c8b6cb1e761",
+      "outputSchema": "0bbb4e2d6e78573065e3c0302fae79b85cd32bbecb41815c2252eb98200d11bd",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_project_begin_transaction": {
+      "inputSchema": "0646db4cae45aebf20fe677d0004eea615fa4aceae8f53728c58e7af2670d8d9",
+      "outputSchema": "8964295831e4455599eae4382660bfd4b116393acd818014d47be66d038a9496",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_project_close": {
+      "inputSchema": "9b4e8d6a8617cd43e23b5bfba8766b8603441dc5facf6d073e2fbf42d9a6f897",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_project_commit_transaction": {
+      "inputSchema": "4a57972ac5fa91c2d0939e92d187fb7e49c60eec612d77e4ff11a93b2d2eec69",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_project_create": {
+      "inputSchema": "fe8d54c6e173fc19c4c5f73b1279769cde50f8c5e3312d2a761f7872cf86398d",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_project_get_transaction_status": {
+      "inputSchema": "048d5431b7ea91fa4b2b4d28ec2c738983b4e5f117d9f07ef4ec81e8f2522bde",
+      "outputSchema": "8964295831e4455599eae4382660bfd4b116393acd818014d47be66d038a9496",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_project_list": {
+      "inputSchema": "2cc7c161a0591517480dcdc20a8b37ec1aee1312fb256a0b95c33b365e2a95aa",
+      "outputSchema": "a7283c53e6581615c2131be0ee404d6429a7579a316455f318c456998db5f1a9",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_project_open": {
+      "inputSchema": "bd1769ad0233cbc366ca2b66109593a15e5a3b21bbbb1c6ebf2caf8211c1fa4a",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_project_rollback_transaction": {
+      "inputSchema": "4a57972ac5fa91c2d0939e92d187fb7e49c60eec612d77e4ff11a93b2d2eec69",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_project_save": {
+      "inputSchema": "086a3b49ca447b70053336b421cb4d62f9c1349920ac42758f33e17eeb22255d",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_project_validate_transaction": {
+      "inputSchema": "b212ae000423d28ed4d755bd0fa0b83b57cfdd84693630edb49a86e226d111bb",
+      "outputSchema": "8964295831e4455599eae4382660bfd4b116393acd818014d47be66d038a9496",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_rule_check_summary": {
+      "inputSchema": "eb992a835f83b70eaa8d031bfec2229317123a10a4d02e1e0f7537289d3284e3",
+      "outputSchema": "18c9c1ed667bc4ce6608d951f0bfdeb0a5f5ebffbbda16bf760ba854fb96cb8a",
+      "annotations": "73a3e8d549eea999d3de31ff52b0e27d51638d6060a922263264427c67a8cbb4"
+    },
+    "easyeda_run_self_test": {
+      "inputSchema": "2cc7c161a0591517480dcdc20a8b37ec1aee1312fb256a0b95c33b365e2a95aa",
+      "outputSchema": "9dc2804832e2f845e7c0f15d21132def4bd0e6e775823e165619b73798e9ea3c",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_add_circle": {
+      "inputSchema": "28da72d2663bf6096a907987181a41ccee2c267f36038ff17bdff384306b1fca",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_add_polygon": {
+      "inputSchema": "300315b40df5322a1023e54a5f2cbdabb6557f7df878993b80a314edb3487f01",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_add_rectangle": {
+      "inputSchema": "abc05cb8f971d5e8277757c400118925f49a7d211f5447bec23e6b04a5768918",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_add_text": {
+      "inputSchema": "c1099b4c3a31d09649e3e1232591f2fbffe375aceb3ef791c3276a615fd4b9d6",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_add_wire": {
+      "inputSchema": "ecd1156fcae336df8522cd610ae012f71cae83a9223be8d25c6959426e34e998",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_audit_imported_design": {
+      "inputSchema": "14b93b4fe348127668a793b9099384c9772e4c0f971608f3d5627284e0e66099",
+      "outputSchema": "830749b76cb0cc9e144d785f9dd7dbfa1f5d4dd244853d06aa4681ee03f26652",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_batch_write": {
+      "inputSchema": "7e508f5295b66caecb215fe03217a6f4157fb22e358804ed865466369deb54a4",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_schematic_capture_full_page": {
+      "inputSchema": "79cc4067c41727992f7962b0749ada41ff5af3bf66943b55258ddfb360c9d673",
+      "outputSchema": "9bfd82843e0866e9637de0cf94b480bd70b3feba30674dd832d792a9f4977f9e",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_check_collisions": {
+      "inputSchema": "af4c4581d0c2b47606e0038c2c2b1916b0b1c7e6cd2c8539a10bb94864c58c53",
+      "outputSchema": "b3a45e4f0fbb50e708d411cafdba632fcb3a1243c02ba8e4c125e417231ace74",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_check_placement": {
+      "inputSchema": "cce0cd3b04311d11c6bb46acfcadd2554493e9eeec65dc10af5feaefde0b7bdb",
+      "outputSchema": "d1fe1324365c9c2bfce2a21df1efe2a0d1d3bf2ec730dd3bfca7e0d7e860eeb6",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_component_pins": {
+      "inputSchema": "8335aae9a1d8bc11196a941c6759ef462013d0acba1ee9ea0ecab21d85d0fb40",
+      "outputSchema": "990de5ec7891ad633d5badc817ce14b05b56fd349232389ae222d90b5b2031c3",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_components": {
+      "inputSchema": "c7dcfe77e6386ba08b84f2dfd8975110cc591e6f8a831640553608128099f909",
+      "outputSchema": "416f6477cc8cc18a541fcdb211085e3bdcfefbb1129f7123aac754cdd60b3298",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_connect_pin_to_net": {
+      "inputSchema": "c700caa0410b6208ce96774280f262991a761252fdaa0715d01c5c9ba4cb1faa",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_connect_pins_by_net": {
+      "inputSchema": "d621155e1bda284d56e5f9a5213d0633e3da3c7c10a6c21851ab7208201c0d50",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_connectivity_fingerprint": {
+      "inputSchema": "d3d75c2730235c223d9c00f0b085849f67383f1c0ca3a84187af23c587456a4c",
+      "outputSchema": "141927a0011f4a27ff822fdf97ff2062e6966b673d2b5a527a207df258995c07",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_create_net_flag": {
+      "inputSchema": "4684a332d439eb1dd2f0fbf3f3a972cb846c10ae383a2f3f5af3a968d9e7529b",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_create_net_port": {
+      "inputSchema": "f3e6a89f88a162742fd4449c696cd8ffbd6af4ceda4a46abd355fa73256d8097",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_delete_primitive": {
+      "inputSchema": "c42967fddd027b5bbae1c20ef529050daccf1d20f35af2dd50586cab2465d4f4",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_schematic_device_subparts": {
+      "inputSchema": "ab145427f65b9e6e37500b3a71f1266338adb5752fe6852777ca5288420ced88",
+      "outputSchema": "1c6322c76425458b0260c7a584c73dd5673834afbc463e3690f0739de01ec7d8",
+      "annotations": "139076388a98d13d07bb3df5c31e17088f4e37e0af35e2d89a7d5b112ee0e214"
+    },
+    "easyeda_schematic_layout_autofix": {
+      "inputSchema": "d8d2067973d9e1a254f7055b1829768dc4976e6bc3593a4fb332d76e8e9b270e",
+      "outputSchema": "59b3b1070aaf39f74d29e6994c0a7606e529b50c21f6c4768f736bd6bc7ae825",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_layout_autofix_apply": {
+      "inputSchema": "98661c11ae7f476a52e77a527afeb247dceb1917aceb067b47be6a26e943f05c",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_schematic_layout_qa": {
+      "inputSchema": "480708e4388e3c1c9aadcd965120250aed3b827d7cef76ff53b6a7d0f6790157",
+      "outputSchema": "b18b6f09421d3eee8f3fe7bc08fe712d5e026b994e1510c2d984754bbeeb105e",
+      "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
+    },
+    "easyeda_schematic_modify_primitive": {
+      "inputSchema": "16ce8694737cf2ab3b07b5f5c31971b99ff7ab81276358e847bae750ebc81ddc",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_schematic_net_detail": {
+      "inputSchema": "7fe432a04b41b62d97c60633bf75fad1733d8ee230ff2f7a8b45f08bfe268001",
+      "outputSchema": "846896118a7cfbeef9c8a9eb1862d6062d313fcb7b7564edccdb65820fb4a43f",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_nets": {
+      "inputSchema": "9c7394aa33e34d1da7b9fed69e9e54492db4651d5e84df67442522524c820522",
+      "outputSchema": "8c5c42014937f26819b6709da62ff8106776cbd06c30e49a2ec23d967b36c447",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_place_component": {
+      "inputSchema": "67d6e92a2dcf9e5ac0975241407f6541c8acface5b3338ccee0c6e6761bc215e",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "99300d9e2937ba92c763822593cb3ba8ec634d1813f3ab37fad3d6d0432268f9"
+    },
+    "easyeda_schematic_plan_layout": {
+      "inputSchema": "c74bf948296523024df4950f02bf300ef7ef8e0fee7b1d1d7ca60a492199a89e",
+      "outputSchema": "e0735caa11047c33122dbc87f814d39c85428fcd8bf7c81e5736f58e1fcd5e9b",
+      "annotations": "2e7fcf324b2df2692aecf8a5e83d1c37d2768dd32128caf778a19c3603ed8e0e"
+    },
+    "easyeda_schematic_plan_safe_region": {
+      "inputSchema": "99a6cf60016ab9439817c13ab4486ae02838e0dbcdbea3c3b06eb58c14d4396f",
+      "outputSchema": "f0ac72295dcd3c759ebbb1731cb01cbac68d5bd2bd7ff0143848b68da6922e86",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_preview_imported_normalization": {
+      "inputSchema": "a2ddf3aaea3f60546ac76a6438b45b89db9969eb6c50d98c101680688ac3821d",
+      "outputSchema": "149e6fec042a4c1ca294d1e75246b61ec1161781ff021418196d7eaebdec79ad",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_primitive_bounds": {
+      "inputSchema": "0a1c1fd855c9c751f2a0d71bc347e8cd4a94f589f261a83c2eb165ac9c8c6f44",
+      "outputSchema": "1765e388d0cb30098ed6b8c03238f7fb65ec092c851725a88e0800c8a2697223",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_search_device": {
+      "inputSchema": "8e97222658581dca14789362d471cb3938f41794927aa6b502630466b7dfaa37",
+      "outputSchema": "fdc643742ad207e85c908cdea379196cd6f0950fb76935ce0fe90e9139bd54a9",
+      "annotations": "139076388a98d13d07bb3df5c31e17088f4e37e0af35e2d89a7d5b112ee0e214"
+    },
+    "easyeda_schematic_set_pin_no_connect": {
+      "inputSchema": "24fca48539019b602adf5e9ea52a367a4df3a43bf4abe14583e52ea0ffad1a3e",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "eac8ce4ef2f806dc71b6ab74b1b7f45db5d763fc21c243fac665161bb8d6fb60"
+    },
+    "easyeda_schematic_set_title_block": {
+      "inputSchema": "07c33533fddbd96c572396409cb39f92dcdd2d7ab20962e0780bcdac762108f8",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_schematic_sheet_info": {
+      "inputSchema": "052f87139b74c0872b377dbe2a56e8c4a9ad8c4059e78048602617184916828f",
+      "outputSchema": "7a67cf0447339e775a30cb6aee1b0bd8c2bbefde965668f7966cc84ebb4852f3",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_schematic_sync_to_pcb": {
+      "inputSchema": "07e284e680c0a52006692663ff0fd2dd24e65dd2f7ad1154351af286f711a5b5",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "eac8ce4ef2f806dc71b6ab74b1b7f45db5d763fc21c243fac665161bb8d6fb60"
+    },
+    "easyeda_schematic_validate_netlist": {
+      "inputSchema": "2747a6c6762ec59765eef6fc939976b8ba9921d13737508d5baa81c7ec57ecb6",
+      "outputSchema": "99e49167cca9e53d523c6a272adb11a3e964412d372e222683b9ee7d7571323f",
+      "annotations": "73a3e8d549eea999d3de31ff52b0e27d51638d6060a922263264427c67a8cbb4"
+    },
+    "easyeda_schematic_verify_write": {
+      "inputSchema": "c38976a86ed641d556c0ad6b70eabf8f066c211e65761b3cb7dbe55d3962a76e",
+      "outputSchema": "d6d54cb5b4741f6b101098527c7a468b35f3b3dd1f5b20f371d7329749254197",
+      "annotations": "73a3e8d549eea999d3de31ff52b0e27d51638d6060a922263264427c67a8cbb4"
+    },
+    "easyeda_schematic_wires": {
+      "inputSchema": "72cbae1e8387062b96d72c7b04f486787c59f44b5d25966d30a0d07ff08016e9",
+      "outputSchema": "9eaac460a2ce52bff3376dee5373d6af8f836d356b5beab6007bd35a20aa5697",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_semantic_erc_auto": {
+      "inputSchema": "1e1c82eed12bb7f91efcbf276ee472ab9e7d7f8ca18b4a2cd15595d2f4896c9e",
+      "outputSchema": "990e3194c7c0b0fbdca8ac68bef4e440c0ab663d0e49484c37775aad1f6ddabd",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_semantic_erc_validate": {
+      "inputSchema": "8ba4824fad1dc5289f400a478eefdb84caf93691f7acd3de104b7c3811128105",
+      "outputSchema": "e3bbda0b138ff475e8aa9d2c68ce0451f0c6cfe0732efbdb4140572b27d3bedf",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_simulate_operating_point": {
+      "inputSchema": "41519494fc4c0dba272f41e31f74a356c17d1332e9577441114fea4cec28010f",
+      "outputSchema": "442fcae5e62937e947e6daf61d58fbd8e2554733bac52f55b577833fc6f5f8f4",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_simulate_transient": {
+      "inputSchema": "be64b2d37351a74c3007b64771d8289ee1122b36411c684c0a58b3ae39bace6d",
+      "outputSchema": "345370998881375b751ab9a56c7c989dde05dcfb502355b7a84ad875814dbe4e",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_wire_probe": {
+      "inputSchema": "757ccd0d60d591d1349f7f9e1b816964f98bbf110bdc4b0cc83e80ae355634b1",
+      "outputSchema": "2430c7b4e1c3f9a97f0a2cee6ddfc72142fc26892d235371dd340425d9b8aba5",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_workflow_connector_breakout": {
+      "inputSchema": "89e0dbc5bcc813a891b619332354629e5acf965367a624902edd1760ed24ec66",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "99300d9e2937ba92c763822593cb3ba8ec634d1813f3ab37fad3d6d0432268f9"
+    },
+    "easyeda_workflow_decouple_ic": {
+      "inputSchema": "51bbd8e22973870654a0cbbdbb6f04f0d175e61708cbc66047392480acddc1d2",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "99300d9e2937ba92c763822593cb3ba8ec634d1813f3ab37fad3d6d0432268f9"
+    },
+    "easyeda_workflow_layout_section": {
+      "inputSchema": "a8fef0417d416c9aa0055026dd564d99ef3052d796d448a600ce5a177eddb289",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "b15393126f12ebd7533afe7d31a1beb8938a1e37d0bb2a52c382aaba4373f265"
+    },
+    "easyeda_workflow_led_blinker": {
+      "inputSchema": "fd8ba1a907c09b80092fa8c65e4f4db966b847a680cd39cf44871829a3556707",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "99300d9e2937ba92c763822593cb3ba8ec634d1813f3ab37fad3d6d0432268f9"
+    },
+    "easyeda_workflow_ne555_astable": {
+      "inputSchema": "a640df3074bf94175f1f415292b7cc545d16bf26cb64e5c68726935c13ac5006",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "99300d9e2937ba92c763822593cb3ba8ec634d1813f3ab37fad3d6d0432268f9"
+    },
+    "easyeda_workflow_place_block": {
+      "inputSchema": "73d0213a9e972aa6d6a3be95ef644fd065404f7e693766c430f9e58aaf52599e",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "99300d9e2937ba92c763822593cb3ba8ec634d1813f3ab37fad3d6d0432268f9"
+    },
+    "easyeda_workflow_power_rail": {
+      "inputSchema": "e0d38bddea253da51ca9af6b32e1bbf966a967c81ddcf02caa2dea597d199b71",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "99300d9e2937ba92c763822593cb3ba8ec634d1813f3ab37fad3d6d0432268f9"
+    },
+    "easyeda_workflow_rp2040_servo_module": {
+      "inputSchema": "7f58fa04c264b389f24acfee780eb0ea8b1a342bb6b6e5c5e00ce3bea40aca31",
+      "outputSchema": "8d7d5e23b454edcf308cf2d220347c39de4360c4d4a55c58f355d0009ad01da3",
+      "annotations": "99300d9e2937ba92c763822593cb3ba8ec634d1813f3ab37fad3d6d0432268f9"
+    }
+  }
+}
