@@ -149,7 +149,7 @@
     "pino": "^10.3.1",
     "undici": "8.14.1",
     "ws": "^8.23.1",
-    "xmlbuilder2": "5.1.1",
+    "xmlbuilder2": "5.1.4",
     "zod": "^4.4.3"
   },
   "devDependencies": {

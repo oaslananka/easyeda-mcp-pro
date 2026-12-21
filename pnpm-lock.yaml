@@ -73,8 +73,8 @@ importers:
         specifier: ^8.23.1
         version: 8.23.4
       xmlbuilder2:
-        specifier: 5.1.1
-        version: 5.1.1
+        specifier: 5.1.4
+        version: 5.1.4
       zod:
         specifier: ^4.4.3
         version: 4.6.7
@@ -2408,8 +2408,8 @@ packages:
       utf-8-validate:
         optional: true
 
-  xmlbuilder2@5.1.1:
-    resolution: {integrity: sha512-iJhvJvZayEJwF+LHzEIfRlnJ7o3LoU3kSYivS5yBXMsK4UZQagrk6sY77l74Nv3q9PXR98dHMeGadASyd++P7A==}
+  xmlbuilder2@5.1.4:
+    resolution: {integrity: sha512-hq3wb8la1ZzZT4ZTSDDPBKChAYHFIaSVbj14DtDN8Bh68S6ZrZcvAByV+3FJgoZoVg4qLDOp/r9vKA3sNEmigQ==}
     engines: {node: '>=22.0'}
 
   yocto-queue@0.1.0:
@@ -4681,7 +4681,7 @@ snapshots:
 
   ws@8.23.4: {}
 
-  xmlbuilder2@5.1.1:
+  xmlbuilder2@5.1.4:
     dependencies:
       '@oozcitak/dom': 5.2.1
       '@oozcitak/infra': 4.0.0
