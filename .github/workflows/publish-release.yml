@@ -33,7 +33,7 @@ permissions:
 jobs:
   plan:
     name: Resolve publication plan
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     outputs:
       release_run: ${{ steps.plan.outputs.release_run }}
       release_tag: ${{ steps.plan.outputs.release_tag }}
@@ -100,7 +100,7 @@ jobs:
     name: Gate and publish immutable release
     if: needs.plan.outputs.release_run == 'true'
     needs: plan
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     concurrency:
       group: publish-channel-${{ needs.plan.outputs.release_channel }}
       cancel-in-progress: false
@@ -166,7 +166,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: '24.23.0'
+          node-version: '26.15.1'
           registry-url: 'https://registry.npmjs.org'
           package-manager-cache: false
 

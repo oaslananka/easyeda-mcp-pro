@@ -22,7 +22,7 @@ jobs:
     name: static-quality
     permissions:
       contents: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -35,7 +35,7 @@ jobs:
           node-version-file: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24.23.0
+          node-version: 26.15.1
           package-manager-cache: false
       - name: Verify runtime pin parity
         run: node scripts/check-runtime-pins.mjs
@@ -58,7 +58,7 @@ jobs:
     name: tests-and-coverage
     permissions:
       contents: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -71,7 +71,7 @@ jobs:
           node-version-file: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24.23.0
+          node-version: 26.15.1
           package-manager-cache: false
       - name: Verify runtime pin parity
         run: node scripts/check-runtime-pins.mjs
@@ -117,7 +117,7 @@ jobs:
     name: extension-integrity
     permissions:
       contents: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -130,7 +130,7 @@ jobs:
           node-version-file: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24.23.0
+          node-version: 26.15.1
           package-manager-cache: false
       - name: Verify runtime pin parity
         run: node scripts/check-runtime-pins.mjs
@@ -164,7 +164,7 @@ jobs:
     name: package-docs-docker
     permissions:
       contents: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -177,7 +177,7 @@ jobs:
           node-version-file: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24.23.0
+          node-version: 26.15.1
           package-manager-cache: false
       - name: Verify runtime pin parity
         run: node scripts/check-runtime-pins.mjs
@@ -198,7 +198,7 @@ jobs:
     continue-on-error: true
     permissions:
       contents: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -211,7 +211,7 @@ jobs:
           node-version-file: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24.23.0
+          node-version: 26.15.1
           package-manager-cache: false
       - name: Validate Codecov configuration
         run: pnpm validate:codecov
@@ -398,7 +398,7 @@ jobs:
       - test-matrix
     permissions:
       contents: read
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - name: Summarize deterministic quality gates
         env:
@@ -432,7 +432,7 @@ jobs:
             exit 1
           fi
   codeql:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     permissions:
       security-events: write
       actions: read
@@ -447,7 +447,7 @@ jobs:
           node-version-file: false
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
         with:
-          node-version: 24.23.0
+          node-version: 26.15.1
           package-manager-cache: false
       - name: Verify runtime pin parity
         run: node scripts/check-runtime-pins.mjs
