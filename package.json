@@ -46,7 +46,7 @@
   ],
   "packageManager": "pnpm@11.29.0",
   "engines": {
-    "node": ">=24 <25",
+    "node": ">=24 <27",
     "pnpm": "11.29.0"
   },
   "scripts": {
@@ -156,7 +156,7 @@
     "@eslint/js": "^10.0.1",
     "@modelcontextprotocol/client": "^2.5.0",
     "@types/express": "^5.0.6",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.0.0",
     "@types/ws": "^8.18.1",
     "@vitest/coverage-v8": "^4.1.12",
     "esbuild": "0.28.2",
