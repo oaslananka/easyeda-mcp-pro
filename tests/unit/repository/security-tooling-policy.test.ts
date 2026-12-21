@@ -43,7 +43,7 @@ describe('repository security tooling policy', () => {
 
   it('requires pinned OSV vulnerability scans for both npm and hashed Python dependencies', () => {
     const workflow = readText('.github/workflows/osv-scanner.yml');
-    const osvSha = 'b1d267aea5211fa648d9d442fa64b90dbdcbdd36';
+    const osvSha = 'a2b667c3c1f146327c5e3ec33cc24173895ae77e';
 
     expect(workflow).toContain('name: OSV Dependency Security');
     expect(workflow).toContain('  pull_request:');
@@ -353,8 +353,8 @@ describe('repository security tooling policy', () => {
     expect(workflow).not.toContain('pull_request_target');
     expect(workflow).toContain('actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1');
     expect(workflow).toContain('pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1');
-    expect(workflow).toContain('actions/setup-node@820762786026740c76f36085b0efc47a31fe5020');
-    expect(workflow).toContain('actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a');
+    expect(workflow).toContain('actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce');
+    expect(workflow).toContain('actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9');
     expect(workflow).toContain('persist-credentials: false');
     expect(workflow).toContain("node-version: '26.15.1'");
     expect(workflow).toContain('run: pnpm runtime:check');
