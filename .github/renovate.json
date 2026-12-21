@@ -50,6 +50,12 @@
       "allowedVersions": "<6.1.0"
     },
     {
+      "description": "VitePress 1.x emits nonportable page chunks under Vite 8. Keep its Vite 7 override while allowing Vite 8 for the test runners.",
+      "matchManagers": ["npm"],
+      "matchDepNames": ["vitepress>vite"],
+      "allowedVersions": "<8"
+    },
+    {
       "matchPackageNames": ["typescript", "tsx", "vitest", "vitepress"],
       "groupName": "toolchain dependencies",
       "commitMessageTopic": "toolchain"
