@@ -22,8 +22,8 @@ concurrency:
 jobs:
   osv-pr:
     if: github.event_name == 'pull_request'
-    # google/osv-scanner-action v2.7.0, dereferenced annotated tag
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@b1d267aea5211fa648d9d442fa64b90dbdcbdd36
+    # google/osv-scanner-action v2.8.0
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable-pr.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e
     permissions:
       contents: read
       actions: read
@@ -37,8 +37,8 @@ jobs:
 
   osv-full:
     if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.event_name == 'merge_group'
-    # google/osv-scanner-action v2.7.0
-    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@b1d267aea5211fa648d9d442fa64b90dbdcbdd36
+    # google/osv-scanner-action v2.8.0
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@a2b667c3c1f146327c5e3ec33cc24173895ae77e
     permissions:
       contents: read
       actions: read

@@ -29,7 +29,7 @@ describe('repository runtime policy', () => {
     expect(policy).toEqual({
       schemaVersion: 2,
       node: { supportedMajor: 26, compatibilityMajor: 24, pinnedVersion: '26.15.1' },
-      pnpm: { pinnedVersion: '11.29.1' },
+      pnpm: { pinnedVersion: '12.30.1' },
       docker: {
         nodeAlpineImage:
           'node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33',
@@ -38,7 +38,7 @@ describe('repository runtime policy', () => {
     expect(read('.nvmrc').trim()).toBe(policy.node.pinnedVersion);
     expect(read('.node-version').trim()).toBe(policy.node.pinnedVersion);
     expect(packageJson.packageManager).toBe(`pnpm@${policy.pnpm.pinnedVersion}`);
-    expect(packageJson.engines).toMatchObject({ node: '>=24 <25 || >=26 <27', pnpm: '11.29.1' });
+    expect(packageJson.engines).toMatchObject({ node: '>=24 <25 || >=26 <27', pnpm: '12.30.1' });
     expect(read('.npmrc')).toBe('');
     expect(read('pnpm-workspace.yaml')).not.toContain('engineStrict: true');
     expect(packageJson.scripts?.['runtime:check']).toBe(
@@ -91,7 +91,7 @@ describe('repository runtime policy', () => {
       });
 
     expect(
-      run(['--node-version', '26.15.1', '--pnpm-version', '11.29.1', '--require-pnpm']),
+      run(['--node-version', '26.15.1', '--pnpm-version', '12.30.1', '--require-pnpm']),
     ).toContain('Runtime preflight passed');
     expect(() => run(['--node-version', '25.0.0', '--node-only'])).toThrow(
       expect.objectContaining({
@@ -104,7 +104,7 @@ describe('repository runtime policy', () => {
     ).toThrow(
       expect.objectContaining({
         status: 1,
-        stderr: expect.stringContaining('requires pnpm 11.29.1'),
+        stderr: expect.stringContaining('requires pnpm 12.30.1'),
       }),
     );
   });
@@ -155,7 +155,7 @@ describe('repository runtime policy', () => {
       2,
     );
     expect(dockerfile.match(/# node:26\.15\.1-alpine/g)).toHaveLength(2);
-    expect(dockerfile).toContain('npm install --global pnpm@11.29.1');
+    expect(dockerfile).toContain('npm install --global pnpm@12.30.1');
     expect(dockerfile).toContain('RUN node scripts/check-runtime.mjs --require-pnpm');
   });
 
@@ -179,8 +179,8 @@ describe('repository runtime policy', () => {
       .join('\n');
 
     expect(docs).toContain('26.15.1');
-    expect(docs).toContain('pnpm@11.29.1');
-    expect(docs).toContain('npm install --global pnpm@11.29.1');
+    expect(docs).toContain('pnpm@12.30.1');
+    expect(docs).toContain('npm install --global pnpm@12.30.1');
     expect(docs).not.toContain('>=24 <27');
     expect(docs).not.toContain('>= 24 < 27');
     expect(docs).not.toContain('pnpm >= 11');

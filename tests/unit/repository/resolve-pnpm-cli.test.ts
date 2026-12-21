@@ -57,6 +57,20 @@ describe('portable pnpm CLI resolution for package preparation', () => {
     ).toBe(expected);
   });
 
+  it.each([
+    '/toolchain/node_modules/@pnpm/exe.linux-x64/pnpm',
+    'C:\\tools\\node_modules\\@pnpm\\exe.win32-x64\\pnpm.exe',
+  ])('resolves the native pnpm 12 npm distribution at %s', (pnpmExecPath) => {
+    expect(
+      resolvePnpmCli({
+        pnpmExecPath,
+        pnpmHome: '',
+        exists: (path: string) => path === pnpmExecPath,
+        realpath: () => pnpmExecPath,
+      }),
+    ).toBe(pnpmExecPath);
+  });
+
   it('fails clearly when neither installed CLI is available', () => {
     expect(() =>
       resolvePnpmCli({

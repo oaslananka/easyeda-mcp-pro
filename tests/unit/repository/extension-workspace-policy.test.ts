@@ -39,15 +39,21 @@ describe('private extension workspace policy', () => {
     const buildScript = readText('easyeda-bridge-extension/scripts/build.mjs');
 
     expect(Object.keys(extensionPackage.devDependencies ?? {}).sort()).toEqual([
+      '@vitest/coverage-v8',
       'archiver',
       'esbuild',
       'typescript',
+      'vite',
       'vitest',
     ]);
     expect(archiveScript).toContain("from 'archiver'");
     expect(buildScript).toContain("from 'esbuild'");
     expect(extensionPackage.scripts.typecheck).toContain('tsc --noEmit');
     expect(extensionPackage.scripts.test).toContain('vitest run');
+    expect(extensionPackage.devDependencies['@vitest/coverage-v8']).toBe(
+      extensionPackage.devDependencies.vitest,
+    );
+    expect(readText('easyeda-bridge-extension/vitest.config.ts')).toContain("provider: 'v8'");
   });
 
   it('keeps release automation scoped to product-version surfaces, not the private package', () => {

@@ -40,9 +40,21 @@ function resolveDistributionCli({ pnpmHome, platform, pnpmExecPath, exists, real
   }
   if (typeof pnpmExecPath === 'string' && exists(pnpmExecPath)) {
     const entry = realpath(pnpmExecPath);
+    // pnpm 12's npm distribution reports its platform-specific native binary.
+    if (isNativeNpmCli(entry)) return entry;
     if (/(?:^|[/\\])pnpm\.(?:mjs|cjs|js)$/i.test(entry)) return entry;
   }
   return undefined;
+}
+
+function isNativeNpmCli(entry) {
+  const parts = entry.replaceAll('\\', '/').split('/');
+  return (
+    ['pnpm', 'pnpm.exe'].includes(parts.at(-1)) &&
+    /^exe\.[a-z0-9-]+$/.test(parts.at(-2) ?? '') &&
+    parts.at(-3) === '@pnpm' &&
+    parts.at(-4) === 'node_modules'
+  );
 }
 
 function resolveGlobalCli({ nodeExecutable, platform, exists }) {

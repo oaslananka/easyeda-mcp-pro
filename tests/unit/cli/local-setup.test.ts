@@ -140,12 +140,12 @@ describe('local setup CLI helpers', () => {
     expect(parseCliArgs(['--doctor'])).toEqual({ command: 'doctor', doctorFix: false });
   });
 
-  it('accepts Node 24 and 26 and exact pnpm 11.29.1 for repository automation', () => {
+  it('accepts Node 24 and 26 and exact pnpm 12.30.1 for repository automation', () => {
     expect(evaluateNodeRuntime('26.15.1')).toMatchObject({ supported: true });
     expect(evaluateNodeRuntime('24.99.0')).toMatchObject({ supported: true });
     expect(evaluateNodeRuntime('23.11.1')).toMatchObject({ supported: false });
     expect(evaluateNodeRuntime('26.0.0')).toMatchObject({ supported: true });
-    expect(evaluatePnpmRuntime('11.29.1')).toMatchObject({ supported: true });
+    expect(evaluatePnpmRuntime('12.30.1')).toMatchObject({ supported: true });
     expect(evaluatePnpmRuntime('11.5.2')).toMatchObject({ supported: false });
     expect(evaluatePnpmRuntime(null)).toMatchObject({ supported: false });
   });
@@ -415,7 +415,7 @@ describe('local setup CLI helpers', () => {
     );
     expect(formatDoctorReport(report)).not.toContain('Suggested fixes:');
     expect(formatDoctorReport(report, { fix: true })).toContain(
-      'pnpm 9.0.0 is not supported (required: 11.29.1).',
+      'pnpm 9.0.0 is not supported (required: 12.30.1).',
     );
   });
 
@@ -463,7 +463,7 @@ describe('local setup CLI helpers', () => {
 
     expect(output).toContain('Suggested fixes:');
     expect(output).toContain('nvm install 26.15.1 && nvm use 26.15.1');
-    expect(output).toContain('npm install --global pnpm@11.29.1');
+    expect(output).toContain('npm install --global pnpm@12.30.1');
     expect(output).toContain('Fix: set/correct BRIDGE_PORT: Expected number, received string');
     expect(output).toContain('pnpm build');
     expect(output).toContain('pnpm build:extension');
@@ -487,7 +487,7 @@ describe('local setup CLI helpers', () => {
       },
       nodeVersion: '24.16.0',
       nodeSupported: true,
-      pnpmVersion: '11.29.1',
+      pnpmVersion: '12.30.1',
       pnpmSupported: true,
       envValid: true,
       envIssues: [],
@@ -536,7 +536,7 @@ describe('local setup CLI helpers', () => {
       },
       nodeVersion: '26.15.1',
       nodeSupported: true,
-      pnpmVersion: '11.29.1',
+      pnpmVersion: '12.30.1',
       pnpmSupported: true,
       envValid: true,
       envIssues: [],
@@ -557,7 +557,7 @@ describe('local setup CLI helpers', () => {
     };
 
     const output = formatDoctorReport(report, { fix: true });
-    expect(output).toContain('pnpm: OK 11.29.1 (required for source workflows: 11.29.1)');
+    expect(output).toContain('pnpm: OK 12.30.1 (required for source workflows: 12.30.1)');
     expect(output).toContain('User service runtime: BROKEN /usr/local/bin/node');
     expect(output).toContain('systemctl --user disable --now easyeda-mcp-pro.service');
     expect(output).toContain('Rerun your MCP client setup');
@@ -624,10 +624,10 @@ describe('local setup CLI helpers', () => {
           expect(report.pnpmSupported).toBe(false);
           expect(doctorExitCode(report)).toBe(1);
           expect(formatDoctorReport(report)).toContain(
-            'pnpm: UNSUPPORTED 11.5.2 (required for source workflows: 11.29.1)',
+            'pnpm: UNSUPPORTED 11.5.2 (required for source workflows: 12.30.1)',
           );
           expect(formatDoctorReport(report, { fix: true })).toContain(
-            'npm install --global pnpm@11.29.1',
+            'npm install --global pnpm@12.30.1',
           );
         });
       } finally {
@@ -830,7 +830,7 @@ describe('local setup CLI helpers', () => {
         },
         nodeVersion: '26.15.1',
         nodeSupported: true,
-        pnpmVersion: '11.29.1',
+        pnpmVersion: '12.30.1',
         pnpmSupported: true,
         envValid: true,
         envIssues: [],

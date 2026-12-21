@@ -3,7 +3,7 @@
 FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 
 # Install the exact pnpm release (Node 26 does not bundle Corepack).
-RUN npm install --global pnpm@11.29.1
+RUN npm install --global pnpm@12.30.1
 
 WORKDIR /app
 
@@ -33,10 +33,9 @@ COPY easyeda-bridge-extension/ ./easyeda-bridge-extension/
 RUN pnpm build
 RUN pnpm build:extension
 
-# Materialize an independent production-only package tree. The legacy deploy
-# mode is required for this non-injected workspace; frozen-lockfile mode prevents
-# the deployment graph from drifting from the reviewed lockfile.
-RUN pnpm --filter easyeda-mcp-pro deploy --legacy --prod --frozen-lockfile /prod
+# Materialize a production-only tree from the shared lockfile. Keep the
+# install frozen so the deployed graph cannot drift from the reviewed lockfile.
+RUN pnpm --filter easyeda-mcp-pro deploy --prod --frozen-lockfile /prod
 
 # ── Production Runner Stage ────────────────────────────────────
 # node:26.15.1-alpine

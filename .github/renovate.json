@@ -43,6 +43,13 @@
       "commitMessageTopic": "eslint-toolchain"
     },
     {
+      "description": "Keep the legacy TypeScript JavaScript API for ESLint and architecture checks; the typescript-native alias tracks the current compiler.",
+      "matchManagers": ["npm"],
+      "matchDepNames": ["typescript"],
+      "matchFileNames": ["package.json"],
+      "allowedVersions": "<6.1.0"
+    },
+    {
       "matchPackageNames": ["typescript", "tsx", "vitest", "vitepress"],
       "groupName": "toolchain dependencies",
       "commitMessageTopic": "toolchain"
