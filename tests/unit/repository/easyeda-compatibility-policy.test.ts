@@ -74,6 +74,11 @@ describe('EasyEDA compatibility evidence policy', () => {
     expect(source.releaseGate.sensitivePaths.length).toBeGreaterThan(0);
     expect(source.records.length).toBeGreaterThan(0);
 
+    const { node: runtimeNode } = JSON.parse(read('config/runtime-policy.json')) as {
+      node: { supportedMajor: number; compatibilityMajor: number };
+    };
+    const acceptedNodeMajors = [runtimeNode.supportedMajor, runtimeNode.compatibilityMajor];
+
     expect(source.records[0]?.extension.packageSha256).toMatch(/^[0-9a-f]{64}$/);
     expect(source.records[0]?.extension.packageSizeBytes).toBeGreaterThan(0);
 
@@ -92,7 +97,8 @@ describe('EasyEDA compatibility evidence policy', () => {
       expect(record.environment.operatingSystem).not.toMatch(/TBD|unknown/i);
       expect(record.environment.architecture).not.toMatch(/TBD|unknown/i);
       expect(record.environment.kernel).not.toMatch(/TBD|unknown/i);
-      expect(record.environment.nodeVersion).toMatch(/^24\./);
+      expect(record.environment.nodeVersion).toMatch(/^\d+\.\d+\.\d+$/);
+      expect(acceptedNodeMajors).toContain(Number(record.environment.nodeVersion.split('.')[0]));
       const isWebEditor = record.id.startsWith('easyeda-pro-web-');
       // Keep exact native build IDs for both measured EasyEDA generations.
       // Unknown Electron/Chromium versions must stay explicitly unknown:

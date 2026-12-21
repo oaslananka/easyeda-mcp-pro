@@ -1,8 +1,98 @@
 {
   "schemaVersion": 1,
-  "lastReviewed": "2026-12-16",
+  "lastReviewed": "2026-12-21",
   "reviewPolicyDays": 90,
   "records": [
+    {
+      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-21-ae56c25-release-1303-readonly",
+      "reviewBy": "2027-03-21",
+      "capabilities": [
+        {
+          "id": "release-1303-native-install",
+          "name": "Exact candidate installed and cold-restarted",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Imported in isolated native Extensions Manager; after cold restart, native inventory reported 1.30.3 and bridge connected via loopback.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-21-easyeda-4.1.128-ae56c25-release-1303-readonly.json"
+          ]
+        },
+        {
+          "id": "release-1303-native-readonly",
+          "name": "Six native read-only checks on 1.30.3",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "System status, API inventory, schematic nets, schematic components, BOM, and ERC passed with write opt-in disabled.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-21-easyeda-4.1.128-ae56c25-release-1303-readonly.json"
+          ]
+        },
+        {
+          "id": "release-1303-fixture-integrity",
+          "name": "Disposable project integrity after closing",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Five project files matched their pre-smoke SHA-256 digests after graceful close and editor stop. The supplied example was unchanged.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-21-easyeda-4.1.128-ae56c25-release-1303-readonly.json"
+          ]
+        }
+      ],
+      "status": "live-validated",
+      "validatedAt": "2026-12-21T03:27:21.270Z",
+      "easyedaPro": {
+        "version": "4.1.128.eafc08c8",
+        "versionProvenance": "Isolated native CLI doctor verified 4.1.128.eafc08c8; bridge smoke reported 4.1.128.",
+        "electronVersion": "not independently recorded",
+        "chromiumVersion": "not independently recorded",
+        "electronVersionProvenance": "Electron version not independently measured for this run.",
+        "chromiumVersionProvenance": "Chromium version not independently measured for this run."
+      },
+      "environment": {
+        "operatingSystem": "Ubuntu 26.04.1 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-48-generic",
+        "nodeVersion": "26.15.0"
+      },
+      "server": {
+        "validationPackageVersion": "1.30.3",
+        "releaseContainingFixes": "1.30.3",
+        "commit": "ae56c2592f8d5ca4989cb000b2380d250d54df3c",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "350a43ab3f95168b9de503f41e1a3841c57066fc",
+            "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+            "src/remote": "9036bf1ef32ed063c6636592240b1ec3305a553b",
+            "src/server/transports": "d564f559bf35d3bd69eabb4ebcdd4104439db464",
+            "src/tools": "528d2b69050d6599e423adf417af6b025c03dd73",
+            "src/transactions": "68cde46235cdd8475bd83ab6cf7130f430054bdc"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.30.3",
+        "loaderReportedVersion": "1.30.3",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "4ae75b786795fddb",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d666ax3f66x836f",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "8d75466018e5b859ec96873574fbeaba1851bc1b2c4c0bbf3b1f64546f7f095a",
+        "packageSizeBytes": 403641
+      },
+      "fixture": {
+        "project": "Vendor Quick Start copied into an isolated temporary editor profile and converted to a disposable native folder project before baseline.",
+        "schematic": "Schematic / P1",
+        "disposable": true,
+        "readOnly": true
+      },
+      "knownLimitations": [
+        "Validated one Linux native desktop editor and one disposable schematic, not hosted sessions or other platforms.",
+        "Writes, exports, and hot-swap were not exercised. The fixture was converted before the read-only baseline."
+      ]
+    },
     {
       "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-16-e679c6c-release-1301-readonly",
       "status": "live-validated",
