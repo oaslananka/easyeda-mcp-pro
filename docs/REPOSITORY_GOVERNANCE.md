@@ -19,12 +19,12 @@ Public collaboration happens through GitHub issues, pull requests, discussions, 
 
 The following paths have a higher review burden than ordinary documentation or isolated tests. `.github/CODEOWNERS` names `@oaslananka` explicitly for every listed pattern; the JSON policy test prevents those entries from silently drifting.
 
-| Critical area                 | Covered paths                                                                                                                                                | Owner         |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- |
-| Security and automation       | GitHub workflows, CODEOWNERS, dependency allowlist, Renovate, Mergify, Gitleaks, Semgrep, security policy, governance, security architecture, assurance case | `@oaslananka` |
-| Release                       | Release Please configuration, release channel policy, release policy/process/verification, and release CI runbook                                            | `@oaslananka` |
-| Remote transport and bridge   | `src/remote`, HTTP/OAuth transports, and `src/bridge`                                                                                                        | `@oaslananka` |
-| Mutation and transaction code | Server transaction/write tools plus extension dispatcher, remote client, connection policy, PCB mutation/write, and schematic transaction operations         | `@oaslananka` |
+| Critical area                 | Covered paths                                                                                                                                        | Owner         |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| Security and automation       | GitHub workflows, CODEOWNERS, dependency allowlist, Renovate, Gitleaks, Semgrep, security policy, governance, security architecture, assurance case  | `@oaslananka` |
+| Release                       | Release Please configuration, release channel policy, release policy/process/verification, and release CI runbook                                    | `@oaslananka` |
+| Remote transport and bridge   | `src/remote`, HTTP/OAuth transports, and `src/bridge`                                                                                                | `@oaslananka` |
+| Mutation and transaction code | Server transaction/write tools plus extension dispatcher, remote client, connection policy, PCB mutation/write, and schematic transaction operations | `@oaslananka` |
 
 A change is critical-path work when it modifies one of the policy patterns, changes workflow permissions or secret access, changes authentication/authorization, changes release publication, or changes a design-mutation boundary.
 
@@ -107,13 +107,11 @@ The current live ruleset contains **one explicit, PR-only bypass actor**, the re
 
 A required-check name is a public interface. Renaming, replacing, adding, or removing one requires updating the workflow, repository ruleset, JSON policy, documentation, and repository-policy tests together. The setting change must be verified against the live GitHub API after merge.
 
-## Mergify merge controls
+## Merge controls
 
-Mergify is the single merge authority for dependency-bot pull requests; it does not replace or itself bypass the required-check boundary of the GitHub `main-standard` ruleset. The repository-owned [`.mergify.yml`](../.mergify.yml) runs a serial merge queue with one pull request per check (`batch_size: 1`, `max_parallel_checks: 1`) and squash merges.
+Dependency-bot pull requests merge through GitHub native auto-merge; there is no merge queue service. Renovate turns on auto-merge (squash) when it opens a pull request, and GitHub merges it only after all five required checks of the `main-standard` ruleset pass on a branch that is up to date with `main`, with no unresolved review thread. Renovate keeps its branches current (`rebaseWhen: behind-base-branch`). This includes runtime dependencies, GitHub Actions, lockfile maintenance, security fixes and major updates; Node.js and pnpm runtime updates stay Dashboard-gated. Maintainer pull requests can use the same path with `gh pr merge --auto --squash`.
 
-Every pull request authored by `renovate[bot]` or `dependabot[bot]` is queued automatically, by author only, once it is not a draft, has no unresolved review thread and passes all five required checks. This includes runtime dependencies, GitHub Actions, pre-commit hooks, major updates and security updates; there is no label, update-type or file filter. Each queue rule's `queue_conditions` and `merge_conditions` list the same five checks as the ruleset, so a renamed required check must be updated here too. Maintainer pull requests use a separate queue rule with the same checks and enter it only through Mergify's queue control or the `@mergifyio queue` command (write permission required).
-
-Queueing never grants a ruleset bypass: GitHub's five required checks, strict up-to-date requirement, conversation resolution, and squash-only ruleset policy remain authoritative. Mergify is not a required status check and receives no ruleset bypass actor. The owner's separate PR-only exception is not a permission granted to Mergify. The configuration omits Merge Protections, queue retries, and deprecated `autoqueue`/`allow_inplace_checks` settings. Mergify has announced that `pull_request_rules` queue actions are being retired; migrating them to `merge_protections_settings.auto_merge_conditions` first requires Merge Protections to be enabled for this repository in the Mergify dashboard.
+Auto-merge never grants a ruleset bypass: the five required checks, strict up-to-date requirement, conversation resolution, and squash-only policy remain authoritative.
 
 ## Emergency exception
 
@@ -136,7 +134,7 @@ Release-specific emergency publication additionally follows [`RELEASE_POLICY.md`
 
 Renovate is the configured sole automated dependency-update PR source for npm packages and GitHub Actions. Platform Dependabot alerts and security updates remain enabled for vulnerability detection. The hosted provider is an account-level prerequisite: the Mend Renovate App must have repository access and run the repository in Interactive mode. `.github/renovate.json` alone does not prove the provider is active; a Renovate-created Dependency Dashboard or Renovate-authored update activity is the operational evidence.
 
-- Every Renovate or Dependabot pull request, including runtime dependencies, GitHub Actions, pre-commit hooks, lockfile maintenance and major-version updates, is merged by the Mergify queue only after all required checks pass. Renovate never merges by itself (`automerge: false`, `platformAutomerge: false`).
+- Every Renovate pull request, including runtime dependencies, GitHub Actions, lockfile maintenance and major-version updates, is merged by GitHub native auto-merge only after all required checks pass on an up-to-date branch (`automerge: true`, `platformAutomerge: true`). Non-major updates arrive as one weekly grouped pull request; majors arrive monthly after a 14-day release age.
 - Renovate keeps its branches current with `rebaseWhen: behind-base-branch`, so the strict up-to-date ruleset does not leave bot PRs waiting.
 - Node.js and pnpm version updates still require Dependency Dashboard approval because they are a repository-wide runtime contract (see CONTRIBUTING.md).
 - Vulnerability remediation is not delayed by a release-age timer.

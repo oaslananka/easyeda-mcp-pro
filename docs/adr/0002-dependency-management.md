@@ -141,3 +141,16 @@ Node.js and pnpm version updates stay Dashboard-gated: an isolated Renovate bump
 cannot satisfy the atomic runtime parity contract and would only produce a failing PR.
 The required checks, strict up-to-date rule and dependency-audit policy are unchanged
 and remain the safety boundary for automatically merged updates.
+
+## Addendum: GitHub native auto-merge replaces Mergify (2026-12-21)
+
+This addendum supersedes the 2026-12 Mergify addendum. The Mergify queue is removed
+and Renovate merges through GitHub native auto-merge (`automerge: true`,
+`platformAutomerge: true`, squash). GitHub merges a Renovate pull request only after
+the five required `main-standard` checks pass on an up-to-date branch, so the safety
+boundary is unchanged.
+
+Non-major updates (npm, GitHub Actions, pip-compile) are grouped into one weekly pull
+request on Monday morning after a 7-day release age. Major updates arrive monthly after
+a 14-day release age; ESLint toolchain majors are grouped. Security fixes skip the
+schedule and release age. Node.js and pnpm updates stay Dashboard-gated.
