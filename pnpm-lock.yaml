@@ -6,7 +6,7 @@ settings:
 
 overrides:
   fast-uri: 3.1.9
-  hono: 4.13.27
+  hono: 5.0.3
   '@hono/node-server': 2.1.13
   body-parser: 2.4.0
   vite: 7.3.8
@@ -1667,9 +1667,9 @@ packages:
   hast-util-whitespace@3.0.0:
     resolution: {integrity: sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw==}
 
-  hono@4.13.27:
-    resolution: {integrity: sha512-5C6wX4P3eIpQpE7bLNu5ED904q9OrKPP4DkXBlu/PAW20332ttTi/bbZF9j5PC60g7jkSxe6BOzkB6XLciq2mQ==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   hookable@5.5.3:
     resolution: {integrity: sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ==}
@@ -2786,7 +2786,7 @@ snapshots:
 
   '@hono/node-server@2.1.13(hono@4.13.27)':
     dependencies:
-      hono: 4.13.27
+      hono: 5.0.3
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -2857,7 +2857,7 @@ snapshots:
     dependencies:
       '@hono/node-server': 2.1.13(hono@4.13.27)
       '@modelcontextprotocol/server': 2.6.0
-      hono: 4.13.27
+      hono: 5.0.3
 
   '@modelcontextprotocol/server@2.6.0':
     dependencies:
@@ -3914,7 +3914,7 @@ snapshots:
     dependencies:
       '@types/hast': 3.0.5
 
-  hono@4.13.27: {}
+  hono@5.0.3: {}
 
   hookable@5.5.3: {}
 
