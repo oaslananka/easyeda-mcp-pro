@@ -6,12 +6,12 @@ Welcome! We appreciate your contributions to `easyeda-mcp-pro`. Please review th
 
 ## 1. Local Development Setup
 
-Use Node.js **24.x or 26.x** (pinned development version **26.15.1**) and exactly **pnpm 11.29.1**. The repository fails before install/build/test when these runtimes drift.
+Use Node.js **24.x or 26.x** (pinned development version **26.15.1**) and exactly **pnpm 12.30.1**. The repository fails before install/build/test when these runtimes drift.
 
 ```bash
 nvm install 26.15.1
 nvm use 26.15.1
-npm install --global pnpm@11.29.1
+npm install --global pnpm@12.30.1
 node scripts/check-runtime.mjs --require-pnpm
 ```
 
@@ -35,6 +35,13 @@ The same pull request must reconcile `.node-version`, `.nvmrc`, package metadata
 Docker, GitHub Actions, and current user/contributor documentation. Commit `pnpm-lock.yaml` only when
 the selected pnpm version produces a real lockfile change; never rewrite it with a different local
 pnpm version. The protected Linux, Windows, and macOS jobs must all pass before merge.
+
+### TypeScript tooling
+
+Builds and type checks run the current native compiler through `typescript-native`.
+ESLint's typed rules and the architecture-boundary check still use the legacy TypeScript
+JavaScript API. Keep its compatible `typescript` dependency separate; upgrading the native
+compiler does not require upgrading that API.
 
 ### pnpm store and cache expectations
 

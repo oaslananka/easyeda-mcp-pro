@@ -118,7 +118,7 @@ describe('Docker build-context policy', () => {
       /(?:^|\s)(?:dist|node_modules|coverage|reports|\.easyeda-mcp-pro)(?:\/|\s|$)|\.(?:eext|zip|tgz)(?:\s|$)/,
     );
     expect(dockerfile).toContain(
-      'RUN pnpm --filter easyeda-mcp-pro deploy --legacy --prod --frozen-lockfile /prod',
+      'RUN pnpm --filter easyeda-mcp-pro deploy --prod --frozen-lockfile /prod',
     );
     expect(dockerfile).toContain('COPY --from=builder --chown=node:node /prod ./');
     expect(dockerfile).not.toContain(

@@ -65,7 +65,7 @@ unsupported until native source-matched read-back acceptance is available.
 
 ## 3. Node.js Version Error
 
-The MCP server supports Node.js **24.x or 26.x**. Repository automation is pinned to **26.15.1**, and local pnpm workflows require exactly **11.29.1**.
+The MCP server supports Node.js **24.x or 26.x**. Repository automation is pinned to **26.15.1**, and local pnpm workflows require exactly **12.30.1**.
 
 If you see compilation or runtime errors:
 
@@ -75,7 +75,7 @@ If you see compilation or runtime errors:
    ```bash
    nvm install 26.15.1
    nvm use 26.15.1
-   npm install --global pnpm@11.29.1
+   npm install --global pnpm@12.30.1
    node scripts/check-runtime.mjs --require-pnpm
    ```
 

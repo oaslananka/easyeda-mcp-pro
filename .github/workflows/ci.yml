@@ -30,10 +30,10 @@ jobs:
           fetch-depth: 0
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1
         with:
-          version: 11.29.1
+          version: 12.30.1
           install: false
           node-version-file: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26.15.1
           package-manager-cache: false
@@ -66,10 +66,10 @@ jobs:
           fetch-depth: 0
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1
         with:
-          version: 11.29.1
+          version: 12.30.1
           install: false
           node-version-file: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26.15.1
           package-manager-cache: false
@@ -102,7 +102,7 @@ jobs:
         id: coverage_artifact
         if: ${{ !cancelled() && steps.server_reports.outcome == 'success' && steps.extension_reports.outcome == 'success' }}
         continue-on-error: true
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: quality-reports-${{ github.run_id }}
           path: |
@@ -125,10 +125,10 @@ jobs:
           fetch-depth: 0
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1
         with:
-          version: 11.29.1
+          version: 12.30.1
           install: false
           node-version-file: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26.15.1
           package-manager-cache: false
@@ -149,7 +149,7 @@ jobs:
           pnpm pack --pack-destination artifacts
       - name: Upload PR test artifact
         if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: easyeda-mcp-pro-pr-${{ github.event.pull_request.number }}
           path: |
@@ -172,10 +172,10 @@ jobs:
           fetch-depth: 0
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1
         with:
-          version: 11.29.1
+          version: 12.30.1
           install: false
           node-version-file: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26.15.1
           package-manager-cache: false
@@ -206,10 +206,10 @@ jobs:
           fetch-depth: 0
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1
         with:
-          version: 11.29.1
+          version: 12.30.1
           install: false
           node-version-file: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26.15.1
           package-manager-cache: false
@@ -220,7 +220,7 @@ jobs:
       - name: Download coverage telemetry reports
         id: reports
         continue-on-error: true
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: quality-reports-${{ github.run_id }}
           path: .
@@ -368,10 +368,10 @@ jobs:
           persist-credentials: false
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1
         with:
-          version: 11.29.1
+          version: 12.30.1
           install: false
           node-version-file: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: ${{ matrix.node-version }}
           package-manager-cache: false
@@ -442,10 +442,10 @@ jobs:
           persist-credentials: false
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1
         with:
-          version: 11.29.1
+          version: 12.30.1
           install: false
           node-version-file: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 26.15.1
           package-manager-cache: false
@@ -455,8 +455,8 @@ jobs:
       - name: Verify runtime policy
         run: pnpm runtime:check
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@8aad20d150bbac5944a9f9d289da16a4b0d87c1e
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c
         with:
           languages: javascript-typescript
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@8aad20d150bbac5944a9f9d289da16a4b0d87c1e
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c

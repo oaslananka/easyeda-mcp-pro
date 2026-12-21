@@ -2,7 +2,7 @@ export const SUPPORTED_NODE_MAJOR = 26;
 export const COMPATIBILITY_NODE_MAJOR = 24;
 export const SUPPORTED_NODE_RANGE = `${COMPATIBILITY_NODE_MAJOR}.x or ${SUPPORTED_NODE_MAJOR}.x`;
 export const PINNED_NODE_VERSION = '26.15.1';
-export const PINNED_PNPM_VERSION = '11.29.1';
+export const PINNED_PNPM_VERSION = '12.30.1';
 
 export interface RuntimeVersionEvaluation {
   version: string | null;
