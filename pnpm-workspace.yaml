@@ -15,7 +15,7 @@ overrides:
   '@hono/node-server': 2.1.13
   body-parser: 2.4.0
   # VitePress 1.x requires Rollup behavior; Vitest uses Vite 8 directly.
-  vitepress>vite: 7.3.8
+  vitepress>vite: 8.4.4
   '@vitejs/plugin-vue': 6.1.2
   esbuild: 0.28.2
   postcss: 8.5.35
