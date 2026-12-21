@@ -1,0 +1,1 @@
+Fixed standalone pnpm packaging, recognized the hosted runner label in the pinned linter, and kept runtime policy complexity within the existing ratchet.
