@@ -6,20 +6,20 @@
       "tools": "b1ec4f65b13ad8cfcabe0712e4af3469c449c11ed2a30b62bb1c3d6d8215521c"
     },
     "pro": {
-      "count": 119,
-      "tools": "d2116d3444709da3e3bfe24539d82eda3c3244fdd72e5a2fc53ad94185e4321a"
+      "count": 120,
+      "tools": "eab3ffa2953d59e0e789183dc03b89b9e1bc19d2456f006655adc1a496b3aa6e"
     },
     "full": {
-      "count": 136,
-      "tools": "868bf05e10feae5097ed12bf488c44c18fdbcf22179691c3e131c2e778be026b"
+      "count": 137,
+      "tools": "1cd87825d4f11a8a22f0c7ef1e56267730d2c18671ee668db9f19e0e7692c945"
     },
     "dev": {
-      "count": 141,
-      "tools": "e86a19e37167de246da991d97243fca597aa30108f327c0137285bf5e430a595"
+      "count": 142,
+      "tools": "52d4fc9cf720b13a1f1b4dbea77a43543cddec0edef8764637a92df7c29d1732"
     },
     "experimental": {
-      "count": 144,
-      "tools": "d394fd3dbd3c7d1c688fda11d9a16bac3d9a7afcdfc0e8ba14af4d3e118deb36"
+      "count": 145,
+      "tools": "5003f8281490dc0040a67b728995c75e86d7c8650ac22f553be7b28ff9a13610"
     }
   },
   "tools": {
@@ -356,6 +356,11 @@
     "easyeda_pcb_placement_context": {
       "inputSchema": "7348adab818600f1ec861376d12a22c2fe314b55928d6a837ac302cc9d85e107",
       "outputSchema": "00a428ed498313a31bcd8de4321b9e657bf5c2be1cb56d67ff8865c1121643f2",
+      "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
+    },
+    "easyeda_pcb_plan_placement": {
+      "inputSchema": "fba21ed4ff393865cff2013145aa69114caa7552e04d9e26b14267dac0f9796c",
+      "outputSchema": "35a9dfe390af4f7e6f8588937a364ebac39d16b3d8b89c25676c3aa7e1821481",
       "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
     },
     "easyeda_pcb_pours": {

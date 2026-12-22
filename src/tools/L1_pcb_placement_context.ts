@@ -389,6 +389,28 @@ async function placementContext(ctx: ToolContext, input: ContextInput): Promise<
   }
 }
 
+export type PlacementContextInput = ContextInput;
+export type PlacementContextOutput = ContextOutput;
+
+/** The same fail-closed read the tool returns, for tools that plan from it. */
+export const readPlacementContext = placementContext;
+
+/**
+ * Where every component is now, behind a fresh guarded target check. Undefined when the focused
+ * PCB is no longer the expected one or the list cannot be read in full.
+ */
+export async function readComponentPoses(
+  ctx: ToolContext,
+  input: PlacementContextInput,
+): Promise<NativeComponent[] | undefined> {
+  try {
+    await readTarget(ctx, input);
+    return await readComponents(ctx, input);
+  } catch {
+    return undefined;
+  }
+}
+
 export function registerPcbPlacementContextTools(registry: ToolRegistry): void {
   registry.register({
     name: PLACEMENT_CONTEXT_TOOL,

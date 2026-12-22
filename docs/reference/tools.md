@@ -74,6 +74,7 @@ These tools are profile-gated. Set the `TOOL_PROFILE` environment variable to en
 | `easyeda_pcb_place_component`                      | `full`         | `high`   | Direct PCB component creation is unavailable because the verified EasyEDA runtime does not complete PCB_PrimitiveComponent.create(). This tool fails closed. Place the part in the schematic, sync to PCB, confirm the native dialog, then reposition it with easyeda_pcb_modify_component.                                   |
 | `easyeda_pcb_place_component_group`                | `full`         | `high`   | Create a high-level, constraint-checked placement plan for a group of components and optionally apply it after explicit confirmation.                                                                                                                                                                                         |
 | `easyeda_pcb_placement_context`                    | `pro`          | `low`    | Read what a component placer needs from the focused PCB in one call: components with body box and pads (position, net), nets, board outline position and optional native ratlines. Native mil, Y up, counter-clockwise rotation, as the move tools write. Read-only; requires expectedPcbUuid; no partial context.            |
+| `easyeda_pcb_plan_placement`                       | `pro`          | `low`    | Plan positions and quarter-turn rotations for the focused PCB components: a seeded, repeatable search over its placement context honouring edge, near, apart and center constraints plus optional derived layout rules. Needs a verified rectangular outline. Read-only; apply the batches with easyeda_pcb_place_batch.      |
 | `easyeda_pcb_pours`                                | `core`         | `low`    | Read native copper Pour boundaries and associated Poured fills: IDs, net, layer, count and bounded unique fill record IDs when available. Distinguishes missing, unsupported and mismatched beta API results from verified associations. Requires exact focused project and PCB. Read-only; no rebuild, create, or edit.      |
 | `easyeda_pcb_preview_dxf_outline`                  | `pro`          | `low`    | Read an ASCII DXF inside ARTIFACT_DIR and report what it would become as a board outline: unit, layers, size, the outline and its cutouts, and anything that blocks the import. Reads the file only; EasyEDA is not contacted and no design is changed.                                                                       |
 | `easyeda_pcb_production_review`                    | `core`         | `medium` | Review PCB DFM/DFA/DFT findings with optional caller-declared manufacturer process limits. Missing native measurements remain UNKNOWN; no fabrication approval or ordering action.                                                                                                                                            |
@@ -2561,6 +2562,57 @@ Returns a JSON object matching the schema:
   nets: object[] (optional);
   ratlines: object (optional);
   summary: object (optional);
+}
+```
+
+---
+
+## `easyeda_pcb_plan_placement`
+
+**Profile:** `pro` | **Risk Level:** `low`
+
+> Plan positions and quarter-turn rotations for the focused PCB components: a seeded, repeatable search over its placement context honouring edge, near, apart and center constraints plus optional derived layout rules. Needs a verified rectangular outline. Read-only; apply the batches with easyeda_pcb_place_batch.
+
+### Input Parameters
+
+| Parameter         | Type                                           | Required | Description                                                                       |
+| ----------------- | ---------------------------------------------- | -------- | --------------------------------------------------------------------------------- |
+| `projectId`       | `string`                                       | Yes      | EasyEDA project UUID of the focused PCB.                                          |
+| `expectedPcbUuid` | `string`                                       | Yes      | Focused PCB document UUID; every read is refused on any other focused document.   |
+| `constraints`     | `object` \| `object` \| `object` \| `object[]` | Yes      | What the layout must respect, by designator: edge, near, apart or center.         |
+| `keep`            | `string[]`                                     | Yes      | Designators to leave exactly where they are.                                      |
+| `deriveRules`     | `boolean`                                      | Yes      | Add layout habits read from designator prefixes and net names; each is reported.  |
+| `start`           | `'auto'` \| `'scratch'` \| `'current'`         | Yes      | scratch ignores current positions; current adjusts them; auto picks by the board. |
+| `effort`          | `'quick'` \| `'standard'` \| `'thorough'`      | Yes      | How many seeds run and for how long: 2, 4 or 8 seeds.                             |
+| `seed`            | `number`                                       | Yes      | First seed of the search; the same seed repeats the same plan.                    |
+| `rotate`          | `boolean`                                      | Yes      | Allow quarter-turn rotations.                                                     |
+| `gridMm`          | `number`                                       | Yes      | Grid the origins snap to.                                                         |
+| `clearanceMm`     | `number`                                       | Yes      | Gap kept between bodies.                                                          |
+| `edgeMarginMm`    | `number`                                       | Yes      | Gap kept to the board edge.                                                       |
+| `maxComponents`   | `number`                                       | Yes      | Refuse boards with more components instead of planning a part of them.            |
+
+### Output Format
+
+Returns a JSON object matching the schema:
+
+```ts
+{
+  project_id: string;
+  pcb_uuid: string;
+  success: boolean;
+  status: 'ok' | 'target_unverified' | 'too_many_components' | 'read_failed' | 'changed_during_read' | 'unsupported_outline' | 'no_movable_components' | 'invalid_constraint' | 'no_feasible_plan' | 'budget_exceeded';
+  failed_step: 'target' | 'components' | 'bounds' | 'pads' | 'outline' | 'constraints' | 'search' | 'recheck' (optional);
+  error: string (optional);
+  unit: 'mil' (optional);
+  axes: object (optional);
+  board: object (optional);
+  settings: object (optional);
+  placements: object[] (optional);
+  kept: object[] (optional);
+  constraints: object[] (optional);
+  conflicts: object (optional);
+  metrics: object (optional);
+  batches: object[][] (optional);
 }
 ```
 

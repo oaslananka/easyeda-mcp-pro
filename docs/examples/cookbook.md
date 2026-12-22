@@ -295,3 +295,42 @@ contains first, then draw it with its lower-left corner at the origin.
   reported size against the mechanical drawing before importing.
 - The import refuses a PCB that already has an outline, verifies the measured size afterwards
   and removes what it drew when the size does not match.
+
+## 12. Component placement from constraints
+
+**Goal:** Turn a board whose components were just imported from the schematic into a first
+placement that respects stated wishes, and review it before anything moves.
+
+**Prompt:**
+
+```text
+Place the components of this PCB. The power jack goes on the left edge, the regulator stays at
+least 6 mm from the crystal, and leave the mounting holes where they are. Show me the plan
+before you move anything.
+```
+
+**Tool sequence:**
+
+1. `easyeda_pcb_plan_placement` with `expectedPcbUuid`, the wishes as `constraints`
+   (`edge`, `apart`, `near`, `center`) and the parts to leave alone as `keep` — reads the board and
+   returns positions, the measured outcome of every constraint and the estimated ratline length
+   before and after; nothing is written
+2. Show the plan: which constraints are requested and which were derived, what each one measured,
+   and any part that was kept
+3. After approval, `easyeda_pcb_place_batch` once per entry of `batches`, with `mode: "apply"` and
+   `confirmWrite: true`; it moves components of the focused PCB, so keep that PCB focused
+4. `easyeda_pcb_placement_context` to confirm the positions and read the native ratlines
+5. `easyeda_drc_run` before routing
+
+**Safety checkpoints:**
+
+- The plan needs a verified rectangular outline; any other outline returns `unsupported_outline`.
+- Overlaps, the outline and `apart` are requirements. When they cannot all be met the result is
+  `no_feasible_plan` with the conflicts and no placements.
+- Derived rules come from designator prefixes and net names, not from verified electrical roles.
+  Each is listed with its `rule`; pass `deriveRules: false` to plan from the requests alone.
+- The same request and `seed` return the same plan, so an approved plan can be recomputed.
+- The plan is withheld when the board changes while it is computed. `easyeda_pcb_place_batch`
+  is not atomic across batches: check each result before sending the next.
+- Body sizes are bounding boxes that include silkscreen, and no design rule is checked. Run the
+  DRC and the layout review tools after applying a plan.
