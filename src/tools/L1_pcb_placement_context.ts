@@ -403,12 +403,11 @@ export async function readComponentPoses(
   ctx: ToolContext,
   input: PlacementContextInput,
 ): Promise<NativeComponent[] | undefined> {
-  try {
-    await readTarget(ctx, input);
-    return await readComponents(ctx, input);
-  } catch {
-    return undefined;
-  }
+  // A refused target or an unreadable list leaves nothing to compare with: the caller treats
+  // undefined as a board that changed.
+  const target = await readTarget(ctx, input).catch(() => undefined);
+  if (!target) return undefined;
+  return readComponents(ctx, input).catch(() => undefined);
 }
 
 export function registerPcbPlacementContextTools(registry: ToolRegistry): void {

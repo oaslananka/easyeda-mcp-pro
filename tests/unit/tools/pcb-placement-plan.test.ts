@@ -455,6 +455,13 @@ describe('easyeda_pcb_plan_placement', () => {
     const refused = await run();
     expect(refused).toMatchObject(changed);
     expect(refused.placements).toBeUndefined();
+
+    overrides.clear();
+    overrides.set('pcb.listComponents', (_call: Call, seen: number) => {
+      if (seen >= 2) throw new Error('The component list could not be read.');
+      return undefined;
+    });
+    expect(await run()).toMatchObject(changed);
   });
 
   it('accepts a rotation the editor reports outside 0 to 360 as the same pose', async () => {

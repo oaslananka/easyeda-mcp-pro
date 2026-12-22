@@ -27,7 +27,8 @@ const ROLE_BY_PREFIX: ReadonlyMap<string, PartRole> = new Map([
 
 const GROUND_NETS = new Set(['GND', 'AGND', 'DGND', 'PGND', 'GNDA', 'GNDD', 'VSS', 'VSSA']);
 const SUPPLY_PREFIXES = ['VCC', 'VDD', 'AVCC', 'AVDD', 'VIN', 'VBUS', 'VBAT', 'VSYS'];
-const VOLTAGE_NAME = /^\+?\d{1,3}(?:\.\d{1,3})?V\d{0,3}$/;
+/** Rail names written with the unit in place of the decimal point or after it: 5V, +3V3, 3.3V. */
+const VOLTAGE_NAMES = [/^\+?\d{1,3}V\d{0,3}$/, /^\+?\d{1,3}\.\d{1,3}V$/];
 const DESIGNATOR = /^([A-Za-z]{1,8})(\d{1,6})$/;
 const PAD_NUMBER = /^\d{1,6}$/;
 
@@ -52,7 +53,10 @@ export function isGroundNet(net: string | null): boolean {
 export function isSupplyNet(net: string | null): boolean {
   if (net === null) return false;
   const name = net.toUpperCase();
-  return VOLTAGE_NAME.test(name) || SUPPLY_PREFIXES.some((prefix) => name.startsWith(prefix));
+  return (
+    VOLTAGE_NAMES.some((pattern) => pattern.test(name)) ||
+    SUPPLY_PREFIXES.some((prefix) => name.startsWith(prefix))
+  );
 }
 
 /** Ground reaches almost every part and is usually a plane, so it pulls less than a signal. */
@@ -226,11 +230,12 @@ function supplyTargets(uses: readonly PadUse[]): PadUse[] {
       continue;
     }
     const ordered = [...pins].sort((a, b) => Number(a.pad.number) - Number(b.pad.number));
-    ordered.forEach((use, index) => {
-      const previous = ordered[index - 1];
-      const gap = previous ? Number(use.pad.number) - Number(previous.pad.number) : Infinity;
-      if (gap > SUPPLY_GROUP_GAP) targets.push(use);
-    });
+    let previous = -Infinity;
+    for (const use of ordered) {
+      const number = Number(use.pad.number);
+      if (number - previous > SUPPLY_GROUP_GAP) targets.push(use);
+      previous = number;
+    }
   }
   return targets;
 }
@@ -300,18 +305,18 @@ export function mergeConstraints(
   derived: readonly PlanConstraint[],
   requested: readonly PlanConstraint[],
 ): PlanConstraint[] {
-  const merged = [...derived];
-  for (const request of requested) {
-    const index =
-      request.type === 'edge'
-        ? merged.findIndex((entry) => entry.type === 'edge' && entry.ref === request.ref)
-        : -1;
-    const existing = merged[index];
-    if (existing?.type === 'edge' && request.type === 'edge') {
-      merged[index] = { ...request, outward: request.outward ?? existing.outward };
-    } else {
-      merged.push(request);
-    }
-  }
-  return merged;
+  return requested.reduce<PlanConstraint[]>(
+    (merged, request) =>
+      request.type === 'edge' ? withEdge(merged, request) : [...merged, request],
+    [...derived],
+  );
+}
+
+function withEdge(merged: readonly PlanConstraint[], request: EdgeConstraint): PlanConstraint[] {
+  const existing = merged.find(
+    (entry): entry is EdgeConstraint => entry.type === 'edge' && entry.ref === request.ref,
+  );
+  if (!existing) return [...merged, request];
+  const replacement = { ...request, outward: request.outward ?? existing.outward };
+  return merged.map((entry) => (entry === existing ? replacement : entry));
 }

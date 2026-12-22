@@ -145,12 +145,54 @@ export interface PlanModel {
   stay: boolean[];
 }
 
-function at(list: ArrayLike<number>, index: number): number {
-  return list[index] as number;
+const REAL_BYTES = 8;
+const COUNT_BYTES = 4;
+
+/** A fixed run of floating-point values. */
+class Reals {
+  private readonly view: DataView;
+
+  constructor(readonly length: number) {
+    this.view = new DataView(new ArrayBuffer(length * REAL_BYTES));
+  }
+
+  get(index: number): number {
+    return this.view.getFloat64(index * REAL_BYTES, true);
+  }
+
+  set(index: number, value: number): void {
+    this.view.setFloat64(index * REAL_BYTES, value, true);
+  }
+
+  copy(from: Reals): void {
+    for (let index = 0; index < this.length; index += 1) this.set(index, from.get(index));
+  }
 }
 
+/** A fixed run of whole numbers: indices, quarter turns, stamps and flags. */
+class Counts {
+  private readonly view: DataView;
+
+  constructor(readonly length: number) {
+    this.view = new DataView(new ArrayBuffer(length * COUNT_BYTES));
+  }
+
+  get(index: number): number {
+    return this.view.getInt32(index * COUNT_BYTES, true);
+  }
+
+  set(index: number, value: number): void {
+    this.view.setInt32(index * COUNT_BYTES, value, true);
+  }
+
+  copy(from: Counts): void {
+    for (let index = 0; index < this.length; index += 1) this.set(index, from.get(index));
+  }
+}
+
+/** Element of a list at an index the caller keeps in range. */
 function item<T>(list: readonly T[], index: number): T {
-  return list[index] as T;
+  return list.at(index) as T;
 }
 
 function isIssue(value: unknown): value is PlanIssue {
@@ -417,19 +459,19 @@ interface EdgeFit {
 
 /** Positions of every part with the geometry and the cost terms that follow from them. */
 export class Layout {
-  readonly x: Float64Array;
-  readonly y: Float64Array;
-  readonly turn: Uint8Array;
-  private readonly box: Float64Array;
-  private readonly padAbsX: Float64Array;
-  private readonly padAbsY: Float64Array;
-  private readonly startCenterX: Float64Array;
-  private readonly startCenterY: Float64Array;
-  private readonly netStamp: Int32Array;
-  private readonly constraintStamp: Int32Array;
-  private readonly memberStamp: Int32Array;
-  private readonly treeDistance: Float64Array;
-  private readonly inTree: Uint8Array;
+  readonly x: Reals;
+  readonly y: Reals;
+  readonly turn: Counts;
+  private readonly box: Reals;
+  private readonly padAbsX: Reals;
+  private readonly padAbsY: Reals;
+  private readonly startCenterX: Reals;
+  private readonly startCenterY: Reals;
+  private readonly netStamp: Counts;
+  private readonly constraintStamp: Counts;
+  private readonly memberStamp: Counts;
+  private readonly treeDistance: Reals;
+  private readonly inTree: Counts;
   private readonly clearance: number;
   private readonly margin: number;
   private stamp = 0;
@@ -439,104 +481,105 @@ export class Layout {
 
   constructor(readonly model: PlanModel) {
     const count = model.parts.length;
-    this.x = new Float64Array(count);
-    this.y = new Float64Array(count);
-    this.turn = new Uint8Array(count);
-    this.box = new Float64Array(count * 4);
-    this.padAbsX = new Float64Array(model.padX.length);
-    this.padAbsY = new Float64Array(model.padX.length);
-    this.startCenterX = new Float64Array(count);
-    this.startCenterY = new Float64Array(count);
-    this.netStamp = new Int32Array(model.nets.length);
-    this.constraintStamp = new Int32Array(model.resolved.length);
-    this.memberStamp = new Int32Array(count);
-    this.treeDistance = new Float64Array(SMALL_NET);
-    this.inTree = new Uint8Array(SMALL_NET);
+    this.x = new Reals(count);
+    this.y = new Reals(count);
+    this.turn = new Counts(count);
+    this.box = new Reals(count * 4);
+    this.padAbsX = new Reals(model.padX.length);
+    this.padAbsY = new Reals(model.padX.length);
+    this.startCenterX = new Reals(count);
+    this.startCenterY = new Reals(count);
+    this.netStamp = new Counts(model.nets.length);
+    this.constraintStamp = new Counts(model.resolved.length);
+    this.memberStamp = new Counts(count);
+    this.treeDistance = new Reals(SMALL_NET);
+    this.inTree = new Counts(SMALL_NET);
     this.clearance = model.settings.clearanceMm * MIL_PER_MM;
     this.margin = model.settings.edgeMarginMm * MIL_PER_MM;
     model.parts.forEach((part, index) => {
       this.place(index, part.startX, part.startY, 0);
-      this.startCenterX[index] = this.centerX(index);
-      this.startCenterY[index] = this.centerY(index);
+      this.startCenterX.set(index, this.centerX(index));
+      this.startCenterY.set(index, this.centerY(index));
     });
   }
 
   place(index: number, x: number, y: number, turn: number): void {
     const part = item(this.model.parts, index);
-    this.x[index] = x;
-    this.y[index] = y;
-    this.turn[index] = turn;
+    this.x.set(index, x);
+    this.y.set(index, y);
+    this.turn.set(index, turn);
     const x1 = rotX(part.box[0], part.box[1], turn);
     const y1 = rotY(part.box[0], part.box[1], turn);
     const x2 = rotX(part.box[2], part.box[3], turn);
     const y2 = rotY(part.box[2], part.box[3], turn);
     const base = index * 4;
-    this.box[base] = x + Math.min(x1, x2);
-    this.box[base + 1] = y + Math.min(y1, y2);
-    this.box[base + 2] = x + Math.max(x1, x2);
-    this.box[base + 3] = y + Math.max(y1, y2);
+    this.box.set(base, x + Math.min(x1, x2));
+    this.box.set(base + 1, y + Math.min(y1, y2));
+    this.box.set(base + 2, x + Math.max(x1, x2));
+    this.box.set(base + 3, y + Math.max(y1, y2));
     for (let pad = part.padStart; pad < part.padStart + part.padCount; pad += 1) {
-      const px = at(this.model.padX, pad);
-      const py = at(this.model.padY, pad);
-      this.padAbsX[pad] = x + rotX(px, py, turn);
-      this.padAbsY[pad] = y + rotY(px, py, turn);
+      const px = item(this.model.padX, pad);
+      const py = item(this.model.padY, pad);
+      this.padAbsX.set(pad, x + rotX(px, py, turn));
+      this.padAbsY.set(pad, y + rotY(px, py, turn));
     }
   }
 
   bounds(index: number): Bounds {
     const base = index * 4;
     return {
-      min_x: at(this.box, base),
-      min_y: at(this.box, base + 1),
-      max_x: at(this.box, base + 2),
-      max_y: at(this.box, base + 3),
+      min_x: this.box.get(base),
+      min_y: this.box.get(base + 1),
+      max_x: this.box.get(base + 2),
+      max_y: this.box.get(base + 3),
     };
   }
 
   centerX(index: number): number {
-    return (at(this.box, index * 4) + at(this.box, index * 4 + 2)) / 2;
+    return (this.box.get(index * 4) + this.box.get(index * 4 + 2)) / 2;
   }
 
   centerY(index: number): number {
-    return (at(this.box, index * 4 + 1) + at(this.box, index * 4 + 3)) / 2;
+    return (this.box.get(index * 4 + 1) + this.box.get(index * 4 + 3)) / 2;
   }
 
   /** A pad position, or the middle of the body for pad -1. */
   pointX(part: number, pad: number): number {
-    return pad < 0 ? this.centerX(part) : at(this.padAbsX, pad);
+    return pad < 0 ? this.centerX(part) : this.padAbsX.get(pad);
   }
 
   pointY(part: number, pad: number): number {
-    return pad < 0 ? this.centerY(part) : at(this.padAbsY, pad);
+    return pad < 0 ? this.centerY(part) : this.padAbsY.get(pad);
   }
 
   private padDistance(a: number, b: number): number {
     return Math.hypot(
-      at(this.padAbsX, a) - at(this.padAbsX, b),
-      at(this.padAbsY, a) - at(this.padAbsY, b),
+      this.padAbsX.get(a) - this.padAbsX.get(b),
+      this.padAbsY.get(a) - this.padAbsY.get(b),
     );
   }
 
   /** Length of the minimum spanning tree over the pads: what the ratlines of a net add up to. */
-  treeLength(pads: readonly number[], lengths?: Float64Array, used?: Uint8Array): number {
-    const distance = lengths ?? new Float64Array(pads.length);
-    const inTree = used ?? new Uint8Array(pads.length);
+  treeLength(pads: readonly number[], lengths?: Reals, used?: Counts): number {
+    const distance = lengths ?? new Reals(pads.length);
+    const inTree = used ?? new Counts(pads.length);
     const first = item(pads, 0);
     for (let i = 1; i < pads.length; i += 1) {
-      distance[i] = this.padDistance(first, item(pads, i));
-      inTree[i] = 0;
+      distance.set(i, this.padDistance(first, item(pads, i)));
+      inTree.set(i, 0);
     }
     let total = 0;
     for (let added = 1; added < pads.length; added += 1) {
       let next = 0;
       for (let i = 1; i < pads.length; i += 1) {
-        if (at(inTree, i) === 0 && (next === 0 || at(distance, i) < at(distance, next))) next = i;
+        if (inTree.get(i) === 0 && (next === 0 || distance.get(i) < distance.get(next))) next = i;
       }
-      inTree[next] = 1;
-      total += at(distance, next);
+      inTree.set(next, 1);
+      total += distance.get(next);
       for (let i = 1; i < pads.length; i += 1) {
-        if (at(inTree, i) === 1) continue;
-        distance[i] = Math.min(at(distance, i), this.padDistance(item(pads, next), item(pads, i)));
+        if (inTree.get(i) === 1) continue;
+        const direct = this.padDistance(item(pads, next), item(pads, i));
+        distance.set(i, Math.min(distance.get(i), direct));
       }
     }
     return total;
@@ -548,10 +591,10 @@ export class Layout {
     let minY = Infinity;
     let maxY = -Infinity;
     for (const pad of pads) {
-      minX = Math.min(minX, at(this.padAbsX, pad));
-      maxX = Math.max(maxX, at(this.padAbsX, pad));
-      minY = Math.min(minY, at(this.padAbsY, pad));
-      maxY = Math.max(maxY, at(this.padAbsY, pad));
+      minX = Math.min(minX, this.padAbsX.get(pad));
+      maxX = Math.max(maxX, this.padAbsX.get(pad));
+      minY = Math.min(minY, this.padAbsY.get(pad));
+      maxY = Math.max(maxY, this.padAbsY.get(pad));
     }
     return maxX - minX + (maxY - minY);
   }
@@ -575,12 +618,12 @@ export class Layout {
     const i = a * 4;
     const j = b * 4;
     const overlapX =
-      Math.min(at(this.box, i + 2), at(this.box, j + 2)) -
-      Math.max(at(this.box, i), at(this.box, j)) +
+      Math.min(this.box.get(i + 2), this.box.get(j + 2)) -
+      Math.max(this.box.get(i), this.box.get(j)) +
       this.clearance;
     const overlapY =
-      Math.min(at(this.box, i + 3), at(this.box, j + 3)) -
-      Math.max(at(this.box, i + 1), at(this.box, j + 1)) +
+      Math.min(this.box.get(i + 3), this.box.get(j + 3)) -
+      Math.max(this.box.get(i + 1), this.box.get(j + 1)) +
       this.clearance;
     return overlapX > EPSILON && overlapY > EPSILON ? Math.min(overlapX, overlapY) : 0;
   }
@@ -591,26 +634,26 @@ export class Layout {
     const margin = item(this.model.edgeBound, index) ? 0 : this.margin;
     const base = index * 4;
     const total =
-      Math.max(0, board.min_x + margin - at(this.box, base)) +
-      Math.max(0, at(this.box, base + 2) - (board.max_x - margin)) +
-      Math.max(0, board.min_y + margin - at(this.box, base + 1)) +
-      Math.max(0, at(this.box, base + 3) - (board.max_y - margin));
+      Math.max(0, board.min_x + margin - this.box.get(base)) +
+      Math.max(0, this.box.get(base + 2) - (board.max_x - margin)) +
+      Math.max(0, board.min_y + margin - this.box.get(base + 1)) +
+      Math.max(0, this.box.get(base + 3) - (board.max_y - margin));
     return total > EPSILON ? total : 0;
   }
 
   private edgeGap(part: number, edge: EdgeName): number {
     const { board } = this.model;
     const base = part * 4;
-    if (edge === 'left') return at(this.box, base) - board.min_x;
-    if (edge === 'right') return board.max_x - at(this.box, base + 2);
+    if (edge === 'left') return this.box.get(base) - board.min_x;
+    if (edge === 'right') return board.max_x - this.box.get(base + 2);
     return edge === 'top'
-      ? board.max_y - at(this.box, base + 3)
-      : at(this.box, base + 1) - board.min_y;
+      ? board.max_y - this.box.get(base + 3)
+      : this.box.get(base + 1) - board.min_y;
   }
 
   private faces(part: number, outward: readonly Vector[], nx: number, ny: number): boolean {
     if (outward.length === 0) return true;
-    const turn = at(this.turn, part);
+    const turn = this.turn.get(part);
     return outward.some(
       ([x, y]) => Math.round(rotX(x, y, turn)) === nx && Math.round(rotY(x, y, turn)) === ny,
     );
@@ -632,13 +675,13 @@ export class Layout {
     const i = a * 4;
     const j = b * 4;
     const gapX = Math.max(
-      at(this.box, i) - at(this.box, j + 2),
-      at(this.box, j) - at(this.box, i + 2),
+      this.box.get(i) - this.box.get(j + 2),
+      this.box.get(j) - this.box.get(i + 2),
       0,
     );
     const gapY = Math.max(
-      at(this.box, i + 1) - at(this.box, j + 3),
-      at(this.box, j + 1) - at(this.box, i + 3),
+      this.box.get(i + 1) - this.box.get(j + 3),
+      this.box.get(j + 1) - this.box.get(i + 3),
       0,
     );
     return Math.hypot(gapX, gapY);
@@ -683,8 +726,8 @@ export class Layout {
     return (
       STAY_WEIGHT *
       Math.hypot(
-        this.centerX(index) - at(this.startCenterX, index),
-        this.centerY(index) - at(this.startCenterY, index),
+        this.centerX(index) - this.startCenterX.get(index),
+        this.centerY(index) - this.startCenterY.get(index),
       )
     );
   }
@@ -692,13 +735,13 @@ export class Layout {
   private softOf(member: number): number {
     let soft = this.drift(member);
     for (const net of item(this.model.partNets, member)) {
-      if (at(this.netStamp, net) === this.stamp) continue;
-      this.netStamp[net] = this.stamp;
+      if (this.netStamp.get(net) === this.stamp) continue;
+      this.netStamp.set(net, this.stamp);
       soft += this.netCost(net);
     }
     for (const constraint of item(this.model.partConstraints, member)) {
-      if (at(this.constraintStamp, constraint) === this.stamp) continue;
-      this.constraintStamp[constraint] = this.stamp;
+      if (this.constraintStamp.get(constraint) === this.stamp) continue;
+      this.constraintStamp.set(constraint, this.stamp);
       soft += this.constraintCost(constraint);
     }
     return soft;
@@ -709,7 +752,7 @@ export class Layout {
     let hard = outside > 0 ? outside + VIOLATION_STEP : 0;
     for (let other = 0; other < this.model.parts.length; other += 1) {
       if (other === member) continue;
-      if (at(this.memberStamp, other) === this.stamp && other < member) continue;
+      if (this.memberStamp.get(other) === this.stamp && other < member) continue;
       const depth = this.intrusion(member, other);
       if (depth > 0) hard += depth + VIOLATION_STEP;
     }
@@ -717,15 +760,15 @@ export class Layout {
   }
 
   /** Cost of everything the given parts take part in, left in `soft` and `hard`. */
-  measure(members: ArrayLike<number>, count: number): void {
+  measure(members: Counts, count: number): void {
     this.stamp += 1;
     this.separation = 0;
     let soft = 0;
     let hard = 0;
-    for (let i = 0; i < count; i += 1) this.memberStamp[at(members, i)] = this.stamp;
+    for (let i = 0; i < count; i += 1) this.memberStamp.set(members.get(i), this.stamp);
     for (let i = 0; i < count; i += 1) {
-      soft += this.softOf(at(members, i));
-      hard += this.hardOf(at(members, i));
+      soft += this.softOf(members.get(i));
+      hard += this.hardOf(members.get(i));
     }
     this.soft = soft;
     this.hard = hard + this.separation;
@@ -762,17 +805,17 @@ const NUDGES: ReadonlyArray<readonly [number, number, number]> = [
 class Run {
   readonly layout: Layout;
   private readonly random: () => number;
-  private readonly all: Int32Array;
-  private readonly members: Int32Array;
-  private readonly nextX: Float64Array;
-  private readonly nextY: Float64Array;
-  private readonly nextTurn: Uint8Array;
-  private readonly savedX: Float64Array;
-  private readonly savedY: Float64Array;
-  private readonly savedTurn: Uint8Array;
-  private readonly bestX: Float64Array;
-  private readonly bestY: Float64Array;
-  private readonly bestTurn: Uint8Array;
+  private readonly all: Counts;
+  private readonly members: Counts;
+  private readonly nextX: Reals;
+  private readonly nextY: Reals;
+  private readonly nextTurn: Counts;
+  private readonly savedX: Reals;
+  private readonly savedY: Reals;
+  private readonly savedTurn: Counts;
+  private readonly bestX: Reals;
+  private readonly bestY: Reals;
+  private readonly bestTurn: Counts;
   private readonly grid: number;
   private readonly width: number;
   private readonly height: number;
@@ -791,17 +834,18 @@ class Run {
     const count = model.parts.length;
     this.layout = new Layout(model);
     this.random = seededRandom(seed);
-    this.all = Int32Array.from({ length: count }, (_, index) => index);
-    this.members = new Int32Array(count);
-    this.nextX = new Float64Array(count);
-    this.nextY = new Float64Array(count);
-    this.nextTurn = new Uint8Array(count);
-    this.savedX = new Float64Array(count);
-    this.savedY = new Float64Array(count);
-    this.savedTurn = new Uint8Array(count);
-    this.bestX = new Float64Array(count);
-    this.bestY = new Float64Array(count);
-    this.bestTurn = new Uint8Array(count);
+    this.all = new Counts(count);
+    for (let index = 0; index < count; index += 1) this.all.set(index, index);
+    this.members = new Counts(count);
+    this.nextX = new Reals(count);
+    this.nextY = new Reals(count);
+    this.nextTurn = new Counts(count);
+    this.savedX = new Reals(count);
+    this.savedY = new Reals(count);
+    this.savedTurn = new Counts(count);
+    this.bestX = new Reals(count);
+    this.bestY = new Reals(count);
+    this.bestTurn = new Counts(count);
     this.grid = model.settings.gridMm * MIL_PER_MM;
     this.width = model.board.max_x - model.board.min_x;
     this.height = model.board.max_y - model.board.min_y;
@@ -833,9 +877,9 @@ class Run {
   }
 
   private remember(): void {
-    this.bestX.set(this.layout.x);
-    this.bestY.set(this.layout.y);
-    this.bestTurn.set(this.layout.turn);
+    this.bestX.copy(this.layout.x);
+    this.bestY.copy(this.layout.y);
+    this.bestTurn.copy(this.layout.turn);
   }
 
   private total(): number {
@@ -844,10 +888,10 @@ class Run {
   }
 
   private propose(slot: number, part: number, x: number, y: number, turn: number): void {
-    this.members[slot] = part;
-    this.nextX[slot] = x;
-    this.nextY[slot] = y;
-    this.nextTurn[slot] = turn;
+    this.members.set(slot, part);
+    this.nextX.set(slot, x);
+    this.nextY.set(slot, y);
+    this.nextTurn.set(slot, turn);
   }
 
   private pickMovable(): number {
@@ -865,13 +909,13 @@ class Run {
     const { board } = this.model;
     const span = (this.random() * 2 - 1) * this.reach;
     const rise = (this.random() * 2 - 1) * this.reach;
-    const nx = this.snapX(jump ? board.min_x + this.random() * this.width : at(x, part) + span);
-    const ny = this.snapY(jump ? board.min_y + this.random() * this.height : at(y, part) + rise);
-    const dx = nx - at(x, part);
-    const dy = ny - at(y, part);
-    this.propose(0, part, nx, ny, at(turn, part));
+    const nx = this.snapX(jump ? board.min_x + this.random() * this.width : x.get(part) + span);
+    const ny = this.snapY(jump ? board.min_y + this.random() * this.height : y.get(part) + rise);
+    const dx = nx - x.get(part);
+    const dy = ny - y.get(part);
+    this.propose(0, part, nx, ny, turn.get(part));
     company.forEach((other, index) => {
-      this.propose(index + 1, other, at(x, other) + dx, at(y, other) + dy, at(turn, other));
+      this.propose(index + 1, other, x.get(other) + dx, y.get(other) + dy, turn.get(other));
     });
     this.count = company.length + 1;
   }
@@ -882,14 +926,14 @@ class Run {
     const pivotX = this.layout.centerX(part);
     const pivotY = this.layout.centerY(part);
     [part, ...company].forEach((member, slot) => {
-      const offsetX = at(x, member) - pivotX;
-      const offsetY = at(y, member) - pivotY;
+      const offsetX = x.get(member) - pivotX;
+      const offsetY = y.get(member) - pivotY;
       this.propose(
         slot,
         member,
         this.snapX(pivotX + rotX(offsetX, offsetY, quarter)),
         this.snapY(pivotY + rotY(offsetX, offsetY, quarter)),
-        (at(turn, member) + quarter) % 4,
+        (turn.get(member) + quarter) % 4,
       );
     });
     this.count = company.length + 1;
@@ -897,8 +941,8 @@ class Run {
 
   private swap(part: number, other: number): void {
     const { x, y, turn } = this.layout;
-    this.propose(0, part, at(x, other), at(y, other), at(turn, part));
-    this.propose(1, other, at(x, part), at(y, part), at(turn, other));
+    this.propose(0, part, x.get(other), y.get(other), turn.get(part));
+    this.propose(1, other, x.get(part), y.get(part), turn.get(other));
     this.count = 2;
   }
 
@@ -912,7 +956,7 @@ class Run {
     const target = entry as Extract<Resolved, { kind: 'near' }>;
     const x = this.layout.pointX(target.b, target.bPad) + (this.random() * 2 - 1) * ATTRACT_RADIUS;
     const y = this.layout.pointY(target.b, target.bPad) + (this.random() * 2 - 1) * ATTRACT_RADIUS;
-    this.propose(0, part, this.snapX(x), this.snapY(y), at(this.layout.turn, part));
+    this.propose(0, part, this.snapX(x), this.snapY(y), this.layout.turn.get(part));
     this.count = 1;
   }
 
@@ -936,21 +980,21 @@ class Run {
 
   private apply(): void {
     for (let slot = 0; slot < this.count; slot += 1) {
-      const part = at(this.members, slot);
-      this.savedX[slot] = at(this.layout.x, part);
-      this.savedY[slot] = at(this.layout.y, part);
-      this.savedTurn[slot] = at(this.layout.turn, part);
-      this.layout.place(part, at(this.nextX, slot), at(this.nextY, slot), at(this.nextTurn, slot));
+      const part = this.members.get(slot);
+      this.savedX.set(slot, this.layout.x.get(part));
+      this.savedY.set(slot, this.layout.y.get(part));
+      this.savedTurn.set(slot, this.layout.turn.get(part));
+      this.layout.place(part, this.nextX.get(slot), this.nextY.get(slot), this.nextTurn.get(slot));
     }
   }
 
   private revert(): void {
     for (let slot = this.count - 1; slot >= 0; slot -= 1) {
       this.layout.place(
-        at(this.members, slot),
-        at(this.savedX, slot),
-        at(this.savedY, slot),
-        at(this.savedTurn, slot),
+        this.members.get(slot),
+        this.savedX.get(slot),
+        this.savedY.get(slot),
+        this.savedTurn.get(slot),
       );
     }
   }
@@ -1020,8 +1064,8 @@ class Run {
         this.spin(part, [], quarter);
       } else {
         const { x, y, turn } = this.layout;
-        const nx = at(x, part) + stepX * this.grid;
-        this.propose(0, part, nx, at(y, part) + stepY * this.grid, at(turn, part));
+        const nx = x.get(part) + stepX * this.grid;
+        this.propose(0, part, nx, y.get(part) + stepY * this.grid, turn.get(part));
         this.count = 1;
       }
       improved = this.improves() || improved;
@@ -1034,8 +1078,8 @@ class Run {
     this.swap(part, other);
     if (this.improves()) return true;
     if (!this.model.settings.rotate) return false;
-    this.propose(0, part, at(x, other), at(y, other), at(turn, other));
-    this.propose(1, other, at(x, part), at(y, part), at(turn, part));
+    this.propose(0, part, x.get(other), y.get(other), turn.get(other));
+    this.propose(1, other, x.get(part), y.get(part), turn.get(part));
     this.count = 2;
     return this.improves();
   }
@@ -1057,9 +1101,9 @@ class Run {
     this.model.parts.forEach((_, index) => {
       this.layout.place(
         index,
-        at(this.bestX, index),
-        at(this.bestY, index),
-        at(this.bestTurn, index),
+        this.bestX.get(index),
+        this.bestY.get(index),
+        this.bestTurn.get(index),
       );
     });
     this.hardness = 1;
@@ -1149,9 +1193,9 @@ export interface PlanReport {
 function plannedPart(model: PlanModel, layout: Layout, index: number): PlannedPart {
   const part = item(model.parts, index);
   const bounds = layout.bounds(index);
-  const x = round4(at(layout.x, index));
-  const y = round4(at(layout.y, index));
-  const turn = at(layout.turn, index);
+  const x = round4(layout.x.get(index));
+  const y = round4(layout.y.get(index));
+  const turn = layout.turn.get(index);
   return {
     primitive_id: part.id,
     designator: part.label,
