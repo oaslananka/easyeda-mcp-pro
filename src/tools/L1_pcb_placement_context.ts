@@ -389,6 +389,27 @@ async function placementContext(ctx: ToolContext, input: ContextInput): Promise<
   }
 }
 
+export type PlacementContextInput = ContextInput;
+export type PlacementContextOutput = ContextOutput;
+
+/** The same fail-closed read the tool returns, for tools that plan from it. */
+export const readPlacementContext = placementContext;
+
+/**
+ * Where every component is now, behind a fresh guarded target check. Undefined when the focused
+ * PCB is no longer the expected one or the list cannot be read in full.
+ */
+export async function readComponentPoses(
+  ctx: ToolContext,
+  input: PlacementContextInput,
+): Promise<NativeComponent[] | undefined> {
+  // A refused target or an unreadable list leaves nothing to compare with: the caller treats
+  // undefined as a board that changed.
+  const target = await readTarget(ctx, input).catch(() => undefined);
+  if (!target) return undefined;
+  return readComponents(ctx, input).catch(() => undefined);
+}
+
 export function registerPcbPlacementContextTools(registry: ToolRegistry): void {
   registry.register({
     name: PLACEMENT_CONTEXT_TOOL,

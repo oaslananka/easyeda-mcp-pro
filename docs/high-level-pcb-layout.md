@@ -40,6 +40,52 @@ The read is fail-closed:
 
 The body bounding box is the box of all primitives of the footprint, which includes its silkscreen; it is not a courtyard. The tool measures and reports; it does not judge whether a placement is good.
 
+## Placement plan
+
+`easyeda_pcb_plan_placement` (profile `pro`, read-only) reads the placement context itself and searches for a position and a quarter-turn rotation for every movable component. It returns the plan; it never moves anything. The returned `batches` are inputs for `easyeda_pcb_place_batch`, at most 64 moves each, in the same native frame.
+
+What it honours:
+
+- Bodies stay inside the outline with `edgeMarginMm` to spare and keep `clearanceMm` between them. Bodies are the bounding boxes of the context, silkscreen included.
+- Requested constraints, by designator:
+  - `edge`: the body touches a board edge (`left`, `right`, `top`, `bottom` or `any`);
+  - `near`: a pad, or the middle of the body when no pad is named, is pulled toward a pad or body of another component;
+  - `apart`: the gap between two bodies is at least `minMm`;
+  - `center`: the body is pulled to the middle of the board.
+- `keep` lists designators that stay exactly where they are. Locked components and components that are not on the top side always stay; all of them are obstacles for the rest.
+- With `deriveRules` (default on) it adds layout habits read from the context alone, each reported with the rule that produced it:
+  - `connector_on_edge`: designators `J`, `P`, `CN`, `CON`, `USB`, `DC`, `H` go to an edge, opening away from their pads;
+  - `crystal_near_ic` and `load_capacitor_near_crystal`: an `X` or `Y` part sits at the chip pins it shares a signal net with, and capacitors from those nets to ground sit beside it;
+  - `decoupling_near_supply_pin` and `decoupling_return_path`: a two-pad capacitor between a supply net and ground goes to a group of supply pins of a `U` or `IC` part.
+
+  These rules come from designator prefixes and net names (`GND`, `VCC`, `3V3`, `+5V` and similar). They are not verified electrical roles. A requested `edge` replaces the derived one for that part, and `deriveRules: false` switches all of them off.
+
+Overlap, the outline and `apart` are requirements: when the best layout found breaks one of them the result is `no_feasible_plan` with the conflicts and no placements. `edge`, `near` and `center` are preferences that the search trades against total connection length; the output reports what each one measured, and `satisfied` for `edge`.
+
+The search is simulated annealing from a seed, so the same board, request and `seed` give the same plan. `effort` sets how many seeds run and for how long (`quick` 2, `standard` 4, `thorough` 8). `start: "scratch"` ignores where the parts are, which suits a freshly imported board; `start: "current"` begins from the present layout and holds back parts that no request names, which suits a change to a placed board; `auto` picks `scratch` when a movable part still lies outside the outline.
+
+Limits:
+
+- The outline must be `verified` and a plain rectangle. Polygons, arcs, rounded corners and cutouts return `unsupported_outline`.
+- Rotations are quarter turns from the rotation each part has. Bottom-side parts are not moved.
+- `estimated_ratline_*_mm` is the sum of the minimum spanning trees over pad centres, not a routed length.
+- At most 150 components (`maxComponents`, default 60). A search that would run longer than 45 seconds returns `budget_exceeded` and no plan.
+- The component list is read again after the search; if a component moved, turned, was locked or the focus changed, the result is `changed_during_read` and the plan is withheld.
+- The plan says where parts fit and how the constraints came out. It does not check design rules, thermal behaviour or signal integrity; run the DRC and review tools after applying it.
+
+Example request for a board straight after import, with one explicit wish:
+
+```json
+{
+  "projectId": "<project uuid>",
+  "expectedPcbUuid": "<pcb uuid>",
+  "constraints": [
+    { "type": "edge", "ref": "J1", "edge": "left" },
+    { "type": "apart", "ref": "U2", "from": "X1", "minMm": 6 }
+  ]
+}
+```
+
 ## Component group placement
 
 `easyeda_pcb_place_component_group` places multiple components on a grid starting from an anchor point.
