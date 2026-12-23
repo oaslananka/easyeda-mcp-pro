@@ -118,6 +118,17 @@ describe.skipIf(!enabled)('Hosted Cloud SQL preflight (real read-only SQLite)', 
     });
   }
 
+  it('blocks rollback only while an account is suspended', () => {
+    makeDeviceTable(true);
+    db.exec('CREATE TABLE "hostedAccountStatus" ("userId" TEXT PRIMARY KEY,"suspendedAt" INTEGER)');
+    db.exec('INSERT INTO "hostedAccountStatus" VALUES (\'opaque-owner\', NULL)');
+    expect(check().status).toBe(0);
+    db.exec('UPDATE "hostedAccountStatus" SET "suspendedAt" = 1');
+    const result = check();
+    expect(result.status).toBe(4);
+    expect(result.stderr).not.toContain('opaque-owner');
+  });
+
   it('fails closed on a missing database, unknown device schema or corrupt file', () => {
     expect(check(join(folder, 'missing.sqlite')).status).not.toBe(0);
     expect(check().status).not.toBe(0);

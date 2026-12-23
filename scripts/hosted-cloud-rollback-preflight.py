@@ -20,6 +20,8 @@ CANDIDATE_QUERIES = (
     ("hostedRoutineConsent", 'SELECT 1 FROM "hostedRoutineConsent" LIMIT 1'),
     ("hostedPendingMutation", 'SELECT 1 FROM "hostedPendingMutation" LIMIT 1'),
     ("cloudClientConsentRevision", 'SELECT 1 FROM "cloudClientConsentRevision" LIMIT 1'),
+    # An older image would let a suspended account back in.
+    ("hostedAccountStatus", 'SELECT 1 FROM "hostedAccountStatus" WHERE "suspendedAt" IS NOT NULL LIMIT 1'),
 )
 
 

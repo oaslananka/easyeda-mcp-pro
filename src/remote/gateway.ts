@@ -1476,6 +1476,25 @@ export class RemoteGateway {
     return true;
   }
 
+  /**
+   * Cuts the owner's live transports and pending codes, keeping the device
+   * associations. Never sends SESSION_REVOKED: a suspended editor keeps its key.
+   */
+  disconnectOwner(userId: string): void {
+    this.router.forgetPairings(userId);
+    for (const sessionId of this.router.ownerSessionIds(userId)) {
+      const closeConnection = this.connections.get(sessionId)?.closeConnection;
+      this.disconnect(sessionId);
+      this.router.forgetSession(sessionId);
+      try {
+        closeConnection?.();
+      } catch {
+        // The route is already gone; a failed socket close cannot restore it.
+      }
+    }
+    this.selectedProjects.delete(userId);
+  }
+
   /** Revocation targets the owner's association, even if its transport just rotated. */
   revokeHostedDevice(identity: RemoteIdentity, deviceId: string): boolean {
     const sessionId = this.resumeStore?.revokeDevice(identity.userId, deviceId);

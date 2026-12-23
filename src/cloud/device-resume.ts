@@ -10,6 +10,7 @@ export class HostedDeviceResumeStore {
   constructor(
     private readonly database: DatabaseSync,
     private readonly now: () => number = Date.now,
+    private readonly isOwnerBlocked: (userId: string) => boolean = () => false,
   ) {
     database.exec(
       'CREATE TABLE IF NOT EXISTS "hostedDeviceResume" (' +
@@ -211,6 +212,11 @@ export class HostedDeviceResumeStore {
       .run(requestId, userId, sessionId);
   }
 
+  /** A suspended owner's association stays untouched, and nothing new is bound. */
+  private assertOwnerAllowed(userId: string): void {
+    if (this.isOwnerBlocked(userId)) throw new Error('This account is not available.');
+  }
+
   private newCredential(): string {
     return 'ers_' + randomBytes(32).toString('hex');
   }
@@ -224,6 +230,7 @@ export class HostedDeviceResumeStore {
     if (!userId || !sessionId || !extensionVersion) {
       throw new Error('A verified owner and session are required.');
     }
+    this.assertOwnerAllowed(userId);
     const now = this.now();
     const credential = this.newCredential();
     this.database
@@ -271,6 +278,7 @@ export class HostedDeviceResumeStore {
         this.database.exec('COMMIT');
         return undefined;
       }
+      this.assertOwnerAllowed(previous.userId);
       const row = this.database
         .prepare(
           'UPDATE "hostedDeviceResume" ' +
@@ -316,6 +324,7 @@ export class HostedDeviceResumeStore {
         this.database.exec('COMMIT');
         return undefined;
       }
+      this.assertOwnerAllowed(previous.userId);
       this.database
         .prepare(
           'UPDATE "hostedDeviceResume" SET "sessionId" = ?, "extensionVersion" = ?, "lastSeenAt" = ?, "expiresAt" = ? WHERE "publicKey" = ? AND "revokedAt" IS NULL',

@@ -298,6 +298,21 @@ export class RemoteSessionRouter {
       );
   }
 
+  ownerSessionIds(userId: string): string[] {
+    return [...this.sessions.values()]
+      .filter((session) => session.userId === userId)
+      .map((session) => session.sessionId);
+  }
+
+  /** Voids the owner's unused pairing codes. */
+  forgetPairings(userId: string): void {
+    for (const map of [this.pairings, this.pairingRequests]) {
+      for (const [key, pairing] of map) {
+        if (pairing.userId === userId) map.delete(key);
+      }
+    }
+  }
+
   forgetSession(sessionId: string): boolean {
     return this.sessions.delete(sessionId);
   }
