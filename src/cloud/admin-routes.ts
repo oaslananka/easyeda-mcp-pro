@@ -2,9 +2,55 @@ import type { Express, Request, RequestHandler, Response } from 'express';
 import type { RemoteGateway } from '../remote/gateway.js';
 import { isAdminSession, type HostedAdminConfig } from './admin-access.js';
 import { HostedAdminDirectory } from './admin-directory.js';
-import { sessionHeaders, type HostedAuth } from './hosted-auth.js';
+import { AdminError, HostedAdminService } from './admin-service.js';
+import {
+  DELETE_SESSION_MAX_AGE_MS,
+  sessionHeaders,
+  type HostedAuth,
+  type HostedSessionInfo,
+} from './hosted-auth.js';
 
-type Answer = (req: Request, res: Response) => void;
+type Answer = (req: Request, res: Response, session: HostedSessionInfo) => void | Promise<void>;
+type Change = (req: Request, targetId: string, session: HostedSessionInfo) => void | Promise<void>;
+
+/** A required (or optional) body field of bounded length. */
+function bodyText(req: Request, field: string, limit: number, required = true): string | undefined {
+  const value = (req.body as Record<string, unknown> | undefined)?.[field];
+  if (value === undefined && !required) return undefined;
+  if (typeof value !== 'string' || value.length > limit || (required && !value)) {
+    throw new AdminError(400, 'BAD_REQUEST', `The field ${field} is missing or too long.`);
+  }
+  return value;
+}
+
+const requiredText = (req: Request, field: string): string => bodyText(req, field, 2048) as string;
+
+function changes(service: HostedAdminService): Record<string, Change> {
+  return {
+    suspend: (req, id, session) =>
+      service.suspend(session.userId, id, bodyText(req, 'reason', 200, false) || undefined),
+    restore: (_req, id, session) => service.restore(session.userId, id),
+    'sign-out': (_req, id, session) => service.signOut(session.userId, id),
+    'revoke-app': (req, id, session) =>
+      service.revokeClient(session.userId, id, requiredText(req, 'clientId')),
+    'remove-editor': (req, id, session) =>
+      service.removeEditor(session.userId, id, requiredText(req, 'sessionId')),
+    delete: async (req, id, session) => {
+      if (Date.now() - session.createdAt > DELETE_SESSION_MAX_AGE_MS) {
+        throw new AdminError(403, 'FRESH_SIGN_IN_REQUIRED', 'Sign in again, then delete.');
+      }
+      await service.deleteAccount(session.userId, id, requiredText(req, 'email'));
+    },
+  };
+}
+
+function answerError(res: Response, error: unknown, next: (error: unknown) => void): void {
+  if (!(error instanceof AdminError)) {
+    next(error);
+    return;
+  }
+  res.status(error.status).json({ code: error.code, message: error.message });
+}
 
 function positivePage(raw: unknown): number {
   const page = Number(raw);
@@ -30,26 +76,25 @@ export function mountHostedAdmin(
   admin: HostedAdminConfig,
 ): void {
   const directory = new HostedAdminDirectory(admin);
+  const service = new HostedAdminService(admin, auth, gateway);
   const adminOnly =
     (answer: Answer): RequestHandler =>
     (req, res, next) => {
-      void auth
-        .getSessionInfo(sessionHeaders(req))
-        .then((session) => {
-          if (!session || !isAdminSession(session, admin.accounts, admin.adminEmails)) {
-            next();
-            return;
-          }
-          res.setHeader('Cache-Control', 'no-store');
-          answer(req, res);
-        })
-        .catch(next);
+      void (async () => {
+        const session = await auth.getSessionInfo(sessionHeaders(req));
+        if (!session || !isAdminSession(session, admin.accounts, admin.adminEmails)) {
+          next();
+          return;
+        }
+        res.setHeader('Cache-Control', 'no-store');
+        await answer(req, res, session);
+      })().catch((error: unknown) => answerError(res, error, next));
     };
 
   app.get(
     '/cloud/api/admin/overview',
     adminOnly((_req, res) => {
-      res.json({ totals: directory.totals(), actions: [] });
+      res.json({ totals: directory.totals(), actions: service.recentActions() });
     }),
   );
   app.get(
@@ -72,4 +117,19 @@ export function mountHostedAdmin(
       res.json({ ...account, editors: linkedEditors(gateway, id) });
     }),
   );
+  for (const [name, change] of Object.entries(changes(service))) {
+    app.post(
+      `/cloud/api/admin/accounts/:id/${name}`,
+      adminOnly(async (req, res, session) => {
+        if (req.get('origin') !== auth.origin) {
+          res
+            .status(403)
+            .json({ code: 'ORIGIN_MISMATCH', message: 'This action must originate from Cloud.' });
+          return;
+        }
+        await change(req, String(req.params['id']), session);
+        res.status(204).end();
+      }),
+    );
+  }
 }

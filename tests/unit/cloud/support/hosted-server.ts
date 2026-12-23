@@ -1,5 +1,6 @@
 import http from 'node:http';
 import { createServer as createNetServer } from 'node:net';
+import { revokeHostedOwner } from '../../../../src/cloud/owner-revocation.js';
 import { EnvSchema } from '../../../../src/config/env.js';
 import { RemoteGateway } from '../../../../src/remote/gateway.js';
 import { createHttpTransport } from '../../../../src/server/transports/http.js';
@@ -22,7 +23,7 @@ export async function startHostedServer(adminEmails: string[] = [ADMIN_EMAIL]) {
   const origin = `http://127.0.0.1:${port}`;
   const hosted = await setupHosted(origin);
   const gateway = new RemoteGateway({ resumeStore: hosted.devices });
-  hosted.auth.setOwnerDeletionHandler(() => {});
+  hosted.auth.setOwnerDeletionHandler((userId) => revokeHostedOwner(gateway, userId));
   const config = EnvSchema.parse({
     NODE_ENV: 'test',
     TRANSPORT: 'http',

@@ -198,6 +198,8 @@ export interface HostedAuth {
   installGrantProtection(): void;
   /** Registered before the Hosted HTTP listener opens; stops live native grants first. */
   setOwnerDeletionHandler(handler: (userId: string) => void | Promise<void>): void;
+  /** Deletion on an admin's behalf: the same revocation and erasure as self deletion. */
+  deleteAccount(userId: string): Promise<void>;
   /** Called after signature verification on every protected Cloud request. */
   checkAccessGrant(request: HostedAccessGrant): boolean;
   /** Server-derived generation of a currently valid consent, not a JWT claim. */
@@ -223,6 +225,20 @@ export function createHostedAuth(
   const trustedProxyIp = parseTrustedProxyIp(settings.trustedProxyIp);
   let revokeOwnerSessions: ((userId: string) => void | Promise<void>) | undefined;
   const accounts = new HostedAccountStore(settings.database);
+  const deletionUnavailable = (message: string) => new APIError('SERVICE_UNAVAILABLE', { message });
+  // Both deletion paths: nothing is removed unless editors and records can be.
+  const revokeBeforeDeletion = async (userId: string) => {
+    if (!revokeOwnerSessions) {
+      throw deletionUnavailable('Account deletion is not available on this server.');
+    }
+    const trigger = settings.database
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name = 'hostedOwnerErasure'",
+      )
+      .get();
+    if (!trigger) throw deletionUnavailable('Account deletion protection is unavailable.');
+    await revokeOwnerSessions(userId);
+  };
   const provider = betterAuth({
     baseURL: settings.origin,
     secret: settings.secret,
@@ -259,11 +275,6 @@ export function createHostedAuth(
           ) {
             throw new APIError('FORBIDDEN', { message: 'Delete from your Cloud workspace.' });
           }
-          if (!revokeOwnerSessions) {
-            throw new APIError('SERVICE_UNAVAILABLE', {
-              message: 'Account deletion is not available on this server.',
-            });
-          }
           const verified = await provider.api.getSession({ headers: request.headers });
           if (verified?.user.id !== user.id) {
             throw new APIError('UNAUTHORIZED', { message: 'Sign in to delete your account.' });
@@ -275,17 +286,7 @@ export function createHostedAuth(
               message: 'Sign out and sign in again before deleting your account.',
             });
           }
-          const trigger = settings.database
-            .prepare(
-              "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name = 'hostedOwnerErasure'",
-            )
-            .get();
-          if (!trigger) {
-            throw new APIError('SERVICE_UNAVAILABLE', {
-              message: 'Account deletion protection is unavailable.',
-            });
-          }
-          await revokeOwnerSessions(user.id);
+          await revokeBeforeDeletion(user.id);
         },
       },
     },
@@ -383,6 +384,11 @@ export function createHostedAuth(
           SET "revokedAt" = MAX("revokedAt", excluded."revokedAt");
         END;
       `);
+    },
+    async deleteAccount(userId) {
+      await revokeBeforeDeletion(userId);
+      const context = await provider.$context;
+      await context.internalAdapter.deleteUser(userId);
     },
     checkAccessGrant: (request) => Boolean(activeClientGrantEpoch(settings.database, request)),
     resolveAccessGrantEpoch: (request) => activeClientGrantEpoch(settings.database, request),
