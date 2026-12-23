@@ -2122,7 +2122,14 @@ export class RemoteGateway {
         res.status(scope.code === 'SCOPE_MISSING' ? 403 : 401).json(scope);
         return;
       }
-      res.json({ ok: true, events: this.audit.recent(100) });
+      // Hosted Cloud owners can grant project_admin to their own client, so the
+      // scope alone never authorizes another owner's activity there. Self-hosted
+      // gateways keep the gateway-wide operator view.
+      const events = this.explicitSelectionRequired
+        ? // checkRemoteScope rejects a missing identity, so one is present here.
+          this.audit.recentForOwner((identity as RemoteIdentity).userId, 100)
+        : this.audit.recent(100);
+      res.json({ ok: true, events });
     });
   }
 
