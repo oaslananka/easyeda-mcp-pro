@@ -39,11 +39,11 @@ SSH MCP Pro dashboard layout and stays dark.
 
 ## Approaches
 
-| Approach | Trade-off |
-| --- | --- |
-| **A. Small admin module modelled on SSH MCP Pro** (chosen) | Only the operations listed here; we own the code and tests. |
-| B. Better Auth `admin` plugin | Ready ban and remove, but adds impersonation and other endpoints, and editors, grants and relay sessions still need custom code. |
-| C. Separate admin site behind Cloudflare Access | Second lock, but not a tab in the workspace, and Access already broke in-page API calls once. |
+| Approach                                                   | Trade-off                                                                                                                        |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **A. Small admin module modelled on SSH MCP Pro** (chosen) | Only the operations listed here; we own the code and tests.                                                                      |
+| B. Better Auth `admin` plugin                              | Ready ban and remove, but adds impersonation and other endpoints, and editors, grants and relay sessions still need custom code. |
+| C. Separate admin site behind Cloudflare Access            | Second lock, but not a tab in the workspace, and Access already broke in-page API calls once.                                    |
 
 The owner delegated the choice; A was taken.
 
@@ -83,13 +83,13 @@ needs the account email typed exactly and a Google session younger than
 Suspension blocks and preserves; deletion erases. A deleted person can sign up
 again, so **suspend is the way to block someone**.
 
-| Path | Effect |
-| --- | --- |
-| New sign-in | Refused with a plain message. |
-| Existing web sessions and portal API | Sessions removed; portal treats the user as signed out. |
-| MCP requests | The access-grant check fails, so bearer tokens stop working at once. |
-| OAuth refresh | Refresh and access token records removed. |
-| Paired editors | Live relay connections closed; resume and new pairing refused. Associations are kept. |
+| Path                                 | Effect                                                                                |
+| ------------------------------------ | ------------------------------------------------------------------------------------- |
+| New sign-in                          | Refused with a plain message.                                                         |
+| Existing web sessions and portal API | Sessions removed; portal treats the user as signed out.                               |
+| MCP requests                         | The access-grant check fails, so bearer tokens stop working at once.                  |
+| OAuth refresh                        | Refresh and access token records removed.                                             |
+| Paired editors                       | Live relay connections closed; resume and new pairing refused. Associations are kept. |
 
 After restore, the user signs in again and AI apps may need to reconnect.
 Editor approvals are not carried over. A native operation already sent to an
