@@ -177,27 +177,93 @@ describe('Hosted owner tool-call usage', () => {
 });
 
 describe('Hosted Cloud workspace navigation', () => {
-  it('gives signed-in users direct, accessible navigation to existing workspace tasks', async () => {
+  it('lists the workspace destinations with Editors as home', async () => {
     await withPortal(async (base) => {
       const response = await fetch(`${base}/cloud`, { headers: { cookie: 'session=owner-a' } });
       const html = await response.text();
-      expect(html).toContain('aria-label="Workspace navigation"');
-      for (const target of [
-        'start',
+      const nav = html.slice(
+        html.indexOf('aria-label="Workspace navigation"'),
+        html.indexOf('</nav>'),
+      );
+      expect([...nav.matchAll(/href="#([a-z-]+)"/g)].map((match) => match[1])).toEqual([
         'extensions-title',
-        'pair-title',
         'guided-choice',
         'clients-title',
         'usage-title',
-      ]) {
-        expect(html).toContain(`href="#${target}"`);
-        expect(html).toContain(`id="${target}"`);
-      }
+        'usage-title', // the monthly usage card
+        'account-title',
+      ]);
+      for (const label of ['Editors', 'AI setup', 'Connected AI apps', 'Usage'])
+        expect(nav).toContain(label);
+      expect(nav).not.toContain('Overview');
+      expect(nav).toContain('id="sign-out"');
+      expect(nav).toContain('id="account-name"');
+      expect(html).toMatch(/data-workspace-view="extensions-title"[^>]*id="start"/);
+      expect(html).toContain('id="nav-connect-device"');
+      expect(html).toContain('>Connect editor</a>');
       expect(html).toContain('href="#cloud-root"');
       expect(html).toContain('id="cloud-root" tabindex="-1"');
       const signedOut = await fetch(`${base}/cloud`);
       expect(await signedOut.text()).not.toContain('aria-label="Workspace navigation"');
     });
+  });
+
+  function workspaceAt(hash: string) {
+    const elements = new Map<string, any>();
+    const element = (id: string) => {
+      if (!elements.has(id))
+        elements.set(id, {
+          dataset: {} as Record<string, string>,
+          hidden: false,
+          open: false,
+          textContent: '',
+          classList: { add() {}, remove() {} },
+          addEventListener() {},
+          setAttribute() {},
+          removeAttribute() {},
+          focus() {},
+          scrollIntoView() {},
+        });
+      return elements.get(id);
+    };
+    element('cloud-root').dataset.page = 'account';
+    const views = [
+      'extensions-title',
+      'guided-choice',
+      'clients-title',
+      'usage-title',
+      'account-title',
+    ].map((id) => ({ hidden: false, getAttribute: () => id }));
+    runInNewContext(CLOUD_JS, {
+      document: {
+        getElementById: element,
+        querySelectorAll: (selector: string) => (selector === '[data-workspace-view]' ? views : []),
+        createElement: () => element('created'),
+        addEventListener() {},
+        removeEventListener() {},
+      },
+      window: {
+        location: { search: '', hash, origin: 'https://example.test' },
+        history: { pushState() {} },
+        addEventListener() {},
+        removeEventListener() {},
+      },
+      fetch: () => new Promise(() => {}),
+      setInterval: () => 1,
+      clearInterval() {},
+      navigator: {},
+    });
+    return {
+      visible: views.filter((view) => !view.hidden).map((view) => view.getAttribute()),
+      element,
+    };
+  }
+
+  it('opens Editors for the home, legacy and unknown destinations', () => {
+    for (const hash of ['', '#start', '#admin-title', '#pair-title'])
+      expect(workspaceAt(hash).visible, hash).toEqual(['extensions-title']);
+    expect(workspaceAt('#usage-title').visible).toEqual(['usage-title']);
+    expect(workspaceAt('#pair-title').element('pairing-setup').open).toBe(true);
   });
 });
 
