@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { HostedAccountStore, installAccountSchema, type SignInProvider } from './account-store.js';
 import { parseTrustedProxyIp } from './trusted-ingress.js';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { APIError } from 'better-auth/api';
@@ -84,6 +85,14 @@ function storedStringArray(raw: unknown): string[] {
   }
 }
 
+/** Only a browser OAuth callback proves which provider signed this session in. */
+function callbackProvider(
+  context: { path?: string; params?: Record<string, unknown> } | null | undefined,
+): SignInProvider | undefined {
+  const id = context?.path === '/callback/:id' ? context.params?.['id'] : undefined;
+  return id === 'google' || id === 'github' ? id : undefined;
+}
+
 function activeClientGrantEpoch(
   database: DatabaseSync,
   request: HostedAccessGrant,
@@ -92,6 +101,7 @@ function activeClientGrantEpoch(
     return undefined;
   }
   try {
+    if (new HostedAccountStore(database).isSuspended(request.ownerId)) return undefined;
     const revoked = database
       .prepare(
         'SELECT "revokedAt" FROM "cloudClientRevocation" WHERE "userId" = ? AND "clientId" = ?',
@@ -204,11 +214,30 @@ export function createHostedAuth(
   validateHostedAuthSettings(settings);
   const trustedProxyIp = parseTrustedProxyIp(settings.trustedProxyIp);
   let revokeOwnerSessions: ((userId: string) => void | Promise<void>) | undefined;
+  const accounts = new HostedAccountStore(settings.database);
   const provider = betterAuth({
     baseURL: settings.origin,
     secret: settings.secret,
     database: settings.database,
     disabledPaths: ['/token'],
+    onAPIError: { errorURL: `${settings.origin}/sign-in-error` },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            if (accounts.isSuspended(session.userId)) {
+              throw new APIError('FORBIDDEN', {
+                code: 'ACCOUNT_SUSPENDED',
+                message: 'This account is suspended.',
+              });
+            }
+          },
+          after: async (session, context) => {
+            accounts.recordSignIn(session.id, session.userId, callbackProvider(context));
+          },
+        },
+      },
+    },
     user: {
       deleteUser: {
         enabled: true,
@@ -276,6 +305,11 @@ export function createHostedAuth(
       cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
     ],
   });
+  // A suspended account has no web session, even while its cookie still exists.
+  const activeSession = async (headers: Headers) => {
+    const result = await provider.api.getSession({ headers });
+    return result?.user && !accounts.isSuspended(result.user.id) ? result : null;
+  };
   return {
     origin: settings.origin,
     trustedProxyIp,
@@ -290,6 +324,7 @@ export function createHostedAuth(
       revokeOwnerSessions = handler;
     },
     installGrantProtection() {
+      installAccountSchema(settings.database);
       // A SQLite trigger survives process restarts and catches Better Auth's
       // own consent deletion, not only our browser's Revoke button.
       settings.database.exec(`
@@ -345,14 +380,14 @@ export function createHostedAuth(
     resolveAccessGrantEpoch: (request) => activeClientGrantEpoch(settings.database, request),
     handler: provider.handler,
     async getSessionUser(headers) {
-      const result = await provider.api.getSession({ headers });
-      return result?.user
+      const result = await activeSession(headers);
+      return result
         ? { id: result.user.id, name: result.user.name, email: result.user.email }
         : null;
     },
     async getSessionInfo(headers) {
-      const result = await provider.api.getSession({ headers });
-      return result?.user
+      const result = await activeSession(headers);
+      return result
         ? {
             sessionId: result.session.id,
             userId: result.user.id,

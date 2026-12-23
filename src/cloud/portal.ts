@@ -72,6 +72,16 @@ ${state === 'account' ? workspaceNavigation : ''}
 <script defer src="/assets/easyeda-cloud.js?v=${jsVersion}"></script></body></html>`;
 }
 
+const signInError = (suspended: boolean): string =>
+  page(
+    'Sign-in problem',
+    `<section class="panel" aria-labelledby="signin-error-title">
+<h1 id="signin-error-title">${suspended ? 'This account is suspended.' : 'Sign-in could not be completed.'}</h1>
+<p class="section-description">${suspended ? 'EasyEDA Cloud access for this account is turned off. Your local EasyEDA designs are unchanged.' : 'No account was changed. Please try again.'}</p>
+<p><a class="btn secondary" href="/sign-in">Back to sign in</a></p></section>`,
+    'sign-in',
+  );
+
 const signIn = (): string =>
   page(
     'Connect EasyEDA',
@@ -386,6 +396,12 @@ export function mountHostedPortal(
       sendHtml(res, signIn());
     }),
   );
+  // Better Auth redirects failed sign-ins here. Only known codes change the text.
+  app.get('/sign-in-error', (req, res) => {
+    const code = new URL(req.originalUrl, auth.origin).searchParams.get('error');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    sendHtml(res, signInError(code === 'ACCOUNT_SUSPENDED'));
+  });
   app.get(
     '/consent',
     asyncRoute(async (req, res) => {

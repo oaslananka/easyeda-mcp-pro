@@ -312,6 +312,22 @@ describe('Hosted account deletion UX', () => {
   });
 });
 
+describe('Hosted Cloud sign-in errors', () => {
+  it('explains a suspended account and never echoes the error parameter', async () => {
+    await withPortal(async (base) => {
+      const read = async (query: string) => {
+        const response = await fetch(base + '/sign-in-error' + query);
+        expect(response.status).toBe(200);
+        return response.text();
+      };
+      expect(await read('?error=ACCOUNT_SUSPENDED')).toContain('This account is suspended.');
+      const other = await read('?error=%3Cscript%3Ealert(1)%3C%2Fscript%3E');
+      expect(other).toContain('Sign-in could not be completed.');
+      expect(other).not.toContain('<script>alert');
+    });
+  });
+});
+
 describe('Hosted account deletion freshness', () => {
   it('tells the page whether this session may delete the account now', async () => {
     await withPortal(async (base) => {
