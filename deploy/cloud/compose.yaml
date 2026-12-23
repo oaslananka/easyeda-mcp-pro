@@ -1,5 +1,5 @@
-# Existing Oracle Always Free VM; no machine, network, DNS, or paid resources created.
-# Hosted secrets are injected from the existing Doppler config at deployment time.
+# Hosted Cloud on any Docker Compose host. Secrets come from the environment at
+# deployment time; put an HTTPS reverse proxy or tunnel in front of the port.
 name: easyeda-cloud
 
 services:
@@ -38,11 +38,11 @@ services:
       OAUTH_ISSUER: ${EASYEDA_PUBLIC_ORIGIN}/api/auth
       OAUTH_AUDIENCE: ${EASYEDA_PUBLIC_ORIGIN}/mcp
       OAUTH_JWKS_URI: ${EASYEDA_PUBLIC_ORIGIN}/api/auth/jwks
-      CLOUD_AUTH_SECRET: ${CLOUD_AUTH_SECRET:?Supply from Doppler}
-      CLOUD_GITHUB_CLIENT_ID: ${CLOUD_GITHUB_CLIENT_ID:?Supply from Doppler}
-      CLOUD_GITHUB_CLIENT_SECRET: ${CLOUD_GITHUB_CLIENT_SECRET:?Supply from Doppler}
-      CLOUD_GOOGLE_CLIENT_ID: ${CLOUD_GOOGLE_CLIENT_ID:?Supply from Doppler}
-      CLOUD_GOOGLE_CLIENT_SECRET: ${CLOUD_GOOGLE_CLIENT_SECRET:?Supply from Doppler}
+      CLOUD_AUTH_SECRET: ${CLOUD_AUTH_SECRET:?Set it in the environment or secret manager}
+      CLOUD_GITHUB_CLIENT_ID: ${CLOUD_GITHUB_CLIENT_ID:?Set it in the environment or secret manager}
+      CLOUD_GITHUB_CLIENT_SECRET: ${CLOUD_GITHUB_CLIENT_SECRET:?Set it in the environment or secret manager}
+      CLOUD_GOOGLE_CLIENT_ID: ${CLOUD_GOOGLE_CLIENT_ID:?Set it in the environment or secret manager}
+      CLOUD_GOOGLE_CLIENT_SECRET: ${CLOUD_GOOGLE_CLIENT_SECRET:?Set it in the environment or secret manager}
       # Comma-separated Google addresses that get the Admin tab. Empty: nobody does.
       CLOUD_ADMIN_GOOGLE_EMAILS: '${CLOUD_ADMIN_GOOGLE_EMAILS:-}'
     volumes:

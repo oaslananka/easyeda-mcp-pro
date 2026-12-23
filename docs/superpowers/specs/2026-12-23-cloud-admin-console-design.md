@@ -130,7 +130,7 @@ inline script) is unchanged.
   altered.
 - `scripts/hosted-cloud-rollback-preflight.py` refuses an automatic image rollback
   while any account is suspended, because an older image would ignore it.
-- `deploy/oracle-free/compose.yaml` passes `CLOUD_ADMIN_GOOGLE_EMAILS`. The update
+- `deploy/cloud/compose.yaml` passes `CLOUD_ADMIN_GOOGLE_EMAILS`. The update
   script does not copy the Compose file, so the copy on the VM is updated by hand.
 - The VM reads Doppler through its own session; no GitHub Actions Doppler token is
   needed.

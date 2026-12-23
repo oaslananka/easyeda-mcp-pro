@@ -2,11 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const compose = readFileSync(
-  new URL('../../../deploy/oracle-free/compose.yaml', import.meta.url),
+  new URL('../../../deploy/cloud/compose.yaml', import.meta.url),
   'utf8',
 );
 
-describe('Oracle Hosted Cloud cross-client MCP deployment contract', () => {
+describe('Hosted Cloud cross-client MCP deployment contract', () => {
   it('permits the official EasyEDA Pro browser relay without allowing arbitrary origins', () => {
     expect(compose).toContain(
       'ALLOWED_ORIGINS: ${EASYEDA_PUBLIC_ORIGIN:?Set canonical HTTPS domain},https://pro.easyeda.com,http://127.0.0.1:6274,http://localhost:6274,https://app.mcpjam.com',
@@ -52,11 +52,11 @@ describe('optional Hosted ingress', () => {
 
   it('passes the exact peer setting without enabling it by default', () => {
     const compose = readFileSync(
-      new URL('../../../deploy/oracle-free/compose.yaml', import.meta.url),
+      new URL('../../../deploy/cloud/compose.yaml', import.meta.url),
       'utf8',
     );
     const example = readFileSync(
-      new URL('../../../deploy/oracle-free/.env.example', import.meta.url),
+      new URL('../../../deploy/cloud/.env.example', import.meta.url),
       'utf8',
     );
     expect(compose).toContain("CLOUD_TRUSTED_PROXY_IP: '${CLOUD_TRUSTED_PROXY_IP:-}'");
