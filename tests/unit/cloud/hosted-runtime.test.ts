@@ -77,8 +77,13 @@ describe('Hosted Cloud runtime configuration', () => {
       expect(
         await createHostedCloudRuntime(config, { CLOUD_HOSTED_ENABLED: 'false' }),
       ).toBeUndefined();
-      const runtime = await createHostedCloudRuntime(config, credentials);
+      const runtime = await createHostedCloudRuntime(config, {
+        ...credentials,
+        CLOUD_ADMIN_GOOGLE_EMAILS: ' Owner@Example.test ',
+      });
       expect(runtime?.auth.origin).toBe(origin);
+      expect(runtime?.admin.adminEmails).toEqual(new Set(['owner@example.test']));
+      expect(detectUnknownEnvVars({ CLOUD_ADMIN_GOOGLE_EMAILS: 'owner@example.test' })).toEqual([]);
       expect(runtime?.auth.options).toBeDefined();
       runtime?.close();
       const database = await readFile(join(location, 'hosted-cloud.sqlite'));

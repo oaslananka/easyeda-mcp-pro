@@ -7,6 +7,7 @@ import { createHostedAuth, type HostedAuth, type HostedAuthSettings } from './ho
 import { HostedUsageStore } from './usage.js';
 import { HostedDeviceResumeStore } from './device-resume.js';
 import { HostedAccountStore } from './account-store.js';
+import { parseAdminEmails, type HostedAdminConfig } from './admin-access.js';
 import { installHostedOwnerErasure } from './owner-erasure.js';
 import { parseTrustedProxyIp } from './trusted-ingress.js';
 
@@ -18,6 +19,7 @@ export interface HostedCloudRuntime {
   auth: HostedAuth;
   usage: HostedUsageStore;
   devices: HostedDeviceResumeStore;
+  admin: HostedAdminConfig;
   close: () => void;
 }
 
@@ -144,7 +146,14 @@ export async function createHostedCloudRuntime(
       accounts.isSuspended(userId),
     );
     installHostedOwnerErasure(database);
-    return { auth, usage, devices, close: () => database.close() };
+    const admin = {
+      database,
+      accounts,
+      usage,
+      adminEmails: parseAdminEmails(env.CLOUD_ADMIN_GOOGLE_EMAILS),
+      hashKey: settings.secret,
+    };
+    return { auth, usage, devices, admin, close: () => database.close() };
   } catch (error) {
     database.close();
     throw error;

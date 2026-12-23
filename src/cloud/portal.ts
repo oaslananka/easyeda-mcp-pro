@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { Express, Request, Response, RequestHandler } from 'express';
-import { DELETE_SESSION_MAX_AGE_MS, type HostedAuth } from './hosted-auth.js';
+import { DELETE_SESSION_MAX_AGE_MS, sessionHeaders, type HostedAuth } from './hosted-auth.js';
+import type { HostedAdminConfig } from './admin-access.js';
+import { mountHostedAdmin } from './admin-routes.js';
 import type { HostedUsageStore } from './usage.js';
 import { CLOUD_CSS, CLOUD_JS } from './portal-assets.js';
 import { mountHostedAgentDiscovery, requestsPublicMarkdown } from './agent-discovery.js';
@@ -289,13 +291,6 @@ ${additionalPermissions ? '<details class="consent-advanced"><summary>More permi
   );
 }
 
-function sessionHeaders(req: Request): Headers {
-  const headers = new Headers();
-  const cookie = req.headers.cookie;
-  if (cookie) headers.set('cookie', cookie);
-  return headers;
-}
-
 function sendHtml(res: Response, html: string): void {
   res.setHeader('Content-Security-Policy', PORTAL_CSP);
   res.setHeader('Cache-Control', 'no-store');
@@ -349,7 +344,9 @@ export function mountHostedPortal(
   auth: HostedAuth,
   gateway: RemoteGateway,
   usage?: HostedUsageStore,
+  admin?: HostedAdminConfig,
 ): void {
+  if (admin) mountHostedAdmin(app, auth, gateway, admin);
   const requireSession = sessionRequired(auth);
   const sendPublicMarkdown = mountHostedAgentDiscovery(app, auth.origin);
   // Static browser assets stay accessible before the optional owner-only /cloud* preview gate.

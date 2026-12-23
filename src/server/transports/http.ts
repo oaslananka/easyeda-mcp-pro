@@ -26,6 +26,7 @@ import { mountTrustedIngress } from '../../cloud/trusted-ingress.js';
 import { mountHostedPortal } from '../../cloud/portal.js';
 import type { HostedAuth } from '../../cloud/hosted-auth.js';
 import type { HostedUsageStore } from '../../cloud/usage.js';
+import type { HostedAdminConfig } from '../../cloud/admin-access.js';
 import { mountOpenAiDomainChallenge } from './openai-domain-challenge.js';
 
 export interface HttpTransportInstance {
@@ -43,6 +44,8 @@ export interface HttpTransportOptions {
   /** Optional first-party OAuth; Local mode never creates or mounts it. */
   hostedAuth?: HostedAuth;
   hostedUsage?: HostedUsageStore;
+  /** Owner-only account routes; meaningful only with hostedAuth. */
+  hostedAdmin?: HostedAdminConfig;
   /** Optional exact OpenAI-issued domain challenge. Hosted Cloud only; never synthesize it. */
   openAiDomainChallengeToken?: string;
 }
@@ -684,7 +687,9 @@ export function createHttpTransport(
   }
 
   app.use(express.json({ limit: '1mb' }));
-  if (options.hostedAuth) mountHostedPortal(app, options.hostedAuth, gateway, options.hostedUsage);
+  if (options.hostedAuth) {
+    mountHostedPortal(app, options.hostedAuth, gateway, options.hostedUsage, options.hostedAdmin);
+  }
   app.use(parseRemoteJsonBody);
   app.use(validateMcpProtocolVersion(config));
 

@@ -75,7 +75,7 @@ export interface HostedAccessGrant {
   issuedAt: number;
 }
 
-function storedStringArray(raw: unknown): string[] {
+export function storedStringArray(raw: unknown): string[] {
   if (typeof raw !== 'string') return [];
   try {
     const value: unknown = JSON.parse(raw);
@@ -168,6 +168,14 @@ function activeClientGrantEpoch(
     // No implicit permission on missing DB tables, closed database or storage errors.
     return undefined;
   }
+}
+
+/** A session lookup needs the cookie and nothing else from the request. */
+export function sessionHeaders(req: { headers: { cookie?: string } }): Headers {
+  const headers = new Headers();
+  const cookie = req.headers.cookie;
+  if (cookie) headers.set('cookie', cookie);
+  return headers;
 }
 
 /** Deleting an account needs a sign-in at most this old. */

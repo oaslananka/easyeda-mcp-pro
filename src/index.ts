@@ -121,6 +121,7 @@ async function main() {
       serverFactory: instance.createSessionServer,
       hostedAuth: hostedCloud?.auth,
       hostedUsage: hostedCloud?.usage,
+      hostedAdmin: hostedCloud?.admin,
       openAiDomainChallengeToken: hostedCloud
         ? process.env.CLOUD_OPENAI_APPS_CHALLENGE_TOKEN || undefined
         : undefined,
