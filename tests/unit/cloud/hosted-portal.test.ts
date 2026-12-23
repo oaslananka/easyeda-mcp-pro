@@ -225,7 +225,7 @@ describe('Hosted Cloud workspace navigation', () => {
     expect(CLOUD_CSS).toContain('.nav-usage,.nav-security{display:none}');
   });
 
-  function workspaceAt(hash: string) {
+  function workspaceAt(hash: string, owner = false) {
     const elements = new Map<string, any>();
     const element = (id: string) => {
       if (!elements.has(id))
@@ -250,6 +250,7 @@ describe('Hosted Cloud workspace navigation', () => {
       'clients-title',
       'usage-title',
       'account-title',
+      ...(owner ? ['admin-title'] : []),
     ].map((id) => ({ hidden: false, getAttribute: () => id }));
     runInNewContext(CLOUD_JS, {
       document: {
@@ -281,6 +282,7 @@ describe('Hosted Cloud workspace navigation', () => {
       expect(workspaceAt(hash).visible, hash).toEqual(['extensions-title']);
     expect(workspaceAt('#usage-title').visible).toEqual(['usage-title']);
     expect(workspaceAt('#pair-title').element('pairing-setup').open).toBe(true);
+    expect(workspaceAt('#admin-title', true).visible).toEqual(['admin-title']);
   });
 });
 

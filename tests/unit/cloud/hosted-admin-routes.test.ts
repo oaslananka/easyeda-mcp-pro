@@ -99,6 +99,33 @@ describe('Hosted admin identity', () => {
   });
 });
 
+describe('Hosted admin page', () => {
+  it('renders the Admin section for the owner only', async () => {
+    const { server, cookie } = await start();
+    const ordinary = seedTarget(server);
+    for (const path of ['/cloud', '/']) {
+      const html = await (await get(path, cookie)).text();
+      expect(html).toContain('Service owner');
+      expect(html).toContain('href="#admin-title"');
+      expect(html).toContain('data-workspace-view="admin-title"');
+      expect(html).toContain('/assets/easyeda-cloud-admin.js?v=');
+      const other = await (await get(path, ordinary)).text();
+      expect(other).not.toContain('admin-title');
+      expect(other).not.toContain('easyeda-cloud-admin.js');
+    }
+    const script = await get('/assets/easyeda-cloud-admin.js');
+    expect(script.status).toBe(200);
+    expect(script.headers.get('content-type')).toContain('javascript');
+  });
+
+  it('marks an admin account as protected', async () => {
+    const { server, cookie } = await start();
+    seedTarget(server);
+    expect(await read('/accounts/owner', cookie)).toMatchObject({ protected: true });
+    expect(await read('/accounts/u1', cookie)).toMatchObject({ protected: false });
+  });
+});
+
 describe('Hosted admin directory', () => {
   it('reports totals and one row per account', async () => {
     const { server, cookie } = await start();

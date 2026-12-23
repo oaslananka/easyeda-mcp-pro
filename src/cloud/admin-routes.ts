@@ -114,7 +114,11 @@ export function mountHostedAdmin(
         res.status(404).json({ code: 'NOT_FOUND', message: 'This account does not exist.' });
         return;
       }
-      res.json({ ...account, editors: linkedEditors(gateway, id) });
+      res.json({
+        ...account,
+        protected: admin.adminEmails.has(account.email.toLowerCase()),
+        editors: linkedEditors(gateway, id),
+      });
     }),
   );
   for (const [name, change] of Object.entries(changes(service))) {
