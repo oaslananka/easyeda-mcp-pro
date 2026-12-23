@@ -208,6 +208,12 @@ describe('Hosted Cloud workspace navigation', () => {
     });
   });
 
+  it('never wraps the sidebar unevenly and keeps account controls on small screens', () => {
+    expect(CLOUD_CSS).not.toMatch(/\.workspace-nav\{[^}]*flex-wrap:wrap/);
+    expect(CLOUD_CSS).not.toContain('.workspace-nav-footer{display:none}');
+    expect(CLOUD_CSS).toContain('.nav-usage,.nav-security{display:none}');
+  });
+
   function workspaceAt(hash: string) {
     const elements = new Map<string, any>();
     const element = (id: string) => {
