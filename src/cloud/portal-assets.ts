@@ -443,7 +443,7 @@ body{background:var(--canvas)}
 .usage-period strong{font-size:28px;font-weight:760;font-variant-numeric:tabular-nums}
 .usage-period p{font-size:12px;color:var(--muted);margin:0}
 .workspace-shell .account-actions{margin-top:22px}
-.admin-panel .usage-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:18px 0}
+.admin-panel .usage-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:18px 0}
 .admin-panel label{display:block;margin:14px 0 8px;font-size:13px;color:var(--ink)}
 .admin-panel input{display:block;min-height:44px;width:100%;max-width:420px;color:var(--ink);background:var(--canvas);border:1px solid var(--edge);border-radius:9px;padding:10px 12px;font:inherit}
 .admin-panel input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
