@@ -41,6 +41,8 @@ interface StoredAccount {
   suspendedAt: number | null;
   reason: string | null;
   lastSignInAt: number | null;
+  /** Newest session: the only evidence for sign-ins made before they were recorded. */
+  lastSessionAt: string | number | null;
   editors: number;
   apps: number;
   calls: number;
@@ -54,6 +56,7 @@ const ACCOUNT_SELECT = `
   SELECT u."id" AS id, u."name" AS name, u."email" AS email,
     u."emailVerified" AS emailVerified, u."createdAt" AS createdAt,
     s."suspendedAt" AS suspendedAt, s."reason" AS reason, s."lastSignInAt" AS lastSignInAt,
+    (SELECT MAX(x."createdAt") FROM "session" x WHERE x."userId" = u."id") AS lastSessionAt,
     (SELECT COUNT(*) FROM "hostedDeviceResume" d WHERE d."userId" = u."id" AND ${LINKED_EDITOR}) AS editors,
     (SELECT COUNT(DISTINCT c."clientId") FROM "oauthConsent" c WHERE c."userId" = u."id") AS apps,
     COALESCE((SELECT m."total" FROM "hosted_mcp_call_usage_monthly" m
@@ -63,6 +66,7 @@ const ACCOUNT_SELECT = `
 const isoTime = (value: string | number): string => new Date(value).toISOString();
 
 function accountRow(stored: StoredAccount): AdminAccountRow {
+  const lastSignIn = stored.lastSignInAt ?? stored.lastSessionAt;
   return {
     id: stored.id,
     name: stored.name,
@@ -71,7 +75,7 @@ function accountRow(stored: StoredAccount): AdminAccountRow {
     editors: stored.editors,
     apps: stored.apps,
     calls: stored.calls,
-    lastSignInAt: stored.lastSignInAt === null ? null : isoTime(stored.lastSignInAt),
+    lastSignInAt: lastSignIn === null ? null : isoTime(lastSignIn),
     createdAt: isoTime(stored.createdAt),
   };
 }
@@ -160,9 +164,9 @@ export class HostedAdminDirectory {
       .prepare(
         'SELECT s."createdAt", s."expiresAt", s."userAgent", s."ipAddress", p."provider" ' +
           'FROM "session" s LEFT JOIN "hostedSessionProvider" p ON p."sessionId" = s."id" ' +
-          'WHERE s."userId" = ? ORDER BY s."createdAt" DESC LIMIT 50',
+          'WHERE s."userId" = ? AND s."expiresAt" > ? ORDER BY s."createdAt" DESC LIMIT 50',
       )
-      .all(userId) as Array<{
+      .all(userId, isoTime(this.now())) as Array<{
       createdAt: string | number;
       expiresAt: string | number;
       userAgent: string | null;

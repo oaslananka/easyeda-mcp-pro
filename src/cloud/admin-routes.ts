@@ -33,8 +33,11 @@ function changes(service: HostedAdminService): Record<string, Change> {
     'sign-out': (_req, id, session) => service.signOut(session.userId, id),
     'revoke-app': (req, id, session) =>
       service.revokeClient(session.userId, id, requiredText(req, 'clientId')),
-    'remove-editor': (req, id, session) =>
-      service.removeEditor(session.userId, id, requiredText(req, 'sessionId')),
+    'remove-editor': (req, id, session) => {
+      const deviceId = bodyText(req, 'deviceId', 2048, false);
+      const editor = deviceId ? { deviceId } : { sessionId: requiredText(req, 'sessionId') };
+      return service.removeEditor(session.userId, id, editor);
+    },
     delete: async (req, id, session) => {
       if (Date.now() - session.createdAt > DELETE_SESSION_MAX_AGE_MS) {
         throw new AdminError(403, 'FRESH_SIGN_IN_REQUIRED', 'Sign in again, then delete.');

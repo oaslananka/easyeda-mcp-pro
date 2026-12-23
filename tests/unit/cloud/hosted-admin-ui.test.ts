@@ -87,7 +87,13 @@ const detail = {
 };
 
 async function run(
-  options: { hash?: string; detail?: object; total?: number; fail?: string } = {},
+  options: {
+    hash?: string;
+    detail?: object;
+    total?: number;
+    fail?: string;
+    failReadsAfterPost?: boolean;
+  } = {},
 ) {
   const elements = new Map<string, Element>();
   const got: string[] = [];
@@ -113,6 +119,7 @@ async function run(
       return options.fail ? reply(403, { message: options.fail }) : reply(204, null);
     }
     got.push(url);
+    if (options.failReadsAfterPost && posted.length) return reply(429, { message: 'Slow down.' });
     if (url.endsWith('/overview'))
       return reply(200, {
         totals: { accounts: 2, editors: 1, callsThisMonth: 3, suspended: 0 },
@@ -244,6 +251,44 @@ describe('Hosted admin view', () => {
     await control.fire('click');
     expect(view.byId('admin-status').textContent).toBe('Sign in again, then delete.');
     expect(view.byId('admin-status').className).toBe('error');
+  });
+
+  it('removes a remembered editor by its stable device id', async () => {
+    const editor = { ...detail.editors[0], deviceId: 'dev-1' };
+    const view = await run({ detail: { ...detail, editors: [editor] } });
+    await view.open();
+    const control = view.button('Remove editor');
+    await control.fire('click');
+    await control.fire('click');
+    expect(view.posted).toEqual([{ url: base + 'remove-editor', body: { deviceId: 'dev-1' } }]);
+  });
+
+  it('reports a completed action even when the refresh fails', async () => {
+    const view = await run({ failReadsAfterPost: true });
+    await view.open();
+    const input = view.byId('admin-delete-email');
+    input.value = 'u1@example.test';
+    await input.fire('input');
+    await view.byId('admin-delete-submit').fire('click');
+    expect(view.byId('admin-status').textContent).toContain('Account deleted.');
+    expect(view.byId('admin-status').textContent).toContain('Reload');
+  });
+
+  it('reloads the account after a refused action', async () => {
+    const view = await run({ fail: 'This editor is not linked to the account.' });
+    await view.open();
+    const before = view.got.filter((url) => url.endsWith('/accounts/u1')).length;
+    const control = view.button('Remove editor');
+    await control.fire('click');
+    await control.fire('click');
+    expect(view.got.filter((url) => url.endsWith('/accounts/u1')).length).toBe(before + 1);
+    expect(view.byId('admin-status').textContent).toBe('This editor is not linked to the account.');
+  });
+
+  it('does not claim an account never signed in', async () => {
+    const view = await run({ detail: { ...detail, lastSignInAt: null } });
+    await view.open();
+    expect(text(view.panel())).toContain('Last sign-in Not recorded');
   });
 
   it('offers no actions on an admin account', async () => {

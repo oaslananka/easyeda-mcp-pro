@@ -50,7 +50,7 @@ export const ADMIN_JS = String.raw`
     node.className = isError ? 'error' : 'muted';
   };
   const fail = (error) => status(error instanceof Error ? error.message : 'The request failed. Please retry.', true);
-  const when = (value) => value === null ? 'Never' : new Date(value).toLocaleString();
+  const when = (value) => value === null ? 'Not recorded' : new Date(value).toLocaleString();
 
   let search = '';
   let page = 1;
@@ -130,19 +130,33 @@ export const ADMIN_JS = String.raw`
     panel.replaceChildren();
   };
 
-  const refresh = () => Promise.all([loadOverview(), loadAccounts(), openId ? openAccount(openId) : undefined]);
+  // Every load settles before the caller writes the status line.
+  const refresh = async () => {
+    const results = await Promise.allSettled([loadOverview(), loadAccounts(), openId ? openAccount(openId) : undefined]);
+    const failed = results.find((result) => result.status === 'rejected');
+    if (failed) throw failed.reason;
+  };
 
   const act = async (id, action, body, done) => {
     if (busy) return;
     busy = true;
     status('Working…');
     try {
-      await request('/accounts/' + encodeURIComponent(id) + '/' + action, body);
+      try {
+        await request('/accounts/' + encodeURIComponent(id) + '/' + action, body);
+      } catch (error) {
+        // Show the current state, so that a retry targets what is really there.
+        await refresh().catch(() => {});
+        fail(error);
+        return;
+      }
       if (action === 'delete') closeDetail();
-      await refresh();
-      status(done);
-    } catch (error) {
-      fail(error);
+      try {
+        await refresh();
+        status(done);
+      } catch {
+        status(done + ' Reload the page to see the current state.', true);
+      }
     } finally {
       busy = false;
     }
@@ -221,7 +235,7 @@ export const ADMIN_JS = String.raw`
     const editors = account.editors.map((editor) => line(
       'Bridge ' + editor.extensionVersion + ' · ' + (editor.connected ? 'connected' : 'last seen ' + when(editor.lastSeenAt)),
       changeable ? confirmed('Remove editor', () =>
-        act(account.id, 'remove-editor', {sessionId: editor.sessionId}, 'Editor removed.')) : null));
+        act(account.id, 'remove-editor', editor.deviceId ? {deviceId: editor.deviceId} : {sessionId: editor.sessionId}, 'Editor removed.')) : null));
     const sessions = account.sessions.map((session) => line(when(session.createdAt) + ' · ' +
       (session.provider || 'unknown provider') + ' · ' + (session.userAgent || 'unknown browser') +
       (session.ipAddress ? ' · ' + session.ipAddress : '')));

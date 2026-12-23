@@ -35,6 +35,9 @@ export function installHostedOwnerErasure(database: DatabaseSync): void {
       DELETE FROM "hostedAccountStatus" WHERE "userId" = OLD."id";
       DELETE FROM "hostedSessionProvider" WHERE "userId" = OLD."id";
       DELETE FROM "verification" WHERE "identifier" = OLD."email";
+      -- Pending OAuth codes name their account only inside the stored JSON.
+      DELETE FROM "verification" WHERE CASE WHEN json_valid("value")
+        THEN json_extract("value", '$.userId') = OLD."id" ELSE 0 END;
     END;
     COMMIT;
   `);

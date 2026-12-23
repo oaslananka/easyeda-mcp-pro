@@ -201,6 +201,27 @@ describe('Hosted admin directory', () => {
       expect(body).not.toContain(secretValue);
   });
 
+  it('lists only sessions that are still valid', async () => {
+    const { server, cookie } = await start();
+    seedTarget(server);
+    server.db
+      .prepare('UPDATE "session" SET "expiresAt" = ? WHERE "userId" = ?')
+      .run(new Date(Date.now() - 1000).toISOString(), 'u1');
+    expect((await read('/accounts/u1', cookie)).sessions).toEqual([]);
+  });
+
+  it('takes the last sign-in from a session when none was recorded', async () => {
+    const { server, cookie } = await start();
+    seedTarget(server);
+    server.db.prepare('DELETE FROM "hostedAccountStatus" WHERE "userId" = ?').run('u1');
+    const session = server.db
+      .prepare('SELECT "createdAt" FROM "session" WHERE "userId" = ?')
+      .get('u1') as { createdAt: string };
+    expect((await read('/accounts/u1', cookie)).lastSignInAt).toBe(session.createdAt);
+    server.db.prepare('DELETE FROM "session" WHERE "userId" = ?').run('u1');
+    expect((await read('/accounts/u1', cookie)).lastSignInAt).toBeNull();
+  });
+
   it('answers 404 for an unknown account', async () => {
     const { cookie } = await start();
     const response = await get('/cloud/api/admin/accounts/nobody', cookie);

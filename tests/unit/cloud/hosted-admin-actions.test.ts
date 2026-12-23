@@ -166,6 +166,16 @@ describe('Hosted admin actions', () => {
     ).toEqual([other.sessionId]);
   });
 
+  it('removes an editor that reconnected since the account was opened', async () => {
+    const { server, owner } = await start();
+    const editor = liveEditor(server, 'key-1');
+    const [seen] = server.gateway.listPairedExtensions(editor.identity);
+    server.devices.redeemKey('key-1', 'sess_rotated', '1.30.3');
+    await refused(await post('u1/remove-editor', owner, { deviceId: 'none' }), 404, 'NOT_FOUND');
+    expect((await post('u1/remove-editor', owner, { deviceId: seen!.deviceId })).status).toBe(204);
+    expect(server.devices.list('u1')).toEqual([]);
+  });
+
   it('deletes only with the exact email and a fresh sign-in', async () => {
     const { server, owner } = await start();
     await refused(
@@ -188,6 +198,17 @@ describe('Hosted admin actions', () => {
     const { server, owner } = await start();
     liveEditor(server, 'key-1');
     server.usage.recordMcpCall('u1', true);
+    // Pending OAuth codes name their account inside the stored JSON only.
+    const pending = server.db.prepare(
+      'INSERT INTO "verification" ("id","identifier","value","expiresAt","createdAt","updatedAt") VALUES (?,?,?,?,?,?)',
+    );
+    const later = new Date(Date.now() + 60_000).toISOString();
+    for (const [id, value] of [
+      ['code-u1', JSON.stringify({ type: 'authorization_code', userId: 'u1' })],
+      ['code-other', JSON.stringify({ type: 'authorization_code', userId: 'second' })],
+      ['not-json', 'plain state'],
+    ])
+      pending.run(id!, id!, value!, later, later, later);
     expect((await post('u1/delete', owner, { email: 'u1@example.test' })).status).toBe(204);
     expect(count(server.db, 'user', 'id', 'u1')).toBe(0);
     const tables = server.db
@@ -203,6 +224,10 @@ describe('Hosted admin actions', () => {
       }
     }
     expect(checked).toBeGreaterThan(8);
+    expect(server.db.prepare('SELECT "id" FROM "verification" ORDER BY "id"').all()).toEqual([
+      { id: 'code-other' },
+      { id: 'not-json' },
+    ]);
     expect((await overview(owner)).actions[0]).toMatchObject({ action: 'delete' });
   });
 

@@ -65,9 +65,18 @@ export class HostedAdminService {
     this.record(actorId, 'revoke-app', targetId);
   }
 
-  removeEditor(actorId: string, targetId: string, sessionId: string): void {
+  /** The device id survives reconnects; a session id identifies only editors without one. */
+  removeEditor(
+    actorId: string,
+    targetId: string,
+    editor: { deviceId?: string; sessionId?: string },
+  ): void {
     this.target(actorId, targetId);
-    if (!this.gateway.revokePairedExtension({ userId: targetId, scopes: [] }, sessionId)) {
+    const owner = { userId: targetId, scopes: [] };
+    const removed = editor.deviceId
+      ? this.gateway.revokeHostedDevice(owner, editor.deviceId)
+      : this.gateway.revokePairedExtension(owner, editor.sessionId ?? '');
+    if (!removed) {
       throw new AdminError(404, 'NOT_FOUND', 'This editor is not linked to the account.');
     }
     this.record(actorId, 'remove-editor', targetId);
