@@ -1,51 +1,83 @@
-# Current owner-pilot deployment adapter (Oracle VM)
+# Hosted Cloud single-VM Compose adapter
 
 This directory is an **installation-specific example**, not the Hosted Cloud
 product architecture or a requirement for other operators. The authorization
 rollback preflight is shared in `scripts/hosted-cloud-rollback-preflight.py`;
 a Docker host, another VPS or a local machine may use it with its own
-deployment adapter.
+deployment adapter. The directory name `oracle-free` is historical: it is kept
+because deployed hosts and scripts refer to this path.
 
-This is an alternative **single-VM** deployment for the first-party EasyEDA
-Cloud. It does not provision new infrastructure, change DNS, or enable public
-access. [Hosted user acceptance #849](https://github.com/oaslananka/easyeda-mcp-pro/issues/849)
+This is a **single-VM** deployment for the first-party EasyEDA Cloud. It does
+not provision new infrastructure, change DNS, or enable public access.
+[Hosted user acceptance #849](https://github.com/oaslananka/easyeda-mcp-pro/issues/849)
 and [Cloud rollout #850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850)
 remain the production gates.
 
-## Active owner pilot (2026-12-14)
+## Current deployment (2026-12-23)
 
-The current owner-operated Oracle pilot uses the published **1.26.2**
-image pinned by immutable GHCR digest, an **outbound-only Cloudflare Tunnel** named
-`easyeda-cloud-oracle-850`, and the existing loopback binding
-`127.0.0.1:13000`. The proxied DNS name is
-`easyeda-mcp-pro.oaslananka.dev`. The previous direct EasyEDA Caddy site
-was removed; leave unrelated Caddy hostnames alone.
+The owner-restricted Cloud pilot runs on the host alias `vps`:
 
-GitHub, Google and Hosted signing credentials were rotated in the existing
-Doppler `easyeda-mcp-pro/main` config. The owner-approved retirement of
-old sessions, refresh tokens, MCP grants and remembered-device state
-preserved user identities, linked social accounts and usage records. Old
-provider-side client secrets were removed only after real owner callbacks
-using their replacements. The 1.26.1 in-place update preserved the database
-and existing authenticated workspace; a scoped Linux V4 owner-operated native
-read, approved write, export and session-recovery workflow passed. See the
-[deployment](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692190931)
-and [native acceptance](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692784633)
-records. **#850 remains HOLD** for independent-user and broader live acceptance;
-this is not public availability or every-platform support.
+| Item              | Value                                                                     |
+| ----------------- | ------------------------------------------------------------------------- |
+| Compose directory | `/opt/apps/easyeda-mcp-pro/deploy/oracle-free`                            |
+| Container         | `easyeda-cloud-cloud-1`                                                   |
+| SQLite volume     | `easyeda-cloud_cloud-data`                                                |
+| Release           | **1.31.0**                                                                |
+| Image digest      | `sha256:34980405259bb4754edacf326a43ac093d885b5441b05d0b7d6de7f14ab342df` |
 
-Read the [current Hosted Cloud operator record](../../docs/HOSTED_CLOUD_DEPLOYMENT.md#current-oracle-ingress-and-credential-recovery-2026-12-14)
-before changing DNS, Caddy, ingress, credentials or rollback procedures.
-Keep the sole persistent SQLite writer. The protected post-retirement,
-authenticated-encrypted backup is preferred if a database restore is
-genuinely necessary: never roll back by resurrecting retired grants or
-signing keys. The existing `update.sh` image-update path remains valid.
+The stack on this host was started with `docker compose --env-file /dev/null`,
+with `EASYEDA_IMAGE`, `EASYEDA_PUBLIC_ORIGIN` and `CLOUD_TRUSTED_PROXY_IP`
+passed in the environment and secrets injected by `doppler run`, so the
+directory had no `.env` and `update.sh` refused to run. The 1.31.0 upgrade was
+therefore done by hand: digest pull, Compose configuration check, online SQLite
+backup into `backups/`, then `docker compose up -d --no-build --wait`.
+
+Ingress, DNS and tunnel configuration of this host, and what happened to the
+earlier Oracle VM, are not recorded here. Re-verify them on the host before
+changing any of them.
+
+## Create the non-secret .env from a running container
+
+`update.sh` keeps the image pin, and restores it on rollback, in a persistent
+non-secret `.env` beside `compose.yaml`. A host that was started without one
+needs this **one-time** step. It changes the host, so do it only with the
+operator's approval. It copies three non-secret values from the running
+container, never prints the container's environment, and refuses to overwrite
+an existing `.env`. Run it from the Compose directory:
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  set -o noclobber
+  setting() {
+    sudo docker inspect easyeda-cloud-cloud-1 --format '{{range .Config.Env}}{{println .}}{{end}}' |
+      sed -n "s/^$1=//p"
+  }
+  image="$(sudo docker inspect easyeda-cloud-cloud-1 --format '{{.Config.Image}}')"
+  origin="$(setting CLOUD_HOSTED_ORIGIN)"
+  proxy="$(setting CLOUD_TRUSTED_PROXY_IP)"
+  printf 'EASYEDA_IMAGE=%s\nEASYEDA_PUBLIC_ORIGIN=%s\nCLOUD_TRUSTED_PROXY_IP=%s\n' \
+    "$image" "$origin" "$proxy" > .env
+)
+```
+
+Then check it by asking for the image that is already running. The script and
+`scripts/hosted-cloud-rollback-preflight.py` must come from a revision that
+includes this section:
+
+```bash
+bash update.sh . "$(sed -n 's/^EASYEDA_IMAGE=//p' .env)"
+```
+
+A matching `.env` ends with `Already running the requested immutable image;
+nothing changed.` Any refusal means stop and compare the settings; do not edit
+values until they pass.
 
 ## Why Compose
 
-The existing Oracle Always Free machine has Docker Compose. The owner-restricted
-pilot uses an externally built image whose exact reviewed source SHA and Docker
-image ID were verified on both hosts; **do not build on a 1 GB VM**.
+The deployment needs only Docker Compose on one machine. Use a published
+release image pinned by digest; **do not build on a small VM**.
 A public Hosted Cloud release is still subject to the rollout acceptance gates.
 
 The Compose manifest limits memory, CPU, processes, logs and port exposure,
@@ -58,8 +90,7 @@ The owner pilot uses a bounded 8 MiB relay frame cap (binary results retain
 a 60% margin) so small native zipped Gerber exports fit; exports that exceed
 this cap must still fail closed. This does not relax OAuth, pairing or
 per-action export approval.
-Leave the now-separated shared Caddy hostname and all unrelated applications untouched.
-Do not recreate the retired direct EasyEDA Caddy site during routine updates.
+Leave all unrelated applications and hostnames on the machine untouched.
 
 ## Optional OpenAI publisher-domain challenge
 
@@ -127,11 +158,10 @@ rollback; never change shared proxy rules for unrelated hosts.
 
    For an actual deployment, inject the existing values with a scoped
    read-only Doppler **service** credential. Do not copy an operator's
-   personal CLI authentication to the Oracle VM, invent replacement OAuth
+   personal CLI authentication to the deployment host, invent replacement OAuth
    credentials, or put secret values in Git, issues, logs, Actions, or the
    non-secret .env file. An authorized Doppler CLI session can inject
-   runtime variables via `doppler run`. The owner-restricted Oracle pilot
-   uses a config-scoped read-only service token rather than operator login.
+   runtime variables via `doppler run`.
 
 3. With secrets injected into the process environment, run:
 
@@ -150,8 +180,8 @@ rollback; never change shared proxy rules for unrelated hosts.
 ## Repeatable in-place VPS upgrades
 
 Once a stable release image has passed publication checks, use the existing
-single-VM deployment and its **already-authorized** Doppler access. The provider
-of the Ubuntu VPS does not affect this command. No new VM, staging instance,
+single-VM deployment and its **already-authorized** Doppler access. The VPS
+provider does not affect this command. No new VM, staging instance,
 database, CI runner, or secret store is required.
 
 First resolve the immutable Linux image digest from the published release
@@ -162,14 +192,29 @@ supported):
 sudo docker pull ghcr.io/oaslananka/easyeda-mcp-pro@sha256:<verified-64-hex-digest>
 ```
 
-Then invoke the repository's update helper from the operator's working copy.
-The second argument must be the same immutable GHCR digest:
+Then invoke the repository's update helper on that host, from a repository
+checkout. The second argument must be the same immutable GHCR digest:
 
 ```bash
 bash deploy/oracle-free/update.sh \
-  /home/ubuntu/services/easyeda-cloud \
+  /opt/apps/easyeda-mcp-pro/deploy/oracle-free \
   ghcr.io/oaslananka/easyeda-mcp-pro@sha256:<verified-64-hex-digest>
 ```
+
+It needs `sudo -n`, `docker`, an authorized `doppler`, `python3`, `curl`,
+`flock` and write access to the deployment directory. Before it backs up or
+changes anything, it refuses unless all of these hold:
+
+- `.env` exists and pins one immutable GHCR digest.
+- Exactly one container, `easyeda-cloud-cloud-1`, uses the SQLite volume.
+- The pinned image is the running image.
+- The image, `CLOUD_HOSTED_ORIGIN` and `CLOUD_TRUSTED_PROXY_IP` that Compose
+  resolves match the running container. Exported `EASYEDA_*` or
+  `CLOUD_TRUSTED_PROXY_IP` shell variables override `.env`, so unset stale ones.
+
+A deliberate origin or proxy change is its own step: edit `.env`, apply it with
+`docker compose --env-file .env up -d --no-build --wait` under `doppler run`,
+verify it, and only then update the image.
 
 The helper fails closed if the runtime secret-manager configuration is not
 available or if another SQLite writer is detected. It validates Compose
@@ -187,7 +232,7 @@ keep the service owner-restricted and use an explicit reviewed recovery to
 retire the new trust before any downgrade. The helper never mutates the SQLite
 database during the preflight and never blindly overwrites live data.
 
-The current owner-operated VPS has a working authenticated Doppler CLI session.
+The `vps` deployment injects secrets with an authenticated `doppler run`.
 For sustainable unattended operation, provision a **project/config-scoped
 read-only Doppler service identity** through an authorized local provider
 procedure. Never write credentials into `.env`, the repository, GitHub
@@ -219,13 +264,39 @@ docker compose down -v or delete this volume.**
 - Resource limits are conservative; 1 GB RAM is **not** a production capacity
   guarantee. Measure CPU/RAM, WebSocket longevity and restart recovery.
 
-Since 2026-11-16 the owner-restricted Cloud pilot has been served from this
-Oracle VM via the existing Cloudflare hostname. The former VPS/Coolify
+## Historical Oracle pilot (2026-12-14)
+
+The owner-operated Oracle pilot used the published **1.26.2**
+image pinned by immutable GHCR digest, an **outbound-only Cloudflare Tunnel** named
+`easyeda-cloud-oracle-850`, and the existing loopback binding
+`127.0.0.1:13000`. The proxied DNS name is
+`easyeda-mcp-pro.oaslananka.dev`. The previous direct EasyEDA Caddy site
+was removed; leave unrelated Caddy hostnames alone.
+
+GitHub, Google and Hosted signing credentials were rotated in the existing
+Doppler `easyeda-mcp-pro/main` config. The owner-approved retirement of
+old sessions, refresh tokens, MCP grants and remembered-device state
+preserved user identities, linked social accounts and usage records. Old
+provider-side client secrets were removed only after real owner callbacks
+using their replacements. The 1.26.1 in-place update preserved the database
+and existing authenticated workspace; a scoped Linux V4 owner-operated native
+read, approved write, export and session-recovery workflow passed. See the
+[deployment](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692190931)
+and [native acceptance](https://github.com/oaslananka/easyeda-mcp-pro/issues/850#issuecomment-7692784633)
+records. **#850 remains HOLD** for independent-user and broader live acceptance;
+this is not public availability or every-platform support.
+
+Read the [Oracle ingress and recovery record](../../docs/HOSTED_CLOUD_DEPLOYMENT.md#oracle-ingress-and-credential-recovery-2026-12-14-historical)
+before relying on any of it. The protected post-retirement,
+authenticated-encrypted backup is preferred if a database restore is
+genuinely necessary: never roll back by resurrecting retired grants or
+signing keys.
+
+From 2026-11-16 the pilot was served from an Oracle Always Free
+VM via the existing Cloudflare hostname. The former VPS/Coolify
 deployment and its dedicated data/image resources were decommissioned
 ([PR #1057](https://github.com/oaslananka/easyeda-mcp-pro/pull/1057)).
-Do not rely on that retired deployment for recovery. Use the Oracle
-single-VM rollback procedure above, with a previously verified immutable
-image and the preserved Oracle volume.
+Do not rely on that retired deployment for recovery.
 A live 33-component PCB read and owner revocation from the browser editor
 were verified on 2026-11-16. Native desktop notice/no-retry, independent-user
 isolation, and authorized WRITE/export persistence remain public-release gates.

@@ -12,27 +12,45 @@ Compose adapter must call this check before an older server image or executable
 is restarted after a failed candidate upgrade; a passing check is necessary but
 not proof of complete semantic downgrade compatibility.
 
-> **Current status (2026-12-15):** The owner-restricted pilot runs on
-> **Oracle Always Free** at https://easyeda-mcp-pro.oaslananka.dev.
-> The previous VPS/Coolify application and its dedicated data/image resources
-> have been decommissioned. **Do not use the historical Coolify deployment
-> steps below to deploy or roll back this service.** General-public
-> rollout remains HOLD pending separately verified independent-user,
-> ingress and supported-editor gates. See
+> **Current status (2026-12-23):** The owner-restricted pilot serves
+> https://easyeda-mcp-pro.oaslananka.dev from the host alias `vps`. The
+> Oracle and Coolify sections below are historical records. **Do not use their
+> steps to deploy or roll back this service.** General-public rollout remains
+> HOLD pending separately verified independent-user, ingress and
+> supported-editor gates. See
 > [Remote Relay maturity](./REMOTE_RELAY_STATUS.md) for current boundaries.
 > Local MCP remains account-free and does not require this service.
->
-> The Oracle Compose deployment definition is under
-> `deploy/oracle-free/`. The existing pilot uses
-> one healthy Cloud container, the persistent Oracle SQLite volume
-> `easyeda-cloud_cloud-data`, outbound-only Cloudflare Tunnel ingress, and a bounded
-> `BRIDGE_MAX_PAYLOAD_SIZE=8388608` configuration. Preserve the sole
-> SQLite writer and do not create another Cloud instance or add paid services.
-> This is **not** a general-release or multi-user acceptance claim.
 
-## Current owner-pilot deployment (2026-12-15)
+## Current owner-pilot deployment (2026-12-23)
 
-The owner-only Cloud pilot now runs official stable **1.26.4**, source
+The owner-only Cloud pilot runs official stable **1.31.0**, source
+`fb3b6e52d16f83328970a755bbfb95219f099e6c`, pinned to GHCR image
+`sha256:34980405259bb4754edacf326a43ac093d885b5441b05d0b7d6de7f14ab342df`.
+It is the Compose stack in `/opt/apps/easyeda-mcp-pro/deploy/oracle-free` on
+`vps`: one container `easyeda-cloud-cloud-1`, the persistent SQLite volume
+`easyeda-cloud_cloud-data`, and runtime secrets injected by `doppler run`.
+Preserve the sole SQLite writer and do not create another Cloud instance.
+
+The 1.31.0 upgrade was done by hand because the directory had no non-secret
+`.env`. Before the next update, follow the
+[one-time `.env` step](https://github.com/oaslananka/easyeda-mcp-pro/tree/main/deploy/oracle-free#create-the-non-secret-env-from-a-running-container).
+
+For a normal stable-image update after that, use the existing
+[`deploy/oracle-free/update.sh`](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/deploy/oracle-free/update.sh) with an
+immutable published GHCR digest. It locks the single writer, backs up SQLite,
+updates the same Compose service, verifies local health, and keeps an image
+pin for rollback. After updating, independently re-check Tunnel connectivity,
+Cloudflare Access behaviour, OAuth callbacks, the authorized user workspace,
+selected project, native WebSocket pairing and scoped MCP approvals. A
+healthy container or owner login does **not** establish the independent-user
+and supported-editor acceptance still required by #850.
+
+This record does not describe the ingress, DNS or tunnel configuration of
+`vps`; re-verify it on the host before changing it.
+
+## Historical Oracle pilot deployment (2026-12-15)
+
+The Oracle Compose pilot then ran official stable **1.26.4**, source
 7a74fc543855118357a77517f1ed3e03e8c61e79, pinned to
 GHCR image sha256:ecbd072b1ec9a5b7f91fb104093fec615a4dacd08b713fa613d3814ef14b0056.
 The same Compose service and SQLite volume were upgraded in place, with
@@ -94,16 +112,6 @@ distinguishes observed results from remaining acceptance.
   rollback is **not** a database restore. Preserve the data volume and all
   recovery copies, never use `docker compose down -v`.
 
-For a normal stable-image update, use the existing
-[`deploy/oracle-free/update.sh`](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/deploy/oracle-free/update.sh) with an
-immutable published GHCR digest. It locks the single writer, backs up SQLite,
-updates the same Compose service, verifies local health, and keeps an image
-pin for rollback. After updating, independently re-check Tunnel connectivity,
-Cloudflare Access behaviour, OAuth callbacks, the authorized user workspace,
-selected project, native WebSocket pairing and scoped MCP approvals. A
-healthy container or owner login does **not** establish the independent-user
-and supported-editor acceptance still required by #850.
-
 The 1.26.1 in-place upgrade created a new restricted, integrity-checked SQLite
 backup and retained the 1.26.0 image for rollback. The same persistent volume,
 single writer, loopback binding and Tunnel were preserved. Post-upgrade
@@ -164,9 +172,9 @@ authorization rollback; no production migration or rollback was performed.
 
 ## Optional trusted ingress (not enabled by default)
 
-The Oracle deployment supports a deployment-private `CLOUD_TRUSTED_PROXY_IP`
+The Compose adapter supports a deployment-private `CLOUD_TRUSTED_PROXY_IP`
 setting after the ingress trust boundary has been accepted. Follow the
-[Oracle deployment instructions](https://github.com/oaslananka/easyeda-mcp-pro/tree/main/deploy/oracle-free#optional-trusted-ingress)
+[deployment adapter instructions](https://github.com/oaslananka/easyeda-mcp-pro/tree/main/deploy/oracle-free#optional-trusted-ingress)
 for the immediate-peer and single verified-client-header contract. Keep it
 empty until real origin isolation, proxy header replacement, OAuth and WSS
 have been verified. This does not satisfy the independent real-user or
