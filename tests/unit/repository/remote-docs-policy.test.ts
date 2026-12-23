@@ -52,19 +52,30 @@ describe('Remote Relay documentation policy', () => {
 
     expect(status).not.toContain('not-yet-released');
     const latest = status
-      .split('## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.1)')[1]
+      .split('## Current owner-only Hosted Cloud pilot (2026-12-23 UTC, stable 1.31.0)')[1]
       ?.split('\n## ')[0];
     expect(latest).toContain('public rollout remains HOLD');
-    expect(latest).toContain('49779384180');
-    expect(latest).toContain('821830f7366d848cba8bb38e99fa9f70165602f7');
+    expect(latest).toContain('51453976837');
+    expect(latest).toContain('fb3b6e52d16f83328970a755bbfb95219f099e6c');
     expect(latest).toContain(
+      'sha256:34980405259bb4754edacf326a43ac093d885b5441b05d0b7d6de7f14ab342df',
+    );
+    expect(latest).toContain('host alias `vps`');
+    expect(latest).toContain('done **by hand**');
+    expect(latest?.replace(/\s+/g, ' ')).toContain('Not exercised on this deployment');
+    const previous1301 = status
+      .split('## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.1)')[1]
+      ?.split('\n## ')[0];
+    expect(previous1301).toContain('49779384180');
+    expect(previous1301).toContain('821830f7366d848cba8bb38e99fa9f70165602f7');
+    expect(previous1301).toContain(
       'sha256:1fdb3756ede154297f0183dd26e8ee0c21abec1fed2347cfecc745d03696ceb9',
     );
-    expect(latest).toContain('one** healthy SQLite writer');
-    expect(latest).toContain('easyeda_health_check');
-    expect(latest).toContain('ChatGPT');
-    expect(latest).toContain('not** a public directory');
-    expect(latest).toContain('remain separate native acceptance gates');
+    expect(previous1301).toContain('one** healthy SQLite writer');
+    expect(previous1301).toContain('easyeda_health_check');
+    expect(previous1301).toContain('ChatGPT');
+    expect(previous1301).toContain('not** a public directory');
+    expect(previous1301).toContain('remain separate native acceptance gates');
     const previous1300 = status
       .split('## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.0)')[1]
       ?.split('\n## ')[0];
@@ -143,7 +154,10 @@ describe('Remote Relay documentation policy', () => {
     expect(prior1261).toContain('not byte-identical');
     expect(prior1261).toContain('not fresh');
     expect(prior1261).toContain('public rollout #850 remains HOLD');
-    expect(read('docs/HOSTED_CLOUD_DEPLOYMENT.md')).toContain('Cloud **1.26.2**');
+    expect(read('docs/evidence/hosted-cloud-deployment-history.md')).toContain('Cloud **1.26.2**');
+    expect(read('docs/HOSTED_CLOUD_DEPLOYMENT.md')).toContain(
+      'Open release gate: historical credential exposure',
+    );
     const earlier = status
       .split('## Earlier recorded owner-pilot deployment (2026-11-25 UTC)')[1]
       ?.split('\n## ')[0];

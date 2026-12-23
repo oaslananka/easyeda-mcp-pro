@@ -1,0 +1,5 @@
+# Host-local deployment state written beside compose.yaml; never commit it.
+.env
+.env.pre-upgrade-*
+.easyeda-cloud-update.lock
+backups/

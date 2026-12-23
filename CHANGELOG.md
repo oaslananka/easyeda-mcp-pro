@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.31.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.30.3...easyeda-mcp-pro-v1.31.0) (2026-12-23)
+
+
+### Features
+
+* **pcb:** add constraint-driven placement planning for the focused PCB ([#1335](https://github.com/oaslananka/easyeda-mcp-pro/issues/1335)) ([ef005bf](https://github.com/oaslananka/easyeda-mcp-pro/commit/ef005bf8043827e76671b09557c5eec92812448a))
+
+
+### Bug Fixes
+
+* **remote:** scope /remote/audit to the calling owner in hosted mode ([#1339](https://github.com/oaslananka/easyeda-mcp-pro/issues/1339)) ([bf55ae6](https://github.com/oaslananka/easyeda-mcp-pro/commit/bf55ae67ab797d38a1690f981564e8c3aeb48a08))
+
 ## [1.30.3](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.30.2...easyeda-mcp-pro-v1.30.3) (2026-12-21)
 
 

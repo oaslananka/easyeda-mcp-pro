@@ -6,7 +6,37 @@
 
 `MCP_BRIDGE_BACKEND=remote_relay` is an implemented, explicitly selected runtime path. It is not the default and is not yet advertised as Beta or production-ready. Local bridge mode remains the supported default.
 
-## Current owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.1)
+## Current owner-only Hosted Cloud pilot (2026-12-23 UTC, stable 1.31.0)
+
+**Owner pilot operational; public rollout remains HOLD.** Official stable
+[1.31.0](https://github.com/oaslananka/easyeda-mcp-pro/releases/tag/easyeda-mcp-pro-v1.31.0)
+was published by successful
+[workflow 51453976837](https://github.com/oaslananka/easyeda-mcp-pro/actions/runs/51453976837)
+from revision `fb3b6e52d16f83328970a755bbfb95219f099e6c`.
+The published EasyEDA extension is **403,642 bytes**, SHA-256
+`cb9dc1011fccdf07564e27f3810fc491843ccb6c934402e9499883db2639616a`;
+the release also includes its source-bound provenance and SBOM.
+
+The Hosted Cloud service now runs on the host alias `vps` (container
+`easyeda-cloud-cloud-1`, SQLite volume `easyeda-cloud_cloud-data`), pinned to
+immutable GHCR
+`sha256:34980405259bb4754edacf326a43ac093d885b5441b05d0b7d6de7f14ab342df`.
+The in-place upgrade was done **by hand**, because that host had no non-secret
+`.env` for the update script: digest pull, Compose configuration check, online
+SQLite backup into `backups/`, then `docker compose up -d --no-build --wait`.
+The operator recorded at deploy time that the health endpoint reported
+**1.31.0**, the `GET /remote/audit` owner-scoping change was present in the
+running container, external endpoints answered as they did before the
+deployment, the database was intact and no error was logged.
+
+Not exercised on this deployment: the audit filter with two real users, editor
+reconnection, and an authenticated MCP request. The connector observations in
+the 1.30.1 record below are not repeated for 1.31.0. See
+[deployment adapter](https://github.com/oaslananka/easyeda-mcp-pro/tree/main/deploy/cloud),
+[privacy and support](guide/privacy-and-support.md) and
+[official directory readiness](guide/official-directory-readiness.md).
+
+## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.1)
 
 **Owner pilot operational; public rollout remains HOLD.** Official stable
 [1.30.1](https://github.com/oaslananka/easyeda-mcp-pro/releases/tag/easyeda-mcp-pro-v1.30.1)
@@ -289,7 +319,7 @@ on Linux EasyEDA Pro 4.1.128 using a separate disposable project copy:
 The owner previously completed real GitHub and Google callbacks using
 replacement credentials, retired old grants and signing authority, and
 moved the pilot behind its dedicated Tunnel; see the
-[operator recovery record](./HOSTED_CLOUD_DEPLOYMENT.md#current-oracle-ingress-and-credential-recovery-2026-12-14).
+[operator recovery record](./evidence/hosted-cloud-deployment-history.md#oracle-ingress-and-credential-recovery-2026-12-14-historical).
 The 1.26.1 update verified the existing authenticated workspace, not fresh
 provider callbacks. Do not infer comprehensive origin isolation or
 historical-secret exposure resolution from these bounded observations.
