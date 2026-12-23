@@ -160,6 +160,18 @@ function activeClientGrantEpoch(
   }
 }
 
+/** Deleting an account needs a sign-in at most this old. */
+export const DELETE_SESSION_MAX_AGE_MS = 10 * 60_000;
+
+/** The verified facts about the current web session. Never contains its token. */
+export interface HostedSessionInfo {
+  sessionId: string;
+  userId: string;
+  email: string;
+  emailVerified: boolean;
+  createdAt: number;
+}
+
 export interface HostedAuth {
   readonly origin: string;
   readonly trustedProxyIp?: string;
@@ -174,6 +186,7 @@ export interface HostedAuth {
   resolveAccessGrantEpoch?(request: HostedAccessGrant): string | undefined;
   handler(request: Request): Promise<Response>;
   getSessionUser(headers: Headers): Promise<{ id: string; name: string; email: string } | null>;
+  getSessionInfo(headers: Headers): Promise<HostedSessionInfo | null>;
   verifySignedQuery(query: string): Promise<boolean>;
   /** Return only the signed-in user's recognized OAuth clients. */
   listClientConsents(
@@ -220,7 +233,7 @@ export function createHostedAuth(
           }
           const createdAt = new Date(verified.session.createdAt).getTime();
           const age = Date.now() - createdAt;
-          if (!Number.isFinite(age) || age < 0 || age > 10 * 60_000) {
+          if (!Number.isFinite(age) || age < 0 || age > DELETE_SESSION_MAX_AGE_MS) {
             throw new APIError('FORBIDDEN', {
               message: 'Sign out and sign in again before deleting your account.',
             });
@@ -335,6 +348,18 @@ export function createHostedAuth(
       const result = await provider.api.getSession({ headers });
       return result?.user
         ? { id: result.user.id, name: result.user.name, email: result.user.email }
+        : null;
+    },
+    async getSessionInfo(headers) {
+      const result = await provider.api.getSession({ headers });
+      return result?.user
+        ? {
+            sessionId: result.session.id,
+            userId: result.user.id,
+            email: result.user.email,
+            emailVerified: result.user.emailVerified,
+            createdAt: new Date(result.session.createdAt).getTime(),
+          }
         : null;
     },
     async verifySignedQuery(query) {

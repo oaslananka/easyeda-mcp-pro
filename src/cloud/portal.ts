@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Express, Request, Response, RequestHandler } from 'express';
-import type { HostedAuth } from './hosted-auth.js';
+import { DELETE_SESSION_MAX_AGE_MS, type HostedAuth } from './hosted-auth.js';
 import type { HostedUsageStore } from './usage.js';
 import { CLOUD_CSS, CLOUD_JS } from './portal-assets.js';
 import { mountHostedAgentDiscovery, requestsPublicMarkdown } from './agent-discovery.js';
@@ -196,16 +196,22 @@ const account = (): string =>
 <div class="section-heading"><div><p class="section-kicker">ACCOUNT CONTROLS</p><h2 id="account-title" tabindex="-1">Account &amp; privacy</h2></div></div>
 <p class="section-description">Review what Cloud processes and revoke client or editor access independently. Your local EasyEDA projects are not deleted by Cloud account actions.</p>
 <p class="section-description"><a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html" target="_blank" rel="noopener noreferrer">Privacy, data handling and support</a> — this pilot does not promise immediate removal from retained backups or external AI services.</p>
-<details class="account-danger" id="account-delete-details">
-<summary>Delete Cloud account</summary>
+<section class="account-danger" id="account-delete-details" aria-labelledby="account-delete-title">
+<h3 id="account-delete-title">Delete Cloud account</h3>
 <p class="section-description">This permanently removes your Cloud account and active OAuth, editor and permission records from the live service. It does not delete your local EasyEDA designs, backups retained for recovery or data held by third-party AI clients. Deletion cannot be undone.</p>
 <p class="section-description">For security, you must have signed in within the past 10 minutes. Sign out and sign in again first if needed.</p>
+<div id="account-reauth-panel" hidden>
+<p class="muted">This sign-in is older than 10 minutes. Sign in again, then return to Account.</p>
+<button id="account-reauth" class="btn secondary" type="button">Sign in again</button>
+</div>
+<div id="account-delete-form">
 <label for="account-delete-confirm">Type <strong>DELETE MY CLOUD ACCOUNT</strong> to confirm</label>
 <input id="account-delete-confirm" name="account-delete-confirm" type="text" spellcheck="false" autocomplete="off" aria-describedby="account-delete-description">
 <p id="account-delete-description" class="muted">The delete button is disabled until the phrase matches. No design files are removed from your computer.</p>
 <button id="account-delete-submit" class="btn danger" type="button" disabled>Delete my Cloud account</button>
+</div>
 <p id="account-delete-status" role="status" aria-live="polite"></p>
-</details></section>`,
+</section></section>`,
     'account',
   );
 
@@ -424,8 +430,14 @@ export function mountHostedPortal(
         rejectUnauthorized(res);
         return;
       }
+      const session = await auth.getSessionInfo(sessionHeaders(req));
       res.setHeader('Cache-Control', 'no-store');
-      res.json({ user });
+      res.json({
+        user,
+        canDeleteNow: Boolean(
+          session && Date.now() - session.createdAt <= DELETE_SESSION_MAX_AGE_MS,
+        ),
+      });
     }),
   );
   app.get(

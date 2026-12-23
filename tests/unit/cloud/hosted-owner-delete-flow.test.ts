@@ -3,7 +3,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { getMigrations } from 'better-auth/db/migration';
 import { describe, expect, it } from 'vitest';
 import { HostedDeviceResumeStore } from '../../../src/cloud/device-resume.js';
-import { createHostedAuth } from '../../../src/cloud/hosted-auth.js';
+import { createHostedAuth, DELETE_SESSION_MAX_AGE_MS } from '../../../src/cloud/hosted-auth.js';
 import { installHostedOwnerErasure } from '../../../src/cloud/owner-erasure.js';
 import { HostedUsageStore } from '../../../src/cloud/usage.js';
 
@@ -77,6 +77,24 @@ function count(db: DatabaseSync, table: string, key: string, id: string) {
 }
 
 describe('Hosted owner deletion through verified Better Auth session', () => {
+  it('reports the verified session age so the page can ask for a fresh sign-in', async () => {
+    const { db, auth } = await setup();
+    try {
+      const cookie = seed(db, 'aged', 11 * 60_000);
+      const info = await auth.getSessionInfo(new Headers({ cookie }));
+      expect(info).toMatchObject({
+        sessionId: 's-aged',
+        userId: 'aged',
+        email: 'aged@example.test',
+        emailVerified: true,
+      });
+      expect(Date.now() - (info?.createdAt ?? 0)).toBeGreaterThan(DELETE_SESSION_MAX_AGE_MS);
+      expect(await auth.getSessionInfo(new Headers())).toBeNull();
+    } finally {
+      db.close();
+    }
+  });
+
   it('deletes only the recent signed-in owner after revocation, and invalidates the old session', async () => {
     const { db, auth } = await setup();
     try {

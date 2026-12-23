@@ -125,8 +125,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .account-actions{display:flex;justify-content:flex-end;margin-top:24px}
 .account-panel .section-description{max-width:760px}
 .account-danger{margin-top:22px;border:1px solid rgb(var(--danger-rgb)/.25);background:var(--surface-muted);padding:16px 18px;border-radius:12px;max-width:760px}
-.account-danger summary{color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;min-height:36px}
-.account-danger summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.account-danger h3{color:var(--ink);font-size:14px;font-weight:700;margin:0 0 8px}
 .account-danger label{display:block;margin:16px 0 8px;font-size:13px;color:var(--ink)}
 .account-danger input{display:block;min-height:44px;width:100%;max-width:380px;color:var(--ink);background:var(--canvas);border:1px solid var(--edge);border-radius:9px;padding:10px 12px;font:inherit}
 .account-danger input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -1409,6 +1408,20 @@ export const CLOUD_JS = String.raw`
           try {await post('/api/auth/sign-out',{});window.location.assign('/sign-in');}
           catch(error){fail(error);}
         });
+        // Deletion needs a recent sign-in: offer that first instead of a form that fails.
+        const showReauth = (needed) => {
+          const panel = get('account-reauth-panel');
+          const form = get('account-delete-form');
+          if (panel) panel.hidden = !needed;
+          if (form) form.hidden = needed;
+        };
+        showReauth(me.canDeleteNow === false);
+        get('account-reauth')?.addEventListener('click', async () => {
+          try {
+            await post('/api/auth/sign-out', {});
+            window.location.assign('/sign-in');
+          } catch (error) { fail(error); }
+        });
         const deletePhrase = 'DELETE MY CLOUD ACCOUNT';
         const confirmation = get('account-delete-confirm');
         const deleteButton = get('account-delete-submit');
@@ -1435,6 +1448,7 @@ export const CLOUD_JS = String.raw`
             } catch (error) {
               setText('account-delete-status', 'Unable to delete your account. Check the notice and retry only after confirming the account is still present.');
               fail(error);
+              if (error?.status === 403) showReauth(true);
               deleting = false;
               syncDeleteButton();
             }
