@@ -154,7 +154,10 @@ describe('Remote Relay documentation policy', () => {
     expect(prior1261).toContain('not byte-identical');
     expect(prior1261).toContain('not fresh');
     expect(prior1261).toContain('public rollout #850 remains HOLD');
-    expect(read('docs/HOSTED_CLOUD_DEPLOYMENT.md')).toContain('Cloud **1.26.2**');
+    expect(read('docs/evidence/hosted-cloud-deployment-history.md')).toContain('Cloud **1.26.2**');
+    expect(read('docs/HOSTED_CLOUD_DEPLOYMENT.md')).toContain(
+      'Open release gate: historical credential exposure',
+    );
     const earlier = status
       .split('## Earlier recorded owner-pilot deployment (2026-11-25 UTC)')[1]
       ?.split('\n## ')[0];

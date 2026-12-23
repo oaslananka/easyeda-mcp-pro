@@ -32,7 +32,7 @@ deployment, the database was intact and no error was logged.
 Not exercised on this deployment: the audit filter with two real users, editor
 reconnection, and an authenticated MCP request. The connector observations in
 the 1.30.1 record below are not repeated for 1.31.0. See
-[deployment adapter](https://github.com/oaslananka/easyeda-mcp-pro/tree/main/deploy/oracle-free),
+[deployment adapter](https://github.com/oaslananka/easyeda-mcp-pro/tree/main/deploy/cloud),
 [privacy and support](guide/privacy-and-support.md) and
 [official directory readiness](guide/official-directory-readiness.md).
 
@@ -319,7 +319,7 @@ on Linux EasyEDA Pro 4.1.128 using a separate disposable project copy:
 The owner previously completed real GitHub and Google callbacks using
 replacement credentials, retired old grants and signing authority, and
 moved the pilot behind its dedicated Tunnel; see the
-[operator recovery record](./HOSTED_CLOUD_DEPLOYMENT.md#oracle-ingress-and-credential-recovery-2026-12-14-historical).
+[operator recovery record](./evidence/hosted-cloud-deployment-history.md#oracle-ingress-and-credential-recovery-2026-12-14-historical).
 The 1.26.1 update verified the existing authenticated workspace, not fresh
 provider callbacks. Do not infer comprehensive origin isolation or
 historical-secret exposure resolution from these bounded observations.

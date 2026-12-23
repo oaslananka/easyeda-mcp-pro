@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# In-place Hosted Cloud update on an existing Docker Compose VPS.
-# Doppler injects secrets into the child process; none are written to disk.
+# In-place Hosted Cloud update on any Linux host running the Compose stack.
+# Secrets reach Compose through the environment (Doppler by default, or the
+# caller's own with EASYEDA_SECRET_SOURCE=env); none are written to disk.
 set -Eeuo pipefail
 umask 077
 
@@ -29,23 +30,41 @@ if [[ ! -d "$deploy_dir" ]]; then
   exit 2
 fi
 cd "$deploy_dir"
-for program in sudo docker doppler python3 curl flock; do
+for program in sudo docker python3 curl flock; do
   command -v "$program" >/dev/null || { echo "Missing dependency: $program" >&2; exit 2; }
 done
 exec 9> .easyeda-cloud-update.lock
 flock -n 9 || { echo "Another Cloud update is already running." >&2; exit 2; }
 if ! sudo -n test -r .env; then
-  echo "Cannot read the non-secret .env here (sudo -n); see deploy/oracle-free/README.md." >&2
+  echo "Cannot read the non-secret .env here (sudo -n); see deploy/cloud/README.md." >&2
   exit 2
 fi
 sudo -n test -r compose.yaml
 
-compose() {
-  doppler run -p easyeda-mcp-pro -c main --no-fallback -- \
-    sudo -n -E docker compose --env-file .env "$@"
+setting() {
+  sudo -n awk -F= -v key="$1" '$1 == key {print substr($0, index($0, "=") + 1)}' .env
 }
 
-current_pin="$(sudo -n awk -F= '$1 == "EASYEDA_IMAGE" {print substr($0, index($0, "=") + 1)}' .env)"
+secret_source="$(setting EASYEDA_SECRET_SOURCE)"
+case "${secret_source:-doppler}" in
+  doppler)
+    command -v doppler >/dev/null || { echo "Missing dependency: doppler" >&2; exit 2; }
+    project="$(setting EASYEDA_DOPPLER_PROJECT)"
+    config="$(setting EASYEDA_DOPPLER_CONFIG)"
+    with_secrets=(doppler run -p "${project:-easyeda-mcp-pro}" -c "${config:-main}" --no-fallback --)
+    ;;
+  env) with_secrets=() ;;
+  *)
+    echo "EASYEDA_SECRET_SOURCE in .env must be doppler or env." >&2
+    exit 2
+    ;;
+esac
+
+compose() {
+  "${with_secrets[@]}" sudo -n -E docker compose --env-file .env "$@"
+}
+
+current_pin="$(setting EASYEDA_IMAGE)"
 if [[ ! "$current_pin" =~ $immutable_image ]]; then
   echo "Existing .env must pin EASYEDA_IMAGE to one immutable GHCR digest." >&2
   exit 2
@@ -64,6 +83,9 @@ if [[ "$pinned_id" != "$running_id" ]]; then
   exit 2
 fi
 
+# Where the running container publishes its HTTP port; health is checked there.
+address="$(sudo -n docker port easyeda-cloud-cloud-1 3000/tcp | head -n 1)"
+
 # What Compose resolves from .env and the caller's environment must reproduce
 # the running container, or recreating it would change settings silently. Only
 # the names of differing settings are printed; neither document is stored.
@@ -80,9 +102,12 @@ drift = [] if service["image"] == sys.argv[1] else ["EASYEDA_IMAGE"]
 for name in ("CLOUD_HOSTED_ORIGIN", "CLOUD_TRUSTED_PROXY_IP"):
     if (service["environment"].get(name) or "") != running.get(name, ""):
         drift.append(name)
+port = service["ports"][0]
+if port["host_ip"] + ":" + str(port["published"]) != sys.argv[2]:
+    drift.append("EASYEDA_HOST_PORT")
 if drift:
     sys.exit("Differs from the running deployment: " + ", ".join(drift))
-' "$current_pin"; then
+' "$current_pin" "$address"; then
   echo "Compose settings could not be matched to the running container; refusing update." >&2
   exit 2
 fi
@@ -91,7 +116,7 @@ if [[ "$current_pin" == "$image" ]]; then
   exit 0
 fi
 
-# Fail before writing anything if the pinned candidate cannot resolve Doppler
+# Fail before writing anything if the pinned candidate cannot resolve secret
 # settings and the existing Compose schema. Its output stays quiet.
 EASYEDA_IMAGE="$image" compose config --quiet
 
@@ -176,7 +201,7 @@ compose up -d --no-build --wait
 new_id="$(sudo -n docker inspect easyeda-cloud-cloud-1 --format '{{.Image}}')"
 [[ "$new_id" == "$target_id" ]]
 curl --fail --silent --show-error --max-time 10 \
-  http://127.0.0.1:13000/healthz > /dev/null
+  "http://$address/healthz" > /dev/null
 mapfile -t writers < <(sudo -n docker ps --filter volume=easyeda-cloud_cloud-data --format '{{.Names}}')
 [[ ${#writers[@]} -eq 1 && "${writers[0]}" == "easyeda-cloud-cloud-1" ]]
 trap - ERR

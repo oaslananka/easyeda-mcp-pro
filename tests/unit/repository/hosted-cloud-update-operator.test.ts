@@ -16,8 +16,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // Runs the real update.sh against stand-ins for sudo, docker, doppler and curl.
 // Nothing here talks to a Docker daemon, a secret store or a network.
-const operator = resolve('deploy/oracle-free/update.sh');
-const guide = resolve('deploy/oracle-free/README.md');
+const operator = resolve('deploy/cloud/update.sh');
+const guide = resolve('deploy/cloud/README.md');
 const enabled =
   process.platform !== 'win32' &&
   spawnSync('python3', ['--version']).status === 0 &&
@@ -51,6 +51,8 @@ def setting(env_file, name):
 
 if args[0] == "ps":
     print("\\n".join(state["writers"]))
+elif args[0] == "port":
+    print("127.0.0.1:" + state.get("port", "13000"))
 elif args[:2] == ["image", "inspect"]:
     print(image_id(args[2]))
 elif args[:2] == ["volume", "inspect"]:
@@ -79,7 +81,10 @@ elif args[0] == "compose":
     if "config" in args and "--quiet" in args:
         pass
     elif "config" in args:
-        print(json.dumps({"services": {"cloud": {"image": image, "environment": environment}}}, indent=2))
+        published = setting(env_file, "EASYEDA_HOST_PORT") or "13000"
+        ports = [{"host_ip": "127.0.0.1", "published": published, "target": 3000}]
+        service = {"image": image, "environment": environment, "ports": ports}
+        print(json.dumps({"services": {"cloud": service}}, indent=2))
     elif "up" in args:
         with (root / "up.log").open("a") as log:
             log.write(image + "\\n")
@@ -97,8 +102,9 @@ else:
 const stubs: Record<string, string> = {
   docker: fakeDocker,
   sudo: '#!/usr/bin/env bash\nwhile [[ "$1" == -n || "$1" == -E ]]; do shift; done\nexec "$@"\n',
-  doppler: '#!/usr/bin/env bash\nwhile [[ "$1" != -- ]]; do shift; done\nshift\nexec "$@"\n',
-  curl: '#!/usr/bin/env bash\nexit 0\n',
+  doppler:
+    '#!/usr/bin/env bash\necho "$@" >> "$FAKE_ROOT/doppler.log"\nwhile [[ "$1" != -- ]]; do shift; done\nshift\nexec "$@"\n',
+  curl: '#!/usr/bin/env bash\necho "${@: -1}" >> "$FAKE_ROOT/curl.log"\n',
 };
 
 let root: string;
@@ -163,6 +169,9 @@ const started = () =>
 const backups = () =>
   existsSync(join(deploy, 'backups')) ? readdirSync(join(deploy, 'backups')) : [];
 
+const logged = (name: string) =>
+  existsSync(join(root, name)) ? readFileSync(join(root, name), 'utf8') : '';
+
 function expectNothingWritten() {
   expect(started()).toEqual([]);
   expect(backups()).toEqual([]);
@@ -216,7 +225,7 @@ describe.skipIf(!enabled)('Hosted Cloud update operator', () => {
   it('points at the setup guide when the non-secret .env does not exist', () => {
     const result = update();
     expect(result.status).toBe(2);
-    expect(result.stderr).toContain('deploy/oracle-free/README.md');
+    expect(result.stderr).toContain('deploy/cloud/README.md');
     expectNothingWritten();
   });
 
@@ -260,7 +269,53 @@ describe.skipIf(!enabled)('Hosted Cloud update operator', () => {
     expectNothingWritten();
   });
 
+  it('takes secrets from the environment on a host without Doppler', () => {
+    writeFileSync(join(root, 'bin', 'doppler'), '#!/usr/bin/env bash\nexit 1\n');
+    writeEnv({ EASYEDA_SECRET_SOURCE: 'env' });
+    const result = update();
+    expect(result.status, result.stderr).toBe(0);
+    expect(started()).toEqual([candidateImage]);
+  });
+
+  it('refuses an unknown secret source', () => {
+    writeEnv({ EASYEDA_SECRET_SOURCE: 'vault' });
+    const result = update();
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('EASYEDA_SECRET_SOURCE');
+    expectNothingWritten();
+  });
+
+  it.each([
+    [{}, '-p easyeda-mcp-pro -c main --no-fallback'],
+    [
+      { EASYEDA_DOPPLER_PROJECT: 'other', EASYEDA_DOPPLER_CONFIG: 'live' },
+      '-p other -c live --no-fallback',
+    ],
+  ])('asks Doppler for the configured project and config', (lines, expected) => {
+    writeEnv(lines);
+    expect(update().status).toBe(0);
+    expect(logged('doppler.log')).toContain(expected);
+  });
+
+  it('checks health on the published port', () => {
+    writeState({ port: '14000' });
+    writeEnv({ EASYEDA_HOST_PORT: '14000' });
+    const result = update();
+    expect(result.status, result.stderr).toBe(0);
+    expect(logged('curl.log')).toContain('http://127.0.0.1:14000/healthz');
+  });
+
+  it('refuses when the published port would change', () => {
+    writeState({ port: '14000' });
+    writeEnv();
+    const result = update();
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('EASYEDA_HOST_PORT');
+    expectNothingWritten();
+  });
+
   it('accepts the .env built by the README from a running container without one', () => {
+    writeState({ port: '14000' });
     const block = readFileSync(guide, 'utf8')
       .replace(/\r\n/g, '\n')
       .split('## Create the non-secret .env from a running container')[1]
@@ -296,7 +351,19 @@ describe('Hosted Cloud host-local deployment state', () => {
     '.easyeda-cloud-update.lock',
     'backups/hosted-cloud-pre-upgrade-20261223T000000Z.sqlite',
   ])('keeps %s out of Git when the compose directory is inside a checkout', (path) => {
-    const result = spawnSync('git', ['check-ignore', '-q', `deploy/oracle-free/${path}`]);
+    const result = spawnSync('git', ['check-ignore', '-q', `deploy/cloud/${path}`]);
     expect(result.status).toBe(0);
+  });
+});
+
+describe('Hosted Cloud deployment stays host-neutral', () => {
+  it.each([
+    'deploy/cloud/README.md',
+    'deploy/cloud/compose.yaml',
+    'deploy/cloud/update.sh',
+    'docs/HOSTED_CLOUD_DEPLOYMENT.md',
+  ])('names no hosting provider or particular machine in %s', (path) => {
+    const text = readFileSync(resolve(path), 'utf8');
+    expect(text).not.toMatch(/oracle|coolify|always[- ]free|\/opt\/apps|alias `vps`/i);
   });
 });

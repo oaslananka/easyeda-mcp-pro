@@ -109,7 +109,7 @@ BOMs and `.xlsx` require an explicit local export workflow.
 
 Local MCP keeps its existing artifact-directory path behavior. Hosted Cloud
 does not accept a client Windows path or silently write private BOM artifacts
-to the Oracle server's filesystem as a fallback.
+to the Cloud server's filesystem as a fallback.
 
 ## Legacy custom-relay compatibility (not a product mode)
 

@@ -63,7 +63,7 @@ COPY --from=builder --chown=node:node /prod ./
 # Cloud's dedicated named volume mounts at /app/data. Pre-create this path
 # with the runtime user's ownership before Docker's first empty-volume copy-up.
 # Local installs keep their existing DATA_DIR and do not use the Cloud mount.
-# Coolify's in-container HTTP health check also needs wget (BusyBox in Alpine).
+# In-container HTTP health checks need wget (BusyBox in Alpine).
 RUN apk add --no-cache --upgrade libcrypto3=3.5.10-r0 libssl3=3.5.10-r0 \
     busybox=1.38.0-r13 busybox-binsh=1.38.0-r13 ssl_client=1.38.0-r13 \
     && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
