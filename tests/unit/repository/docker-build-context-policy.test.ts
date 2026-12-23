@@ -95,7 +95,7 @@ describe('Docker build-context policy', () => {
     expect(patterns.at(-1)).toBe('!.env.example');
   });
 
-  it('prepares the hosted Cloud data volume for the non-root runtime and Coolify health checks', () => {
+  it('prepares the hosted Cloud data volume for the non-root runtime and in-container health checks', () => {
     const dockerfile = read('Dockerfile');
     expect(dockerfile).toContain('mkdir -p /app/data');
     expect(dockerfile).toContain('chown node:node /app /app/data');

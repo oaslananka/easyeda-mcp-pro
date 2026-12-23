@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const script = resolve('scripts/hosted-cloud-rollback-preflight.py');
-const operator = resolve('deploy/oracle-free/update.sh');
+const operator = resolve('deploy/cloud/update.sh');
 const py = spawnSync('python3', ['--version'], { encoding: 'utf8' });
 const enabled = process.platform !== 'win32' && py.status === 0;
 let folder: string;

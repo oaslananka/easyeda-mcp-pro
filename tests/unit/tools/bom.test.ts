@@ -501,7 +501,7 @@ describe('BOM Tools Sourcing & Validate', () => {
       },
     );
 
-    it('rejects client-machine paths in Cloud rather than writing to Oracle', async () => {
+    it('rejects client-machine paths in Cloud rather than writing on the server', async () => {
       context.config.MCP_BRIDGE_BACKEND = 'remote_relay';
       const tool = registry.get('easyeda_bom_export');
       const result = await tool?.handler(context, {
