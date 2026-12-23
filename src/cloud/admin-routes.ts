@@ -15,7 +15,8 @@ type Change = (req: Request, targetId: string, session: HostedSessionInfo) => vo
 
 /** A required (or optional) body field of bounded length. */
 function bodyText(req: Request, field: string, limit: number, required = true): string | undefined {
-  const value = (req.body as Record<string, unknown> | undefined)?.[field];
+  const body = new Map(Object.entries((req.body ?? {}) as Record<string, unknown>));
+  const value = body.get(field);
   if (value === undefined && !required) return undefined;
   if (typeof value !== 'string' || value.length > limit || (required && !value)) {
     throw new AdminError(400, 'BAD_REQUEST', `The field ${field} is missing or too long.`);
@@ -27,16 +28,23 @@ const requiredText = (req: Request, field: string): string => bodyText(req, fiel
 
 function changes(service: HostedAdminService): Record<string, Change> {
   return {
-    suspend: (req, id, session) =>
-      service.suspend(session.userId, id, bodyText(req, 'reason', 200, false) || undefined),
-    restore: (_req, id, session) => service.restore(session.userId, id),
-    'sign-out': (_req, id, session) => service.signOut(session.userId, id),
-    'revoke-app': (req, id, session) =>
-      service.revokeClient(session.userId, id, requiredText(req, 'clientId')),
+    suspend: (req, id, session) => {
+      const reason = bodyText(req, 'reason', 200, false);
+      service.suspend(session.userId, id, reason || undefined);
+    },
+    restore: (_req, id, session) => {
+      service.restore(session.userId, id);
+    },
+    'sign-out': (_req, id, session) => {
+      service.signOut(session.userId, id);
+    },
+    'revoke-app': (req, id, session) => {
+      service.revokeClient(session.userId, id, requiredText(req, 'clientId'));
+    },
     'remove-editor': (req, id, session) => {
       const deviceId = bodyText(req, 'deviceId', 2048, false);
       const editor = deviceId ? { deviceId } : { sessionId: requiredText(req, 'sessionId') };
-      return service.removeEditor(session.userId, id, editor);
+      service.removeEditor(session.userId, id, editor);
     },
     delete: async (req, id, session) => {
       if (Date.now() - session.createdAt > DELETE_SESSION_MAX_AGE_MS) {
@@ -91,7 +99,9 @@ export function mountHostedAdmin(
         }
         res.setHeader('Cache-Control', 'no-store');
         await answer(req, res, session);
-      })().catch((error: unknown) => answerError(res, error, next));
+      })().catch((error: unknown) => {
+        answerError(res, error, next);
+      });
     };
 
   app.get(

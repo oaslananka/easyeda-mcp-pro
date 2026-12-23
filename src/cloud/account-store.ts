@@ -93,7 +93,9 @@ export class HostedAccountStore {
   }
 
   signOutEverywhere(userId: string): void {
-    this.transaction(() => this.removeAccess(userId));
+    this.transaction(() => {
+      this.removeAccess(userId);
+    });
   }
 
   revokeClient(userId: string, clientId: string): boolean {
