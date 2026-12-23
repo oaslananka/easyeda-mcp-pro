@@ -199,7 +199,7 @@ const account = (): string =>
 <section class="account-danger" id="account-delete-details" aria-labelledby="account-delete-title">
 <h3 id="account-delete-title">Delete Cloud account</h3>
 <p class="section-description">This permanently removes your Cloud account and active OAuth, editor and permission records from the live service. It does not delete your local EasyEDA designs, backups retained for recovery or data held by third-party AI clients. Deletion cannot be undone.</p>
-<p class="section-description">For security, you must have signed in within the past 10 minutes. Sign out and sign in again first if needed.</p>
+<p class="section-description">For security, you must have signed in within the past 10 minutes.</p>
 <div id="account-reauth-panel" hidden>
 <p class="muted">This sign-in is older than 10 minutes. Sign in again, then return to Account.</p>
 <button id="account-reauth" class="btn secondary" type="button">Sign in again</button>

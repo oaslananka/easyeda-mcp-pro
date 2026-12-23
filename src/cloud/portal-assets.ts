@@ -424,15 +424,15 @@ body{background:var(--canvas)}
 .nav-usage p,.nav-usage small{display:block;font-size:11px;color:var(--muted);margin:4px 0}
 .nav-usage .nav-usage-link{font-size:12px;min-height:36px;padding:6px 0;color:var(--accent);background:transparent}
 .nav-security{margin:18px 6px 0;font-size:11px}
-.nav-account{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px;border:1px solid transparent;border-radius:8px;color:var(--ink)}
+.workspace-nav .nav-account{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px;border:1px solid transparent;border-radius:8px;color:var(--ink)}
 .nav-account:hover,.nav-account:focus-visible{border-color:var(--edge);background:var(--surface)}
 .nav-account[aria-current="location"]{background:#131c2a;border-color:#254065}
 .nav-account-text{min-width:0}
 .nav-account-text strong,.nav-account-text small{display:block;overflow-wrap:anywhere;font-size:12px}
 .nav-account-text small{color:var(--muted);font-size:11px}
 .nav-account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 6px 0;font-size:12px}
-.nav-account-actions a{color:var(--muted)}
-.nav-account-actions a:hover{color:var(--ink)}
+.workspace-nav .nav-account-actions a{display:inline-flex;align-items:center;gap:0;min-height:36px;padding:0;border:0;font-size:12px;color:var(--muted)}
+.workspace-nav .nav-account-actions a:hover{color:var(--ink);background:transparent}
 .heading-actions{display:flex;flex-wrap:wrap;gap:8px}
 .workspace-shell .workspace-grid{display:block;margin:0}
 .workspace-shell .panel{margin-top:0;width:100%}
