@@ -15,8 +15,11 @@ export function installHostedOwnerErasure(database: DatabaseSync): void {
     throw new Error('Hosted account deletion requires SQLite foreign keys.');
   }
 
+  // Recreated on every start, so a database with an older body also erases newer tables.
   database.exec(`
-    CREATE TRIGGER IF NOT EXISTS "hostedOwnerErasure"
+    BEGIN IMMEDIATE;
+    DROP TRIGGER IF EXISTS "hostedOwnerErasure";
+    CREATE TRIGGER "hostedOwnerErasure"
     AFTER DELETE ON "user"
     BEGIN
       DELETE FROM "hostedPendingMutation" WHERE "deviceId" IN (
@@ -29,7 +32,13 @@ export function installHostedOwnerErasure(database: DatabaseSync): void {
       DELETE FROM "cloudClientConsentRevision" WHERE "userId" = OLD."id";
       DELETE FROM "hosted_mcp_usage" WHERE "user_id" = OLD."id";
       DELETE FROM "hosted_mcp_call_usage_monthly" WHERE "user_id" = OLD."id";
+      DELETE FROM "hostedAccountStatus" WHERE "userId" = OLD."id";
+      DELETE FROM "hostedSessionProvider" WHERE "userId" = OLD."id";
       DELETE FROM "verification" WHERE "identifier" = OLD."email";
+      -- Pending OAuth codes name their account only inside the stored JSON.
+      DELETE FROM "verification" WHERE CASE WHEN json_valid("value")
+        THEN json_extract("value", '$.userId') = OLD."id" ELSE 0 END;
     END;
+    COMMIT;
   `);
 }

@@ -63,6 +63,13 @@ function seedOwner(db: DatabaseSync, id: string) {
   ).run('verification-' + id, id + '@example.test', 'fixture-' + id, now, now, now);
 }
 
+function seedAccountState(db: DatabaseSync, id: string) {
+  db.prepare('INSERT INTO "hostedAccountStatus" ("userId","suspendedAt") VALUES (?,?)').run(id, 1);
+  db.prepare(
+    'INSERT INTO "hostedSessionProvider" ("sessionId","userId","provider") VALUES (?,?,?)',
+  ).run('session-' + id, id, 'google');
+}
+
 function count(db: DatabaseSync, table: string, column: string, id: string): number {
   const row = db
     .prepare('SELECT COUNT(*) AS total FROM "' + table + '" WHERE "' + column + '" = ?')
@@ -76,6 +83,8 @@ describe('Hosted account removal SQLite lifecycle', () => {
     try {
       seedOwner(db, 'owner-a');
       seedOwner(db, 'owner-b');
+      seedAccountState(db, 'owner-a');
+      seedAccountState(db, 'owner-b');
       const globalKeysBefore = db.prepare('SELECT COUNT(*) AS total FROM "jwks"').get() as {
         total: number;
       };
@@ -92,6 +101,8 @@ describe('Hosted account removal SQLite lifecycle', () => {
         'hostedRoutineConsent',
         'cloudClientRevocation',
         'cloudClientConsentRevision',
+        'hostedAccountStatus',
+        'hostedSessionProvider',
       ]) {
         expect(count(db, table, 'userId', 'owner-a'), table).toBe(0);
         expect(count(db, table, 'userId', 'owner-b'), table).toBe(1);

@@ -100,6 +100,15 @@ describe('Hosted owner deletion through verified Better Auth session', () => {
     try {
       const cookie = seed(db, 'owner-a');
       const otherCookie = seed(db, 'owner-b');
+      for (const owner of ['owner-a', 'owner-b']) {
+        db.prepare('INSERT INTO "hostedAccountStatus" ("userId","lastSignInAt") VALUES (?,?)').run(
+          owner,
+          1,
+        );
+        db.prepare(
+          'INSERT INTO "hostedSessionProvider" ("sessionId","userId","provider") VALUES (?,?,?)',
+        ).run('s-' + owner, owner, 'google');
+      }
       const now = new Date().toISOString();
       // A third-party shared client must keep the other owner's consent.
       db.prepare(
@@ -152,6 +161,12 @@ describe('Hosted owner deletion through verified Better Auth session', () => {
       expect(await auth.getSessionUser(new Headers({ cookie: otherCookie }))).toMatchObject({
         id: 'owner-b',
       });
+      for (const table of ['hostedAccountStatus', 'hostedSessionProvider']) {
+        expect(
+          db.prepare(`SELECT "userId" FROM "${table}" ORDER BY "userId"`).all(),
+          table,
+        ).toEqual([{ userId: 'owner-b' }]);
+      }
     } finally {
       db.close();
     }

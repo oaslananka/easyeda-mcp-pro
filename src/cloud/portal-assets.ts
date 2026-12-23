@@ -416,6 +416,7 @@ body{background:var(--canvas)}
 .workspace-nav a[aria-current="location"] svg{color:#38a1ff}
 .workspace-nav a[aria-current="location"]:before{display:none}
 .workspace-nav a{border-radius:8px;min-height:46px}
+.workspace-nav a+.workspace-nav-label{margin-top:14px}
 .workspace-nav-footer{margin:auto 0 0;padding:18px 3px 0;border:0}
 .nav-usage{padding:13px;background:var(--surface);border:1px solid var(--edge);border-radius:10px}
 .nav-usage-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px}
@@ -442,6 +443,29 @@ body{background:var(--canvas)}
 .usage-period strong{font-size:28px;font-weight:760;font-variant-numeric:tabular-nums}
 .usage-period p{font-size:12px;color:var(--muted);margin:0}
 .workspace-shell .account-actions{margin-top:22px}
+.admin-panel .usage-grid{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));margin:18px 0}
+.admin-panel label{display:block;margin:14px 0 8px;font-size:13px;color:var(--ink)}
+.admin-panel input{display:block;min-height:44px;width:100%;max-width:420px;color:var(--ink);background:var(--canvas);border:1px solid var(--edge);border-radius:9px;padding:10px 12px;font:inherit}
+.admin-panel input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#admin-status.error{color:var(--danger)}
+.admin-table-wrap{overflow-x:auto;margin-top:12px;border:1px solid var(--edge);border-radius:10px}
+.admin-table{width:100%;min-width:760px;border-collapse:collapse;font-size:13px;text-align:left}
+.admin-table th,.admin-table td{padding:10px 12px;border-bottom:1px solid var(--edge);vertical-align:top;text-align:left}
+.admin-table th{color:var(--muted);font-size:11px;letter-spacing:.05em;text-transform:uppercase}
+.admin-table tr:last-child td{border-bottom:0}
+.admin-table small{display:block;margin-top:4px;color:var(--muted);overflow-wrap:anywhere}
+.admin-pager{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:12px 0;font-size:12px;color:var(--muted)}
+.admin-detail{margin:18px 0;padding:16px 18px;border:1px solid var(--edge);border-radius:12px;background:var(--surface-muted);overflow-wrap:anywhere}
+.admin-detail h3{margin:0 0 4px;font-size:16px}
+.admin-detail h4{margin:18px 0 8px;font-size:13px}
+.admin-detail dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0 0}
+.admin-detail dt{color:var(--muted);font-size:11px}
+.admin-detail dd{margin:2px 0 0;font-size:13px}
+.admin-detail ul,.admin-log{list-style:none;margin:0;padding:0}
+.admin-detail li{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--edge);font-size:12px}
+.admin-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:20px}
+.admin-actions input{max-width:280px}
+.admin-log li{padding:8px 0;border-top:1px solid var(--edge);color:var(--muted);font-size:12px}
 @media(min-width:901px){
   .workspace-shell{display:grid;grid-template-rows:94px minmax(0,1fr) auto}
   .workspace-shell>.nav,.workspace-shell>.workspace-nav{position:sticky}
@@ -589,6 +613,10 @@ export const CLOUD_JS = String.raw`
       ['usage-title', ['Usage', 'Your usage', 'See monthly Hosted MCP calls and lifetime editor activity.']],
       ['account-title', ['Account', 'Account & privacy', 'Control sign-in, permissions and Cloud account deletion.']],
     ]);
+    // Present only in the owner's page; everyone else falls back to Editors.
+    if (workspaceViews.some((section) => section.getAttribute('data-workspace-view') === 'admin-title')) {
+      destinations.set('admin-title', ['Admin', 'Accounts', 'See every account and suspend, sign out or delete it.']);
+    }
     const setActiveWorkspaceSection = (destination, updateHistory = false) => {
       const requested = String(destination || '').replace(/^#/, '');
       // "start" and "pair-title" are parts of the Editors page; old links keep working.

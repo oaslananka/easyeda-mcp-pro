@@ -1,6 +1,6 @@
 # Hosted Cloud admin console and workspace redesign
 
-Status: proposed, awaiting owner approval. Date: 2026-12-23.
+Status: approved by the owner and implemented. Date: 2026-12-23. Current operator behaviour is described in `docs/HOSTED_CLOUD_DEPLOYMENT.md`.
 
 ## Intent
 
@@ -27,7 +27,7 @@ SSH MCP Pro dashboard layout and stays dark.
 - Failure modes we will not accept: a non-owner reaching admin data; a suspended
   account keeping any working access; a deleted account leaving owned rows.
 
-## Current state
+## State before this change
 
 - `src/cloud/portal.ts` serves a dark sidebar workspace with Overview, Editors,
   Connect editor, AI connections, AI clients, Usage and Account. Its navigation
@@ -130,7 +130,7 @@ inline script) is unchanged.
   altered.
 - `scripts/hosted-cloud-rollback-preflight.py` refuses an automatic image rollback
   while any account is suspended, because an older image would ignore it.
-- `deploy/oracle-free/compose.yaml` passes `CLOUD_ADMIN_GOOGLE_EMAILS`. The update
+- `deploy/cloud/compose.yaml` passes `CLOUD_ADMIN_GOOGLE_EMAILS`. The update
   script does not copy the Compose file, so the copy on the VM is updated by hand.
 - The VM reads Doppler through its own session; no GitHub Actions Doppler token is
   needed.

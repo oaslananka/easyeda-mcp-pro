@@ -91,8 +91,8 @@ The script then takes a consistent SQLite online backup into `backups/`, checks
 its integrity, replaces the **same** container and verifies the running image
 and local health. On failure it restores the previous image **only when a
 read-only SQLite rollback preflight confirms no active new signing-key
-associations, saved design selection, routine consent, pending native mutation
-or newer OAuth consent revisions**. The check fails closed if the database
+associations, saved design selection, routine consent, pending native mutation,
+suspended account or newer OAuth consent revisions**. The check fails closed if the database
 cannot be read, is corrupt or has an unknown device state. It then keeps the
 candidate pin and the backup and does not start the older image; keep the
 service owner-restricted and use an explicit reviewed recovery.

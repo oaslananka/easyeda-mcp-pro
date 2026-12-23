@@ -35,6 +35,12 @@ describe('Hosted Cloud cross-client MCP deployment contract', () => {
   });
 });
 
+describe('Hosted admin access', () => {
+  it('passes the admin address list from the environment and grants none by default', () => {
+    expect(compose).toContain("CLOUD_ADMIN_GOOGLE_EMAILS: '${CLOUD_ADMIN_GOOGLE_EMAILS:-}'");
+  });
+});
+
 describe('optional Hosted ingress', () => {
   it('preserves the OAuth boundary while accepting a future exact OpenAI domain challenge', () => {
     expect(compose).toContain(

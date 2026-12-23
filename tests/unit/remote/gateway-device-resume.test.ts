@@ -7,6 +7,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket, type RawData } from 'ws';
 import { HostedDeviceResumeStore } from '../../../src/cloud/device-resume.js';
+import { revokeHostedOwner } from '../../../src/cloud/owner-revocation.js';
 import { RemoteGateway } from '../../../src/remote/gateway.js';
 import { REMOTE_RELAY_PROTOCOL_VERSION } from '../../../src/remote/protocol.js';
 
@@ -999,6 +1000,108 @@ describe('Hosted Cloud socket pairing after process restart', () => {
       expect(afterRevoke.gateway.listPairedExtensions(owner)).toEqual([]);
     } finally {
       // Test fixtures only; no external database or native EasyEDA mutation.
+      await closeOpened();
+      db.close();
+    }
+  });
+});
+
+describe('Suspended and removed owners', () => {
+  const owner = { userId: 'owner-a', scopes: ['easyeda.read'] as const };
+
+  function pairedEditor() {
+    const db = new DatabaseSync(':memory:');
+    const gateway = new RemoteGateway({ resumeStore: new HostedDeviceResumeStore(db) });
+    const closeConnection = vi.fn();
+    const notifyRevoked = vi.fn();
+    const connect = (pairingCode: string) =>
+      gateway.registerExtension({
+        connectionId: 'conn_' + pairingCode,
+        mode: 'hosted',
+        extensionVersion: '1.30.3',
+        dispatch: async () => {
+          throw new Error('not used');
+        },
+        closeConnection,
+        notifyRevoked,
+        pairingCode,
+      });
+    const first = connect(gateway.createPairingCode({ identity: owner }));
+    const store = new HostedDeviceResumeStore(db);
+    store.issue(owner.userId, first.sessionId, '1.30.3', 'key-1');
+    const pendingCode = gateway.createPairingCode({ identity: owner });
+    const rows = () =>
+      db
+        .prepare('SELECT COUNT(*) AS total FROM "hostedDeviceResume" WHERE "revokedAt" IS NULL')
+        .get() as { total: number };
+    return { db, gateway, closeConnection, notifyRevoked, connect, pendingCode, rows };
+  }
+
+  it('cuts a live editor without revoking it, and voids its pending code', () => {
+    const { db, gateway, closeConnection, notifyRevoked, connect, pendingCode, rows } =
+      pairedEditor();
+    try {
+      expect(gateway.listPairedExtensions(owner)).toHaveLength(1);
+      gateway.disconnectOwner(owner.userId);
+      expect(closeConnection).toHaveBeenCalledTimes(1);
+      expect(notifyRevoked).not.toHaveBeenCalled();
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      expect(gateway.listPairedExtensions(owner)).toMatchObject([{ connected: false }]);
+      expect(connect(pendingCode).userId).toBeUndefined();
+      expect(rows()).toEqual({ total: 1 });
+    } finally {
+      db.close();
+    }
+  });
+
+  it('revokes every editor of a removed owner, so an old code links nothing', () => {
+    const { db, gateway, connect, pendingCode, rows } = pairedEditor();
+    try {
+      revokeHostedOwner(gateway, owner.userId);
+      expect(gateway.listPairedExtensions(owner)).toEqual([]);
+      expect(connect(pendingCode).userId).toBeUndefined();
+      expect(rows()).toEqual({ total: 0 });
+    } finally {
+      db.close();
+    }
+  });
+
+  it('fails closed when an editor cannot be revoked', () => {
+    const { db, gateway } = pairedEditor();
+    try {
+      vi.spyOn(gateway, 'revokePairedExtension').mockReturnValue(false);
+      expect(() => revokeHostedOwner(gateway, owner.userId)).toThrow('could not be revoked');
+    } finally {
+      db.close();
+    }
+  });
+
+  it('answers a blocked reconnect so that the extension keeps its device key', async () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      let blocked = false;
+      const store = new HostedDeviceResumeStore(db, Date.now, () => blocked);
+      const { gateway, socket, server } = await openGateway(store);
+      const key = signingFixture();
+      const first = await register(socket, {
+        pairingCode: gateway.createPairingCode({ identity: owner }),
+        deviceProof: key.proof(await challengeFor(socket)),
+      });
+      expect(first).toMatchObject({ paired: true, deviceKeyAccepted: true });
+      blocked = true;
+      gateway.disconnectOwner(owner.userId);
+      const again = await openSocket(server);
+      const answer = await register(again, {
+        deviceProof: key.proof(await challengeFor(again)),
+      });
+      expect(answer).toMatchObject({ type: 'error', code: 'DEVICE_RESUME_UNAVAILABLE' });
+      expect(gateway.hasRoutableSession(owner)).toBe(false);
+      blocked = false;
+      const restored = await openSocket(server);
+      expect(
+        await register(restored, { deviceProof: key.proof(await challengeFor(restored)) }),
+      ).toMatchObject({ paired: true, deviceKeyAccepted: true });
+    } finally {
       await closeOpened();
       db.close();
     }

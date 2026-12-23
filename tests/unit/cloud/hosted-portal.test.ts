@@ -225,7 +225,7 @@ describe('Hosted Cloud workspace navigation', () => {
     expect(CLOUD_CSS).toContain('.nav-usage,.nav-security{display:none}');
   });
 
-  function workspaceAt(hash: string) {
+  function workspaceAt(hash: string, owner = false) {
     const elements = new Map<string, any>();
     const element = (id: string) => {
       if (!elements.has(id))
@@ -250,6 +250,7 @@ describe('Hosted Cloud workspace navigation', () => {
       'clients-title',
       'usage-title',
       'account-title',
+      ...(owner ? ['admin-title'] : []),
     ].map((id) => ({ hidden: false, getAttribute: () => id }));
     runInNewContext(CLOUD_JS, {
       document: {
@@ -281,6 +282,7 @@ describe('Hosted Cloud workspace navigation', () => {
       expect(workspaceAt(hash).visible, hash).toEqual(['extensions-title']);
     expect(workspaceAt('#usage-title').visible).toEqual(['usage-title']);
     expect(workspaceAt('#pair-title').element('pairing-setup').open).toBe(true);
+    expect(workspaceAt('#admin-title', true).visible).toEqual(['admin-title']);
   });
 });
 
@@ -308,6 +310,22 @@ describe('Hosted account deletion UX', () => {
       expect(CLOUD_JS).toContain("window.location.assign('/sign-in')");
       const signedOut = await fetch(base + '/cloud');
       expect(await signedOut.text()).not.toContain('id="account-delete-details"');
+    });
+  });
+});
+
+describe('Hosted Cloud sign-in errors', () => {
+  it('explains a suspended account and never echoes the error parameter', async () => {
+    await withPortal(async (base) => {
+      const read = async (query: string) => {
+        const response = await fetch(base + '/sign-in-error' + query);
+        expect(response.status).toBe(200);
+        return response.text();
+      };
+      expect(await read('?error=ACCOUNT_SUSPENDED')).toContain('This account is suspended.');
+      const other = await read('?error=%3Cscript%3Ealert(1)%3C%2Fscript%3E');
+      expect(other).toContain('Sign-in could not be completed.');
+      expect(other).not.toContain('<script>alert');
     });
   });
 });

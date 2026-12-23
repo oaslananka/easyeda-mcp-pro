@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto';
 import type { Express, Request, Response, RequestHandler } from 'express';
-import { DELETE_SESSION_MAX_AGE_MS, type HostedAuth } from './hosted-auth.js';
+import { DELETE_SESSION_MAX_AGE_MS, sessionHeaders, type HostedAuth } from './hosted-auth.js';
+import { isAdminSession, type HostedAdminConfig } from './admin-access.js';
+import { mountHostedAdmin } from './admin-routes.js';
+import { ADMIN_JS, ADMIN_MARKUP } from './portal-admin.js';
 import type { HostedUsageStore } from './usage.js';
 import { CLOUD_CSS, CLOUD_JS } from './portal-assets.js';
 import { mountHostedAgentDiscovery, requestsPublicMarkdown } from './agent-discovery.js';
@@ -11,6 +14,7 @@ import { SERVER_VERSION } from '../config/version.js';
 // is cached. Derive the URL from content, not the package version.
 const cssVersion = createHash('sha256').update(CLOUD_CSS).digest('hex').slice(0, 12);
 const jsVersion = createHash('sha256').update(CLOUD_JS).digest('hex').slice(0, 12);
+const adminJsVersion = createHash('sha256').update(ADMIN_JS).digest('hex').slice(0, 12);
 
 const PORTAL_CSP = [
   "default-src 'none'",
@@ -41,18 +45,29 @@ function asyncRoute(handler: (req: Request, res: Response) => Promise<void>): Re
   };
 }
 
-const workspaceNavigation = `<nav class="workspace-nav" aria-label="Workspace navigation">
+const adminNavigation = `<p class="workspace-nav-label">Service owner</p>
+<a id="nav-admin" href="#admin-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1m2-9a3 3 0 0 0 0-6m4 15v-1a6 6 0 0 0-3-5.2"/></svg>Admin</a>
+`;
+
+const workspaceNavigation = (
+  isAdmin: boolean,
+): string => `<nav class="workspace-nav" aria-label="Workspace navigation">
 <p class="workspace-nav-label">Workspace</p>
 <a href="#extensions-title" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>Editors</a>
 <a id="nav-ai-connections" href="#guided-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>AI setup</a>
 <a href="#clients-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Connected AI apps</a>
 <a href="#usage-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V4m7 15v-7"/></svg>Usage</a>
-<div class="workspace-nav-footer"><div class="nav-usage"><div class="nav-usage-heading"><strong>Monthly tool calls</strong><span id="monthly-percent">—</span></div><progress id="monthly-meter" max="10000" value="0" aria-label="Monthly reference usage"></progress><p id="monthly-count">Checking usage…</p><small id="monthly-reset">Preview · No enforced limit</small><a href="#usage-title" class="nav-usage-link">View usage →</a></div><a class="nav-account" href="#account-title"><span class="identity-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="nav-account-text"><strong id="account-name">Your account</strong><small>Account &amp; privacy</small></span></a>
+${isAdmin ? adminNavigation : ''}<div class="workspace-nav-footer"><div class="nav-usage"><div class="nav-usage-heading"><strong>Monthly tool calls</strong><span id="monthly-percent">—</span></div><progress id="monthly-meter" max="10000" value="0" aria-label="Monthly reference usage"></progress><p id="monthly-count">Checking usage…</p><small id="monthly-reset">Preview · No enforced limit</small><a href="#usage-title" class="nav-usage-link">View usage →</a></div><a class="nav-account" href="#account-title"><span class="identity-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="nav-account-text"><strong id="account-name">Your account</strong><small>Account &amp; privacy</small></span></a>
 <div class="nav-account-actions"><button id="sign-out" class="btn subtle small" type="button">Sign out</button><a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html" target="_blank" rel="noopener noreferrer">Privacy</a><a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html" target="_blank" rel="noopener noreferrer">Help</a></div>
 <div class="nav-security"><span aria-hidden="true">●</span> Scoped access · No automatic design upload</div></div>
 </nav>`;
 
-function page(title: string, body: string, state: 'sign-in' | 'consent' | 'account'): string {
+function page(
+  title: string,
+  body: string,
+  state: 'sign-in' | 'consent' | 'account',
+  isAdmin = false,
+): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
 <title>${escaped(title)} · EasyEDA MCP Pro Cloud</title>
@@ -66,11 +81,21 @@ function page(title: string, body: string, state: 'sign-in' | 'consent' | 'accou
 <link rel="stylesheet" href="/assets/easyeda-cloud.css?v=${cssVersion}"></head>
 <body><a class="skip-link" href="#cloud-root">Skip to main content</a><div class="wrap${state === 'account' ? ' workspace-shell' : ''}">
 <header class="nav"><a class="brand" href="/" aria-label="EasyEDA MCP Pro Cloud"><span class="mark" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none"><rect x="2.5" y="2.5" width="19" height="19" rx="5" stroke="currentColor" stroke-width="1.8" fill="rgba(14, 165, 233, 0.15)"/><path d="M7 8h6M7 12h4M7 16h7M17 8v8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="17" cy="8" r="1.5" fill="currentColor"/><circle cx="17" cy="16" r="1.5" fill="currentColor"/><circle cx="13" cy="8" r="1.5" fill="currentColor"/><circle cx="11" cy="12" r="1.5" fill="currentColor"/></svg></span><span class="brand-name">EasyEDA <span>MCP Pro</span></span></a><div class="nav-right"><span class="tag"><span class="tag-dot" aria-hidden="true"></span>Cloud preview</span><a class="nav-link" href="https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html">Docs</a><a class="nav-link" href="https://github.com/oaslananka/easyeda-mcp-pro">GitHub <span class="nav-arrow" aria-hidden="true">↗</span></a></div></header>
-${state === 'account' ? workspaceNavigation : ''}
+${state === 'account' ? workspaceNavigation(isAdmin) : ''}
 <main id="cloud-root" tabindex="-1" data-page="${state}">${body}<p class="muted" id="notice" role="status" aria-live="polite"></p></main>
 <footer><span>EasyEDA MCP Pro Cloud · Preview</span><span>Your designs stay in your editor. <a href="https://github.com/oaslananka/easyeda-mcp-pro">Use Local MCP without an account ↗</a></span></footer></div>
-<script defer src="/assets/easyeda-cloud.js?v=${jsVersion}"></script></body></html>`;
+<script defer src="/assets/easyeda-cloud.js?v=${jsVersion}"></script>${isAdmin ? `<script defer src="/assets/easyeda-cloud-admin.js?v=${adminJsVersion}"></script>` : ''}</body></html>`;
 }
+
+const signInError = (suspended: boolean): string =>
+  page(
+    'Sign-in problem',
+    `<section class="panel" aria-labelledby="signin-error-title">
+<h1 id="signin-error-title">${suspended ? 'This account is suspended.' : 'Sign-in could not be completed.'}</h1>
+<p class="section-description">${suspended ? 'EasyEDA Cloud access for this account is turned off. Your local EasyEDA designs are unchanged.' : 'No account was changed. Please try again.'}</p>
+<p><a class="btn secondary" href="/sign-in">Back to sign in</a></p></section>`,
+    'sign-in',
+  );
 
 const signIn = (): string =>
   page(
@@ -110,7 +135,7 @@ const signIn = (): string =>
     'sign-in',
   );
 
-const account = (): string =>
+const account = (isAdmin = false): string =>
   page(
     'Your workspace',
     `<div class="workspace-breadcrumb"><span>Workspace / <strong id="workspace-current">Editors</strong></span><span class="workspace-session"><span aria-hidden="true">●</span> Signed in</span></div><div class="workspace-head"><div>
@@ -211,8 +236,9 @@ const account = (): string =>
 <button id="account-delete-submit" class="btn danger" type="button" disabled>Delete my Cloud account</button>
 </div>
 <p id="account-delete-status" role="status" aria-live="polite"></p>
-</section></section>`,
+</section></section>${isAdmin ? ADMIN_MARKUP : ''}`,
     'account',
+    isAdmin,
   );
 
 const PERMISSION_DETAILS = new Map<string, readonly [title: string, detail: string]>([
@@ -279,13 +305,6 @@ ${additionalPermissions ? '<details class="consent-advanced"><summary>More permi
   );
 }
 
-function sessionHeaders(req: Request): Headers {
-  const headers = new Headers();
-  const cookie = req.headers.cookie;
-  if (cookie) headers.set('cookie', cookie);
-  return headers;
-}
-
 function sendHtml(res: Response, html: string): void {
   res.setHeader('Content-Security-Policy', PORTAL_CSP);
   res.setHeader('Cache-Control', 'no-store');
@@ -339,8 +358,17 @@ export function mountHostedPortal(
   auth: HostedAuth,
   gateway: RemoteGateway,
   usage?: HostedUsageStore,
+  admin?: HostedAdminConfig,
 ): void {
+  if (admin) mountHostedAdmin(app, auth, gateway, admin);
   const requireSession = sessionRequired(auth);
+  // The Admin section is rendered only for a session that passes the admin check.
+  const workspace = async (req: Request): Promise<string> => {
+    const session = admin ? await auth.getSessionInfo(sessionHeaders(req)) : undefined;
+    return account(
+      Boolean(admin && session && isAdminSession(session, admin.accounts, admin.adminEmails)),
+    );
+  };
   const sendPublicMarkdown = mountHostedAgentDiscovery(app, auth.origin);
   // Static browser assets stay accessible before the optional owner-only /cloud* preview gate.
   // Keep the legacy routes for compatibility with already-open Cloud pages.
@@ -352,6 +380,10 @@ export function mountHostedPortal(
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.type('application/javascript').send(CLOUD_JS);
   });
+  app.get('/assets/easyeda-cloud-admin.js', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.type('application/javascript').send(ADMIN_JS);
+  });
   // Browser root is a human entry point; MCP endpoints still require bearer authorization.
   app.get(
     '/',
@@ -362,7 +394,7 @@ export function mountHostedPortal(
         return;
       }
       const user = await auth.getSessionUser(sessionHeaders(req));
-      sendHtml(res, user ? account() : signIn());
+      sendHtml(res, user ? await workspace(req) : signIn());
     }),
   );
   app.get(
@@ -386,6 +418,12 @@ export function mountHostedPortal(
       sendHtml(res, signIn());
     }),
   );
+  // Better Auth redirects failed sign-ins here. Only known codes change the text.
+  app.get('/sign-in-error', (req, res) => {
+    const code = new URL(req.originalUrl, auth.origin).searchParams.get('error');
+    res.setHeader('X-Robots-Tag', 'noindex');
+    sendHtml(res, signInError(code === 'ACCOUNT_SUSPENDED'));
+  });
   app.get(
     '/consent',
     asyncRoute(async (req, res) => {
@@ -418,7 +456,7 @@ export function mountHostedPortal(
         res.redirect(303, '/sign-in');
         return;
       }
-      sendHtml(res, account());
+      sendHtml(res, await workspace(req));
     }),
   );
 

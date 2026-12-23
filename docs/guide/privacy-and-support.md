@@ -32,11 +32,35 @@ Usage accounting is informational in the pilot. It stores aggregate call
 counts, not a separate history of design payloads. There is no enforced
 monthly allowance or active Cloud billing.
 
+## What the service owner can see and do
+
+The person who operates the Hosted service has an Admin view. For each account
+it shows the name, email address, sign-in providers, active sessions (time,
+browser and IP address when recorded), AI apps and their permissions, linked
+editors (bridge version and last connection), call counts and suspension state.
+It does not show design content, tool names or arguments, tokens, secrets,
+cookies or device keys. The view reads nothing that the service did not already
+store to run; this release additionally records which provider created each
+sign-in session and the time of the last sign-in.
+
+The operator can:
+
+- suspend and restore an account. Suspension ends its sign-in sessions and AI
+  app access and disconnects its editors. Editor associations and usage records
+  are kept. After restoration you sign in and authorize your AI apps again.
+- sign an account out everywhere, remove one AI app's access or remove one
+  editor association;
+- permanently delete an account, with the same erasure as self-service deletion.
+
+Each of these actions is logged with the time, the acting administrator, an
+optional reason and a keyed hash of the affected account ID. The log entry
+remains after the account is deleted.
+
 ## Control or end access
 
 Open your authenticated [Cloud workspace](https://easyeda-mcp-pro.oaslananka.dev/cloud).
 
-- In **AI clients**, select **Revoke access** for a client and confirm to end its
+- In **Connected AI apps**, select **Revoke access** for a client and confirm to end its
   authorization. Reconnect only with the scopes you actually need.
 - In **Editors**, choose **Remove access** and confirm to revoke the particular
   editor association. This does not delete your EasyEDA designs.
@@ -53,10 +77,10 @@ require separate approval.
 
 Revocation removes effective access; it is not account deletion. On a Hosted
 Cloud server running version **1.30.0 or later**, signed-in owners can open
-**Account → Delete Cloud account**. The action is collapsed by default,
-requires the exact phrase `DELETE MY CLOUD ACCOUNT`, and accepts only a
-recently created sign-in session (within 10 minutes). Sign out and sign in
-again first when prompted. Deletion is permanent and cannot be undone.
+**Account → Delete Cloud account**. It
+requires the exact phrase `DELETE MY CLOUD ACCOUNT` and accepts only a
+recently created sign-in session (within 10 minutes). With an older session,
+use **Sign in again** and return to Account. Deletion is permanent and cannot be undone.
 
 When confirmed, the service disconnects the owner's associated editors,
 invalidates previous account sessions and MCP access, and deletes that

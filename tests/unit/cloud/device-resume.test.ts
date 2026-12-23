@@ -46,6 +46,34 @@ describe('HostedDeviceResumeStore', () => {
     reopenedDb.close();
   });
 
+  it('refuses a blocked owner without losing or changing the association', () => {
+    let blocked = false;
+    const db = new DatabaseSync(':memory:');
+    try {
+      const store = new HostedDeviceResumeStore(db, Date.now, () => blocked);
+      store.issue('u', 'sess_key', '1.30.3', 'key-1');
+      const token = store.issue('u', 'sess_token', '1.30.3');
+      blocked = true;
+      expect(() => store.redeemKey('key-1', 'sess_next', '1.30.3')).toThrow('not available');
+      expect(() => store.redeem(token, 'sess_next', '1.30.3')).toThrow('not available');
+      expect(() => store.issue('u', 'sess_new', '1.30.3', 'key-2')).toThrow('not available');
+      expect(
+        store
+          .list('u')
+          .map((device) => device.sessionId)
+          .sort(),
+      ).toEqual(['sess_key', 'sess_token']);
+      blocked = false;
+      expect(store.redeemKey('key-1', 'sess_next', '1.30.3')).toEqual({
+        userId: 'u',
+        previousSessionId: 'sess_key',
+      });
+      expect(store.redeem(token, 'sess_after', '1.30.3')).toMatchObject({ userId: 'u' });
+    } finally {
+      db.close();
+    }
+  });
+
   it('allows revocation of an offline device before it reconnects after restart', () => {
     const clock = { value: Date.parse('2026-11-16T09:00:00.000Z') };
     const initial = openStore(() => clock.value);

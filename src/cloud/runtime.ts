@@ -6,6 +6,8 @@ import type { EnvConfig } from '../config/env.js';
 import { createHostedAuth, type HostedAuth, type HostedAuthSettings } from './hosted-auth.js';
 import { HostedUsageStore } from './usage.js';
 import { HostedDeviceResumeStore } from './device-resume.js';
+import { HostedAccountStore } from './account-store.js';
+import { parseAdminEmails, type HostedAdminConfig } from './admin-access.js';
 import { installHostedOwnerErasure } from './owner-erasure.js';
 import { parseTrustedProxyIp } from './trusted-ingress.js';
 
@@ -17,6 +19,7 @@ export interface HostedCloudRuntime {
   auth: HostedAuth;
   usage: HostedUsageStore;
   devices: HostedDeviceResumeStore;
+  admin: HostedAdminConfig;
   close: () => void;
 }
 
@@ -138,9 +141,19 @@ export async function createHostedCloudRuntime(
     await auth.ready();
     auth.installGrantProtection();
     const usage = new HostedUsageStore(database);
-    const devices = new HostedDeviceResumeStore(database);
+    const accounts = new HostedAccountStore(database);
+    const devices = new HostedDeviceResumeStore(database, Date.now, (userId) =>
+      accounts.isSuspended(userId),
+    );
     installHostedOwnerErasure(database);
-    return { auth, usage, devices, close: () => database.close() };
+    const admin = {
+      database,
+      accounts,
+      usage,
+      adminEmails: parseAdminEmails(env.CLOUD_ADMIN_GOOGLE_EMAILS),
+      hashKey: settings.secret,
+    };
+    return { auth, usage, devices, admin, close: () => database.close() };
   } catch (error) {
     database.close();
     throw error;

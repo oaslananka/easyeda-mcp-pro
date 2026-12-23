@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { HostedAccountStore, installAccountSchema, type SignInProvider } from './account-store.js';
 import { parseTrustedProxyIp } from './trusted-ingress.js';
 import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { APIError } from 'better-auth/api';
@@ -74,7 +75,7 @@ export interface HostedAccessGrant {
   issuedAt: number;
 }
 
-function storedStringArray(raw: unknown): string[] {
+export function storedStringArray(raw: unknown): string[] {
   if (typeof raw !== 'string') return [];
   try {
     const value: unknown = JSON.parse(raw);
@@ -82,6 +83,14 @@ function storedStringArray(raw: unknown): string[] {
   } catch {
     return [];
   }
+}
+
+/** Only a browser OAuth callback proves which provider signed this session in. */
+function callbackProvider(
+  context: { path?: string; params?: Record<string, unknown> } | null | undefined,
+): SignInProvider | undefined {
+  const id = context?.path === '/callback/:id' ? context.params?.['id'] : undefined;
+  return id === 'google' || id === 'github' ? id : undefined;
 }
 
 function activeClientGrantEpoch(
@@ -92,6 +101,7 @@ function activeClientGrantEpoch(
     return undefined;
   }
   try {
+    if (new HostedAccountStore(database).isSuspended(request.ownerId)) return undefined;
     const revoked = database
       .prepare(
         'SELECT "revokedAt" FROM "cloudClientRevocation" WHERE "userId" = ? AND "clientId" = ?',
@@ -160,6 +170,14 @@ function activeClientGrantEpoch(
   }
 }
 
+/** A session lookup needs the cookie and nothing else from the request. */
+export function sessionHeaders(req: { headers: { cookie?: string } }): Headers {
+  const headers = new Headers();
+  const cookie = req.headers.cookie;
+  if (cookie) headers.set('cookie', cookie);
+  return headers;
+}
+
 /** Deleting an account needs a sign-in at most this old. */
 export const DELETE_SESSION_MAX_AGE_MS = 10 * 60_000;
 
@@ -180,6 +198,8 @@ export interface HostedAuth {
   installGrantProtection(): void;
   /** Registered before the Hosted HTTP listener opens; stops live native grants first. */
   setOwnerDeletionHandler(handler: (userId: string) => void | Promise<void>): void;
+  /** Deletion on an admin's behalf: the same revocation and erasure as self deletion. */
+  deleteAccount(userId: string): Promise<void>;
   /** Called after signature verification on every protected Cloud request. */
   checkAccessGrant(request: HostedAccessGrant): boolean;
   /** Server-derived generation of a currently valid consent, not a JWT claim. */
@@ -204,11 +224,44 @@ export function createHostedAuth(
   validateHostedAuthSettings(settings);
   const trustedProxyIp = parseTrustedProxyIp(settings.trustedProxyIp);
   let revokeOwnerSessions: ((userId: string) => void | Promise<void>) | undefined;
+  const accounts = new HostedAccountStore(settings.database);
+  const deletionUnavailable = (message: string) => new APIError('SERVICE_UNAVAILABLE', { message });
+  // Both deletion paths: nothing is removed unless editors and records can be.
+  const revokeBeforeDeletion = async (userId: string) => {
+    if (!revokeOwnerSessions) {
+      throw deletionUnavailable('Account deletion is not available on this server.');
+    }
+    const trigger = settings.database
+      .prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name = 'hostedOwnerErasure'",
+      )
+      .get();
+    if (!trigger) throw deletionUnavailable('Account deletion protection is unavailable.');
+    await revokeOwnerSessions(userId);
+  };
   const provider = betterAuth({
     baseURL: settings.origin,
     secret: settings.secret,
     database: settings.database,
     disabledPaths: ['/token'],
+    onAPIError: { errorURL: `${settings.origin}/sign-in-error` },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            if (accounts.isSuspended(session.userId)) {
+              throw new APIError('FORBIDDEN', {
+                code: 'ACCOUNT_SUSPENDED',
+                message: 'This account is suspended.',
+              });
+            }
+          },
+          after: async (session, context) => {
+            accounts.recordSignIn(session.id, session.userId, callbackProvider(context));
+          },
+        },
+      },
+    },
     user: {
       deleteUser: {
         enabled: true,
@@ -222,11 +275,6 @@ export function createHostedAuth(
           ) {
             throw new APIError('FORBIDDEN', { message: 'Delete from your Cloud workspace.' });
           }
-          if (!revokeOwnerSessions) {
-            throw new APIError('SERVICE_UNAVAILABLE', {
-              message: 'Account deletion is not available on this server.',
-            });
-          }
           const verified = await provider.api.getSession({ headers: request.headers });
           if (verified?.user.id !== user.id) {
             throw new APIError('UNAUTHORIZED', { message: 'Sign in to delete your account.' });
@@ -238,17 +286,7 @@ export function createHostedAuth(
               message: 'Sign out and sign in again before deleting your account.',
             });
           }
-          const trigger = settings.database
-            .prepare(
-              "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name = 'hostedOwnerErasure'",
-            )
-            .get();
-          if (!trigger) {
-            throw new APIError('SERVICE_UNAVAILABLE', {
-              message: 'Account deletion protection is unavailable.',
-            });
-          }
-          await revokeOwnerSessions(user.id);
+          await revokeBeforeDeletion(user.id);
         },
       },
     },
@@ -276,6 +314,11 @@ export function createHostedAuth(
       cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
     ],
   });
+  // A suspended account has no web session, even while its cookie still exists.
+  const activeSession = async (headers: Headers) => {
+    const result = await provider.api.getSession({ headers });
+    return result?.user && !accounts.isSuspended(result.user.id) ? result : null;
+  };
   return {
     origin: settings.origin,
     trustedProxyIp,
@@ -290,6 +333,7 @@ export function createHostedAuth(
       revokeOwnerSessions = handler;
     },
     installGrantProtection() {
+      installAccountSchema(settings.database);
       // A SQLite trigger survives process restarts and catches Better Auth's
       // own consent deletion, not only our browser's Revoke button.
       settings.database.exec(`
@@ -341,18 +385,23 @@ export function createHostedAuth(
         END;
       `);
     },
+    async deleteAccount(userId) {
+      await revokeBeforeDeletion(userId);
+      const context = await provider.$context;
+      await context.internalAdapter.deleteUser(userId);
+    },
     checkAccessGrant: (request) => Boolean(activeClientGrantEpoch(settings.database, request)),
     resolveAccessGrantEpoch: (request) => activeClientGrantEpoch(settings.database, request),
     handler: provider.handler,
     async getSessionUser(headers) {
-      const result = await provider.api.getSession({ headers });
-      return result?.user
+      const result = await activeSession(headers);
+      return result
         ? { id: result.user.id, name: result.user.name, email: result.user.email }
         : null;
     },
     async getSessionInfo(headers) {
-      const result = await provider.api.getSession({ headers });
-      return result?.user
+      const result = await activeSession(headers);
+      return result
         ? {
             sessionId: result.session.id,
             userId: result.user.id,
