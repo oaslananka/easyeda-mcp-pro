@@ -103,6 +103,11 @@ The HTTP transport mounts pairing, direct tool-request, audit, and WebSocket rel
 under `/remote/*`. Approval requests and decisions travel over the versioned relay WebSocket;
 there is no anonymous public endpoint that can self-approve a tool call.
 
+`GET /remote/audit` requires `easyeda.project_admin` and returns at most 100 recent events. On
+Hosted Cloud it returns only events recorded for the calling owner, and withholds events that
+have no owner. A self-hosted gateway returns its whole in-memory log, so grant
+`easyeda.project_admin` there only to identities allowed to see every user's activity.
+
 ## Route responsibilities
 
 | Layer          | Responsibility                                         |

@@ -64,6 +64,12 @@ export class RemoteAuditLog {
     return this.events.slice(-limit);
   }
 
+  /** Filters before limiting, so other owners' activity never fills the window.
+   *  Events without an owner are withheld. */
+  recentForOwner(userId: string, limit = 25): RemoteAuditEvent[] {
+    return this.events.filter((event) => event.userId === userId).slice(-limit);
+  }
+
   clear(): void {
     this.events = [];
   }
