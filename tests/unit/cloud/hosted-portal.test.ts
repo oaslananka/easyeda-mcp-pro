@@ -26,6 +26,17 @@ function fakeProvider(origin: string): HostedAuth {
         : headers.get('cookie') === 'session=owner-b'
           ? { id: 'owner-b', name: 'Second Owner', email: 'other@example.com' }
           : null,
+    getSessionInfo: async (headers: Headers) => {
+      const owner = headers.get('cookie')?.replace('session=', '');
+      if (owner !== 'owner-a' && owner !== 'owner-b') return null;
+      return {
+        sessionId: 's-' + owner,
+        userId: owner,
+        email: owner + '@example.com',
+        emailVerified: true,
+        createdAt: Date.now() - (owner === 'owner-b' ? 3_600_000 : 0),
+      };
+    },
     listClientConsents: async () => [],
     verifySignedQuery: async (query: string) =>
       [
@@ -177,27 +188,99 @@ describe('Hosted owner tool-call usage', () => {
 });
 
 describe('Hosted Cloud workspace navigation', () => {
-  it('gives signed-in users direct, accessible navigation to existing workspace tasks', async () => {
+  it('lists the workspace destinations with Editors as home', async () => {
     await withPortal(async (base) => {
       const response = await fetch(`${base}/cloud`, { headers: { cookie: 'session=owner-a' } });
       const html = await response.text();
-      expect(html).toContain('aria-label="Workspace navigation"');
-      for (const target of [
-        'start',
+      const nav = html.slice(
+        html.indexOf('aria-label="Workspace navigation"'),
+        html.indexOf('</nav>'),
+      );
+      expect([...nav.matchAll(/href="#([a-z-]+)"/g)].map((match) => match[1])).toEqual([
         'extensions-title',
-        'pair-title',
         'guided-choice',
         'clients-title',
         'usage-title',
-      ]) {
-        expect(html).toContain(`href="#${target}"`);
-        expect(html).toContain(`id="${target}"`);
-      }
+        'usage-title', // the monthly usage card
+        'account-title',
+      ]);
+      for (const label of ['Editors', 'AI setup', 'Connected AI apps', 'Usage'])
+        expect(nav).toContain(label);
+      expect(nav).not.toContain('Overview');
+      expect(nav).toContain('id="sign-out"');
+      expect(nav).toContain('id="account-name"');
+      expect(html).toMatch(/data-workspace-view="extensions-title"[^>]*id="start"/);
+      expect(html).toContain('id="nav-connect-device"');
+      expect(html).toContain('>Connect editor</a>');
       expect(html).toContain('href="#cloud-root"');
       expect(html).toContain('id="cloud-root" tabindex="-1"');
       const signedOut = await fetch(`${base}/cloud`);
       expect(await signedOut.text()).not.toContain('aria-label="Workspace navigation"');
     });
+  });
+
+  it('never wraps the sidebar unevenly and keeps account controls on small screens', () => {
+    expect(CLOUD_CSS).not.toMatch(/\.workspace-nav\{[^}]*flex-wrap:wrap/);
+    expect(CLOUD_CSS).not.toContain('.workspace-nav-footer{display:none}');
+    expect(CLOUD_CSS).toContain('.nav-usage,.nav-security{display:none}');
+  });
+
+  function workspaceAt(hash: string) {
+    const elements = new Map<string, any>();
+    const element = (id: string) => {
+      if (!elements.has(id))
+        elements.set(id, {
+          dataset: {} as Record<string, string>,
+          hidden: false,
+          open: false,
+          textContent: '',
+          classList: { add() {}, remove() {} },
+          addEventListener() {},
+          setAttribute() {},
+          removeAttribute() {},
+          focus() {},
+          scrollIntoView() {},
+        });
+      return elements.get(id);
+    };
+    element('cloud-root').dataset.page = 'account';
+    const views = [
+      'extensions-title',
+      'guided-choice',
+      'clients-title',
+      'usage-title',
+      'account-title',
+    ].map((id) => ({ hidden: false, getAttribute: () => id }));
+    runInNewContext(CLOUD_JS, {
+      document: {
+        getElementById: element,
+        querySelectorAll: (selector: string) => (selector === '[data-workspace-view]' ? views : []),
+        createElement: () => element('created'),
+        addEventListener() {},
+        removeEventListener() {},
+      },
+      window: {
+        location: { search: '', hash, origin: 'https://example.test' },
+        history: { pushState() {} },
+        addEventListener() {},
+        removeEventListener() {},
+      },
+      fetch: () => new Promise(() => {}),
+      setInterval: () => 1,
+      clearInterval() {},
+      navigator: {},
+    });
+    return {
+      visible: views.filter((view) => !view.hidden).map((view) => view.getAttribute()),
+      element,
+    };
+  }
+
+  it('opens Editors for the home, legacy and unknown destinations', () => {
+    for (const hash of ['', '#start', '#admin-title', '#pair-title'])
+      expect(workspaceAt(hash).visible, hash).toEqual(['extensions-title']);
+    expect(workspaceAt('#usage-title').visible).toEqual(['usage-title']);
+    expect(workspaceAt('#pair-title').element('pairing-setup').open).toBe(true);
   });
 });
 
@@ -225,6 +308,24 @@ describe('Hosted account deletion UX', () => {
       expect(CLOUD_JS).toContain("window.location.assign('/sign-in')");
       const signedOut = await fetch(base + '/cloud');
       expect(await signedOut.text()).not.toContain('id="account-delete-details"');
+    });
+  });
+});
+
+describe('Hosted account deletion freshness', () => {
+  it('tells the page whether this session may delete the account now', async () => {
+    await withPortal(async (base) => {
+      const me = async (cookie: string) =>
+        (await fetch(base + '/cloud/api/me', { headers: { cookie } })).json();
+      expect(await me('session=owner-a')).toMatchObject({ canDeleteNow: true });
+      expect(await me('session=owner-b')).toMatchObject({ canDeleteNow: false });
+      const html = await (
+        await fetch(base + '/cloud', { headers: { cookie: 'session=owner-a' } })
+      ).text();
+      expect(html).not.toContain('<details class="account-danger"');
+      expect(html).toContain('id="account-delete-form"');
+      expect(html).toMatch(/id="account-reauth-panel"[^>]*hidden/);
+      expect(html).toContain('id="account-reauth"');
     });
   });
 });
@@ -402,6 +503,41 @@ describe('Hosted Cloud browser recovery', () => {
       },
     };
   }
+
+  function accountFetcher(canDeleteNow: boolean, posted: string[]) {
+    return async (url: string) => {
+      const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+      if (url === '/cloud/api/me') return ok({ user: { name: 'Owner' }, canDeleteNow });
+      if (url === '/cloud/api/extensions') return ok({ sessions: [], selection: null });
+      if (url === '/cloud/api/clients') return ok({ clients: [] });
+      if (url === '/cloud/api/usage') return ok({ total: 0, monthly: { total: 0 } });
+      posted.push(url);
+      if (url === '/api/auth/delete-user')
+        return { ok: false, status: 403, json: async () => ({ message: 'Sign in again.' }) };
+      return ok({ success: true });
+    };
+  }
+
+  it('offers a fresh sign-in instead of the delete form for an old session', async () => {
+    const posted: string[] = [];
+    const result = await runWorkspace(accountFetcher(false, posted));
+    expect(result.elements.get('account-reauth-panel').hidden).toBe(false);
+    expect(result.elements.get('account-delete-form').hidden).toBe(true);
+    await result.elements.get('account-reauth').dispatch('click');
+    expect(posted).toContain('/api/auth/sign-out');
+    expect(result.redirects).toEqual(['/sign-in']);
+  });
+
+  it('switches to the fresh sign-in offer when the server refuses a deletion', async () => {
+    const result = await runWorkspace(accountFetcher(true, []));
+    expect(result.elements.get('account-reauth-panel').hidden).toBe(true);
+    const confirm = result.elements.get('account-delete-confirm');
+    confirm.value = 'DELETE MY CLOUD ACCOUNT';
+    await confirm.dispatch('input');
+    await result.elements.get('account-delete-submit').dispatch('click');
+    expect(result.elements.get('account-reauth-panel').hidden).toBe(false);
+    expect(result.redirects).toEqual([]);
+  });
 
   it('only submits account deletion after typed confirmation and a real API success', async () => {
     const requests: Array<{

@@ -69,10 +69,6 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .workspace-head{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:28px}
 .workspace-title{font-size:clamp(30px,3.5vw,42px);line-height:1.15;letter-spacing:-.03em;margin:0 0 8px;color:var(--ink)}
 .workspace-desc{color:var(--muted);font-size:15px;max-width:640px;margin:0;line-height:1.6}
-.account-identity{border:1px solid rgb(var(--edge-rgb)/0.08);background:var(--surface-muted);border-radius:12px;padding:10px 14px;display:flex;gap:11px;align-items:center;min-width:190px}
-.account-identity small,.account-identity strong{display:block}
-.account-identity small{font-size:11px;color:var(--muted)}
-.account-identity strong{font-size:13px;color:var(--ink);word-break:break-word}
 .identity-avatar{color:var(--accent);background:rgb(var(--accent-rgb)/0.1);display:grid;place-items:center;width:34px;height:34px;border-radius:9px;border:1px solid rgb(var(--accent-rgb)/0.2)}
 .workspace-grid{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(320px,.78fr);align-items:start;gap:20px}
 .panel{padding:24px;max-width:none}
@@ -129,8 +125,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .account-actions{display:flex;justify-content:flex-end;margin-top:24px}
 .account-panel .section-description{max-width:760px}
 .account-danger{margin-top:22px;border:1px solid rgb(var(--danger-rgb)/.25);background:var(--surface-muted);padding:16px 18px;border-radius:12px;max-width:760px}
-.account-danger summary{color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;min-height:36px}
-.account-danger summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.account-danger h3{color:var(--ink);font-size:14px;font-weight:700;margin:0 0 8px}
 .account-danger label{display:block;margin:16px 0 8px;font-size:13px;color:var(--ink)}
 .account-danger input{display:block;min-height:44px;width:100%;max-width:380px;color:var(--ink);background:var(--canvas);border:1px solid var(--edge);border-radius:9px;padding:10px 12px;font:inherit}
 .account-danger input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -233,7 +228,6 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
   .auth-card,.panel{padding:20px;border-radius:16px}
   .trust-strip{grid-template-columns:1fr;gap:10px}
   .workspace-head{flex-direction:column;align-items:stretch}
-  .account-identity{width:100%}
   .session{flex-direction:column;align-items:stretch}
   .session button{width:100%}
   .session-actions{width:100%;flex-direction:column;align-items:stretch}
@@ -309,17 +303,10 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .workspace-shell .workspace-desc{max-width:56ch}
 @media(max-width:1050px){
   .workspace-shell{display:block;width:min(100% - 48px,1180px)}
-  .workspace-nav{position:static;margin-top:20px;border-right:0;border-bottom:1px solid var(--edge);padding:0 0 16px;flex-direction:row;flex-wrap:wrap;gap:6px}
-  .workspace-nav-label{flex-basis:100%;margin:0 0 2px 2px}
-  .workspace-nav a{font-size:13px;background:var(--surface);border-color:var(--edge)}
   .workspace-shell>main{padding-top:24px}
 }
 @media(max-width:640px){
   .workspace-shell{width:calc(100% - 28px)}
-  .workspace-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .workspace-nav-label{grid-column:1/-1}
-  .workspace-nav a{min-width:0;gap:8px;padding:8px}
-  .workspace-nav a svg{width:16px;height:16px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 
@@ -343,7 +330,6 @@ body{
 .workspace-head .eyebrow{letter-spacing:.18em}
 .workspace-title{font-weight:750}
 .workspace-desc{line-height:1.65}
-.account-identity{border-color:rgb(var(--edge-rgb)/.13);box-shadow:0 6px 22px rgb(0 0 0/.10)}
 .panel,.auth-card{
   background:linear-gradient(155deg,rgb(27 39 53/.98),rgb(18 27 39/.99));
   border:1px solid rgb(var(--edge-rgb)/.125);
@@ -378,19 +364,12 @@ body{
   content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)
 }
 .workspace-nav-footer{font-size:11px;line-height:1.55;color:var(--muted);margin:22px 12px 0;padding-top:16px;border-top:1px solid rgb(var(--edge-rgb)/.1)}
-.workspace-nav-footer span{color:var(--success);margin-right:5px}
+.nav-usage-heading span,.nav-security span{color:var(--success);margin-right:5px}
 .usage-stat,.guided-instructions,.guided-status,.empty,.session{
   background:rgb(9 16 26/.25);border-color:rgb(var(--edge-rgb)/.12)
 }
 .workspace-shell [id]{scroll-margin-top:32px}
-@media(max-width:1050px){
-  .workspace-nav{border-bottom-color:rgb(var(--edge-rgb)/.13)}
-  .workspace-nav a[aria-current="location"]{border-color:rgb(var(--accent-rgb)/.35)}
-  .workspace-nav-footer{flex-basis:100%;margin:8px 0 0}
-}
 @media(max-width:640px){
-  .workspace-nav{gap:8px}
-  .workspace-nav-footer{grid-column:1/-1}
   .panel,.auth-card{border-radius:16px}
   .nav-right{gap:10px}
   .nav-link{font-size:12px}
@@ -445,6 +424,16 @@ body{background:var(--canvas)}
 .nav-usage p,.nav-usage small{display:block;font-size:11px;color:var(--muted);margin:4px 0}
 .nav-usage .nav-usage-link{font-size:12px;min-height:36px;padding:6px 0;color:var(--accent);background:transparent}
 .nav-security{margin:18px 6px 0;font-size:11px}
+.workspace-nav .nav-account{display:flex;align-items:center;gap:10px;margin-top:10px;padding:9px;border:1px solid transparent;border-radius:8px;color:var(--ink)}
+.nav-account:hover,.nav-account:focus-visible{border-color:var(--edge);background:var(--surface)}
+.nav-account[aria-current="location"]{background:#131c2a;border-color:#254065}
+.nav-account-text{min-width:0}
+.nav-account-text strong,.nav-account-text small{display:block;overflow-wrap:anywhere;font-size:12px}
+.nav-account-text small{color:var(--muted);font-size:11px}
+.nav-account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 6px 0;font-size:12px}
+.workspace-nav .nav-account-actions a{display:inline-flex;align-items:center;gap:0;min-height:36px;padding:0;border:0;font-size:12px;color:var(--muted)}
+.workspace-nav .nav-account-actions a:hover{color:var(--ink);background:transparent}
+.heading-actions{display:flex;flex-wrap:wrap;gap:8px}
 .workspace-shell .workspace-grid{display:block;margin:0}
 .workspace-shell .panel{margin-top:0;width:100%}
 .workspace-shell .guided-grid{display:block}
@@ -463,9 +452,11 @@ body{background:var(--canvas)}
   .workspace-shell{display:block;width:calc(100% - 32px);min-height:0}
   .workspace-shell>.nav{min-height:72px;background:transparent;border:0;padding:14px 0}
   .workspace-shell>.nav .nav-right{display:flex;gap:8px}
-  .workspace-shell>.workspace-nav{position:static;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-right:0;border-bottom:1px solid var(--edge);background:transparent;padding:10px 0 16px}
+  .workspace-shell>.workspace-nav{position:static;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-right:0;border-bottom:1px solid var(--edge);background:transparent;padding:10px 0 16px}
   .workspace-nav-label,.workspace-nav-footer{grid-column:1/-1}
-  .workspace-nav-footer{display:none}
+  .nav-usage,.nav-security{display:none}
+  .workspace-shell>.workspace-nav>a{min-width:0;gap:8px;padding:8px;font-size:13px}
+  .workspace-shell>.workspace-nav>a svg{width:16px;height:16px}
   .workspace-shell>main{padding:20px 0 35px;min-height:0}
   .workspace-shell>footer{margin:0}
 }
@@ -588,33 +579,34 @@ export const CLOUD_JS = String.raw`
     // Keep all semantic sections readable without JavaScript. With JavaScript,
     // render one real workspace destination and support browser history.
     const workspaceLinks = typeof document.querySelectorAll === 'function'
-      ? Array.from(document.querySelectorAll('.workspace-nav > a[href^="#"]')) : [];
+      ? Array.from(document.querySelectorAll('.workspace-nav > a[href^="#"], .workspace-nav .nav-account')) : [];
     const workspaceViews = typeof document.querySelectorAll === 'function'
       ? Array.from(document.querySelectorAll('[data-workspace-view]')) : [];
     const destinations = new Map([
-      ['start', ['Overview', 'Your workspace', 'Connect your editor, choose a design and start working with your AI assistant.']],
-      ['extensions-title', ['Editors', 'Your connected editors', 'Manage connected editors and select the design you want to use.']],
-      ['pair-title', ['Connect editor', 'Connect EasyEDA', 'Install the bridge and securely pair your editor.']],
-      ['guided-choice', ['AI connections', 'Connect an AI app', 'Use your preferred MCP assistant with one secure connection.']],
-      ['clients-title', ['AI clients', 'Authorized AI clients', 'Review and revoke the permissions granted to each assistant.']],
+      ['extensions-title', ['Editors', 'Your editors', 'Connect your editor, choose a design and start working with your AI assistant.']],
+      ['guided-choice', ['AI setup', 'Connect an AI app', 'Use your preferred MCP assistant with one secure connection.']],
+      ['clients-title', ['Connected AI apps', 'Connected AI apps', 'Review and revoke the permissions granted to each assistant.']],
       ['usage-title', ['Usage', 'Your usage', 'See monthly Hosted MCP calls and lifetime editor activity.']],
       ['account-title', ['Account', 'Account & privacy', 'Control sign-in, permissions and Cloud account deletion.']],
     ]);
     const setActiveWorkspaceSection = (destination, updateHistory = false) => {
-      const requested = String(destination || '#start').replace(/^#/, '');
-      const target = destinations.has(requested) ? requested : 'start';
-      const labels = destinations.get(target);
+      const requested = String(destination || '').replace(/^#/, '');
+      // "start" and "pair-title" are parts of the Editors page; old links keep working.
+      const target = requested === 'pair-title' || destinations.has(requested)
+        ? requested : 'extensions-title';
+      const view = target === 'pair-title' ? 'extensions-title' : target;
+      const labels = destinations.get(view);
       if (updateHistory && window.location.hash !== '#' + target)
         window.history?.pushState?.(null, '', '#' + target);
       workspaceLinks.forEach((link) => {
-        if (link.getAttribute('href') === '#' + target) link.setAttribute('aria-current', 'location');
+        if (link.getAttribute('href') === '#' + view) link.setAttribute('aria-current', 'location');
         else link.removeAttribute('aria-current');
       });
-      workspaceViews.forEach((view) => {
-        view.hidden = view.getAttribute('data-workspace-view') !== target;
+      workspaceViews.forEach((section) => {
+        section.hidden = section.getAttribute('data-workspace-view') !== view;
       });
       const grid = get('workspace-grid');
-      if (grid && workspaceViews.length) grid.hidden = target !== 'extensions-title' && target !== 'pair-title';
+      if (grid && workspaceViews.length) grid.hidden = view !== 'extensions-title';
       if (workspaceViews.length) {
         setText('workspace-current', labels[0]);
         setText('workspace-view-title', labels[1]);
@@ -626,15 +618,16 @@ export const CLOUD_JS = String.raw`
       }
     };
     setActiveWorkspaceSection(window.location.hash || '#start');
+    const isDestination = (id) => id === 'pair-title' || destinations.has(id);
     if (typeof document.querySelectorAll === 'function') {
       document.querySelectorAll('a[href^="#"]').forEach((link) => {
         const href = link.getAttribute('href');
-        if (!href || !destinations.has(href.slice(1)) ||
+        if (!href || !isDestination(href.slice(1)) ||
           link.id === 'nav-connect-device' || link.id === 'nav-ai-connections') return;
         link.addEventListener('click', (event) => {
           if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
           const currentHref = link.getAttribute('href');
-          if (!currentHref || !destinations.has(currentHref.slice(1))) return;
+          if (!currentHref || !isDestination(currentHref.slice(1))) return;
           event.preventDefault();
           setActiveWorkspaceSection(currentHref, true);
           get('workspace-view-title')?.focus({preventScroll:true});
@@ -1415,6 +1408,20 @@ export const CLOUD_JS = String.raw`
           try {await post('/api/auth/sign-out',{});window.location.assign('/sign-in');}
           catch(error){fail(error);}
         });
+        // Deletion needs a recent sign-in: offer that first instead of a form that fails.
+        const showReauth = (needed) => {
+          const panel = get('account-reauth-panel');
+          const form = get('account-delete-form');
+          if (panel) panel.hidden = !needed;
+          if (form) form.hidden = needed;
+        };
+        showReauth(me.canDeleteNow === false);
+        get('account-reauth')?.addEventListener('click', async () => {
+          try {
+            await post('/api/auth/sign-out', {});
+            window.location.assign('/sign-in');
+          } catch (error) { fail(error); }
+        });
         const deletePhrase = 'DELETE MY CLOUD ACCOUNT';
         const confirmation = get('account-delete-confirm');
         const deleteButton = get('account-delete-submit');
@@ -1441,6 +1448,7 @@ export const CLOUD_JS = String.raw`
             } catch (error) {
               setText('account-delete-status', 'Unable to delete your account. Check the notice and retry only after confirming the account is still present.');
               fail(error);
+              if (error?.status === 403) showReauth(true);
               deleting = false;
               syncDeleteButton();
             }

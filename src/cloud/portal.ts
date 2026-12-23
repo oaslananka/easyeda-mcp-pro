@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Express, Request, Response, RequestHandler } from 'express';
-import type { HostedAuth } from './hosted-auth.js';
+import { DELETE_SESSION_MAX_AGE_MS, type HostedAuth } from './hosted-auth.js';
 import type { HostedUsageStore } from './usage.js';
 import { CLOUD_CSS, CLOUD_JS } from './portal-assets.js';
 import { mountHostedAgentDiscovery, requestsPublicMarkdown } from './agent-discovery.js';
@@ -43,14 +43,13 @@ function asyncRoute(handler: (req: Request, res: Response) => Promise<void>): Re
 
 const workspaceNavigation = `<nav class="workspace-nav" aria-label="Workspace navigation">
 <p class="workspace-nav-label">Workspace</p>
-<a href="#start" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Overview</a>
-<a href="#extensions-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>Editors</a>
-<a id="nav-connect-device" href="#pair-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8m-4-4h8"/></svg>Connect editor</a>
-<a id="nav-ai-connections" href="#guided-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>AI connections</a>
-<a href="#clients-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>AI clients</a>
+<a href="#extensions-title" aria-current="location"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>Editors</a>
+<a id="nav-ai-connections" href="#guided-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>AI setup</a>
+<a href="#clients-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Connected AI apps</a>
 <a href="#usage-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V4m7 15v-7"/></svg>Usage</a>
-<a href="#account-title"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg>Account</a>
-<div class="workspace-nav-footer"><div class="nav-usage"><div class="nav-usage-heading"><strong>Monthly tool calls</strong><span id="monthly-percent">—</span></div><progress id="monthly-meter" max="10000" value="0" aria-label="Monthly reference usage"></progress><p id="monthly-count">Checking usage…</p><small id="monthly-reset">Preview · No enforced limit</small><a href="#usage-title" class="nav-usage-link">View usage →</a></div><div class="nav-security"><span aria-hidden="true">●</span> Scoped access · No automatic design upload</div></div>
+<div class="workspace-nav-footer"><div class="nav-usage"><div class="nav-usage-heading"><strong>Monthly tool calls</strong><span id="monthly-percent">—</span></div><progress id="monthly-meter" max="10000" value="0" aria-label="Monthly reference usage"></progress><p id="monthly-count">Checking usage…</p><small id="monthly-reset">Preview · No enforced limit</small><a href="#usage-title" class="nav-usage-link">View usage →</a></div><a class="nav-account" href="#account-title"><span class="identity-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="nav-account-text"><strong id="account-name">Your account</strong><small>Account &amp; privacy</small></span></a>
+<div class="nav-account-actions"><button id="sign-out" class="btn subtle small" type="button">Sign out</button><a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html" target="_blank" rel="noopener noreferrer">Privacy</a><a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html" target="_blank" rel="noopener noreferrer">Help</a></div>
+<div class="nav-security"><span aria-hidden="true">●</span> Scoped access · No automatic design upload</div></div>
 </nav>`;
 
 function page(title: string, body: string, state: 'sign-in' | 'consent' | 'account'): string {
@@ -114,12 +113,12 @@ const signIn = (): string =>
 const account = (): string =>
   page(
     'Your workspace',
-    `<div class="workspace-breadcrumb"><span>Workspace / <strong id="workspace-current">Overview</strong></span><span class="workspace-session"><span aria-hidden="true">●</span> Signed in</span></div><div class="workspace-head"><div>
+    `<div class="workspace-breadcrumb"><span>Workspace / <strong id="workspace-current">Editors</strong></span><span class="workspace-session"><span aria-hidden="true">●</span> Signed in</span></div><div class="workspace-head"><div>
 <p class="eyebrow">CLOUD WORKSPACE</p>
-<h1 class="workspace-title" id="workspace-view-title" tabindex="-1">Your workspace</h1>
+<h1 class="workspace-title" id="workspace-view-title" tabindex="-1">Your editors</h1>
 <p class="workspace-desc" id="workspace-view-description">Connect EasyEDA to the AI assistant you already use. Your designs stay in your editor.</p>
-</div><div class="account-identity"><span class="identity-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span><span><small>Signed in as</small><strong id="account-name">Your account</strong></span></div></div>
-<section class="panel guided-panel" data-workspace-view="start" aria-labelledby="guided-title" id="start">
+</div></div>
+<section class="panel guided-panel" data-workspace-view="extensions-title" aria-labelledby="guided-title" id="start">
 <div class="section-heading"><div><p class="section-kicker" id="guided-kicker">FIRST CONNECTION</p><h2 id="guided-title">Start using EasyEDA MCP Pro</h2></div><span class="step-indicator" id="guided-phase">GUIDED SETUP</span></div>
 <p class="section-description">Connect your editor and your AI assistant. The workspace shows what needs attention.</p>
 <div class="guided-primary"><button class="btn" id="guided-primary-action" type="button" disabled>Checking connection…</button></div>
@@ -142,11 +141,11 @@ const account = (): string =>
 <div class="workspace-grid" id="workspace-grid">
 <section class="panel device-panel" data-workspace-view="extensions-title" aria-labelledby="extensions-title">
 <div class="section-heading"><div><p class="section-kicker">CONNECTED WORKSPACE</p><h2 id="extensions-title" tabindex="-1">Connected editors <span class="count" id="device-count" aria-live="polite">—</span></h2></div>
-<button class="btn subtle small" id="refresh-extensions" type="button">↻ Refresh</button></div>
+<div class="heading-actions"><a class="btn small" id="nav-connect-device" href="#pair-title">Connect editor</a><button class="btn subtle small" id="refresh-extensions" type="button">↻ Refresh</button></div></div>
 <p class="section-description">Each connection represents an EasyEDA editor. Follow its active design automatically, or pin one schematic or PCB. Changing designs never transfers native write or export approvals.</p>
 <div id="extensions" class="device-list" aria-live="polite"><div class="empty">Checking editor connections…</div></div>
 </section>
-<section class="panel pairing-panel" data-workspace-view="pair-title" aria-labelledby="pair-title">
+<section class="panel pairing-panel" data-workspace-view="extensions-title" aria-labelledby="pair-title">
 <div class="section-heading"><div><p class="section-kicker">CONNECT AN EDITOR</p><h2 id="pair-title">Connect EasyEDA</h2></div><span class="step-indicator">SETUP</span></div>
 <details id="pairing-setup" class="pairing-setup"><summary id="pairing-setup-summary">Install the bridge or connect another editor</summary>
 <p class="section-description">Connect the MCP Bridge in your desktop editor or in the <a href="https://pro.easyeda.com/editor" target="_blank" rel="noopener noreferrer">EasyEDA Pro web editor</a> where extensions and External Interactions are supported. If the browser connection is unavailable, use the desktop editor.</p><div class="setup-steps"><p><span>1</span><span class="step-copy">Download <a href="https://github.com/oaslananka/easyeda-mcp-pro/releases/download/easyeda-mcp-pro-v${escaped(SERVER_VERSION)}/easyeda-bridge-extension.eext">MCP Pro Bridge ${escaped(SERVER_VERSION)} (.eext)</a> and import it in EasyEDA's Extension Manager. Enable <strong>Allow interactive with external</strong>, then save your work. Reload the web editor tab or restart the desktop editor.</span></p>
@@ -189,7 +188,7 @@ const account = (): string =>
 </div><p class="muted" id="usage-hint" role="status" aria-live="polite">Checking your call history…</p>
 </section>
 <section class="panel clients-panel" data-workspace-view="clients-title" aria-labelledby="clients-title">
-<div class="section-heading"><div><p class="section-kicker">PERMISSIONS</p><h2 id="clients-title">Authorized MCP clients</h2></div>
+<div class="section-heading"><div><p class="section-kicker">PERMISSIONS</p><h2 id="clients-title">Connected AI apps</h2></div>
 <button class="btn subtle small" id="refresh-clients" type="button">↻ Refresh</button></div>
 <p class="section-description">Review each client's permissions. Each MCP client has its own Read, Write, Export and Admin permissions. Manage access here. For verified clients and selected projects, EasyEDA asks once to allow eligible routine edits or local exports while that client and design remain authorized; high-risk actions still need individual approval. Revoke client access here to stop its future calls.</p>
 <div id="clients" aria-live="polite"><div class="empty">Checking authorizations…</div></div></section>
@@ -197,17 +196,22 @@ const account = (): string =>
 <div class="section-heading"><div><p class="section-kicker">ACCOUNT CONTROLS</p><h2 id="account-title" tabindex="-1">Account &amp; privacy</h2></div></div>
 <p class="section-description">Review what Cloud processes and revoke client or editor access independently. Your local EasyEDA projects are not deleted by Cloud account actions.</p>
 <p class="section-description"><a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html" target="_blank" rel="noopener noreferrer">Privacy, data handling and support</a> — this pilot does not promise immediate removal from retained backups or external AI services.</p>
-<div class="account-actions"><button id="sign-out" class="btn subtle small" type="button">Sign out</button></div>
-<details class="account-danger" id="account-delete-details">
-<summary>Delete Cloud account</summary>
+<section class="account-danger" id="account-delete-details" aria-labelledby="account-delete-title">
+<h3 id="account-delete-title">Delete Cloud account</h3>
 <p class="section-description">This permanently removes your Cloud account and active OAuth, editor and permission records from the live service. It does not delete your local EasyEDA designs, backups retained for recovery or data held by third-party AI clients. Deletion cannot be undone.</p>
-<p class="section-description">For security, you must have signed in within the past 10 minutes. Sign out and sign in again first if needed.</p>
+<p class="section-description">For security, you must have signed in within the past 10 minutes.</p>
+<div id="account-reauth-panel" hidden>
+<p class="muted">This sign-in is older than 10 minutes. Sign in again, then return to Account.</p>
+<button id="account-reauth" class="btn secondary" type="button">Sign in again</button>
+</div>
+<div id="account-delete-form">
 <label for="account-delete-confirm">Type <strong>DELETE MY CLOUD ACCOUNT</strong> to confirm</label>
 <input id="account-delete-confirm" name="account-delete-confirm" type="text" spellcheck="false" autocomplete="off" aria-describedby="account-delete-description">
 <p id="account-delete-description" class="muted">The delete button is disabled until the phrase matches. No design files are removed from your computer.</p>
 <button id="account-delete-submit" class="btn danger" type="button" disabled>Delete my Cloud account</button>
+</div>
 <p id="account-delete-status" role="status" aria-live="polite"></p>
-</details></section>`,
+</section></section>`,
     'account',
   );
 
@@ -426,8 +430,14 @@ export function mountHostedPortal(
         rejectUnauthorized(res);
         return;
       }
+      const session = await auth.getSessionInfo(sessionHeaders(req));
       res.setHeader('Cache-Control', 'no-store');
-      res.json({ user });
+      res.json({
+        user,
+        canDeleteNow: Boolean(
+          session && Date.now() - session.createdAt <= DELETE_SESSION_MAX_AGE_MS,
+        ),
+      });
     }),
   );
   app.get(
