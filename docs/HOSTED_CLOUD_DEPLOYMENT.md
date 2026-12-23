@@ -162,6 +162,38 @@ rehearsal using the tagged 1.26.2 store and candidate schema confirmed both
 the additive migration and why a bare old-image rollback is not an adequate
 authorization rollback; no production migration or rollback was performed.
 
+## Admin access and account suspension
+
+The Cloud workspace has an owner-only **Admin** tab. It exists only when
+`CLOUD_ADMIN_GOOGLE_EMAILS` (comma-separated, case-insensitive) is set in the
+runtime environment; keep the value in the secret manager, not in the
+repository. A request is treated as an administrator only when all of the
+following hold, checked on every request:
+
+1. the current session was created by a **Google** sign-in (a GitHub session
+   never qualifies, even with the same address);
+2. the account email is verified and listed in the variable;
+3. the account is not suspended.
+
+With the variable empty or unset nobody is an administrator and the admin
+routes behave as if they were not mounted. Administrators cannot change their
+own or another administrator's account. See
+[what the operator can see and do](guide/privacy-and-support.md#what-the-service-owner-can-see-and-do).
+
+To enable it on the Oracle installation:
+
+1. Add `CLOUD_ADMIN_GOOGLE_EMAILS` to the existing Doppler config.
+2. Copy the updated `deploy/oracle-free/compose.yaml` into the deployment
+   directory on the VM. The update helper uses that copy and does not refresh
+   it from the repository.
+3. Run the usual in-place update so the container is recreated with the value.
+4. Sign out and sign in again with Google. Sessions created by an earlier
+   server carry no sign-in provider and do not qualify.
+
+An older server ignores suspension. The read-only rollback preflight therefore
+refuses an automatic image rollback while any account is suspended. Restore or
+delete suspended accounts deliberately before a planned downgrade.
+
 ## Optional trusted ingress (not enabled by default)
 
 The Oracle deployment supports a deployment-private `CLOUD_TRUSTED_PROXY_IP`

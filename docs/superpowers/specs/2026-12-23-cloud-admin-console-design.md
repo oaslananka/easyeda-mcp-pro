@@ -1,6 +1,6 @@
 # Hosted Cloud admin console and workspace redesign
 
-Status: proposed, awaiting owner approval. Date: 2026-12-23.
+Status: approved by the owner and implemented. Date: 2026-12-23. Current operator behaviour is described in `docs/HOSTED_CLOUD_DEPLOYMENT.md`.
 
 ## Intent
 
@@ -27,7 +27,7 @@ SSH MCP Pro dashboard layout and stays dark.
 - Failure modes we will not accept: a non-owner reaching admin data; a suspended
   account keeping any working access; a deleted account leaving owned rows.
 
-## Current state
+## State before this change
 
 - `src/cloud/portal.ts` serves a dark sidebar workspace with Overview, Editors,
   Connect editor, AI connections, AI clients, Usage and Account. Its navigation
