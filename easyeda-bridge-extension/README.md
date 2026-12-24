@@ -1,4 +1,4 @@
-# MCP Pro Bridge
+# EasyEDA MCP Pro Bridge
 
 Connect your open EasyEDA Pro schematic or PCB to a Model Context Protocol (MCP) assistant. The bridge provides the native editor connection for EasyEDA MCP Pro. Start locally without a Cloud account; optional Hosted Cloud is a separate, explicitly authorized connection.
 

@@ -301,7 +301,8 @@ function showToast(message: string): void {
 }
 
 function showExternalInteractionHintOnce(error?: unknown): void {
-  const message = 'External Interactions permission: enable MCP Pro Bridge in Extension Manager.';
+  const message =
+    'External Interactions permission: enable EasyEDA MCP Pro Bridge in Extension Manager.';
   log(message, error);
   if (externalInteractionWarningShown) return;
   externalInteractionWarningShown = true;
