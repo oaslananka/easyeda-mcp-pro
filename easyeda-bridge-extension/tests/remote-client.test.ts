@@ -845,6 +845,50 @@ describe('RemoteRelayClient resilience', () => {
     expect(client.getStatus()).toMatchObject({ state: 'connecting', reconnectAttempts: 1 });
   });
 
+  it('replaces a dead socket even when every timer callback is throttled', async () => {
+    const { client } = makeClient();
+    client.connect({ mode: 'hosted', relayUrl: 'wss://relay.example/session' });
+    const socket = FakeWebSocket.instances[0];
+    socket.open();
+    socket.receive(
+      relayMessage('session_registered', {
+        paired: true,
+        sessionId: 'sess_web',
+        resumeCredential: 'ers_' + 'a'.repeat(64),
+      }),
+    );
+    // A background Web editor tab runs the 15 second sweep about once a minute,
+    // and a native socket reports no close when the server restarts.
+    const throttledSweep = async () => {
+      vi.setSystemTime(Date.now() + 60_000);
+      await vi.advanceTimersByTimeAsync(15_000);
+    };
+
+    await throttledSweep();
+    expect(socket.readyState).toBe(OPEN);
+
+    await throttledSweep();
+    expect(socket.readyState).toBe(CLOSED);
+    expect(client.getStatus()).toMatchObject({ state: 'connecting', reconnectAttempts: 1 });
+  });
+
+  it('keeps an answering socket while every timer callback is throttled', async () => {
+    const { client } = makeClient();
+    client.connect({ mode: 'hosted', relayUrl: 'wss://relay.example/session' });
+    const socket = FakeWebSocket.instances[0];
+    socket.open();
+    socket.receive(relayMessage('session_registered', { paired: true, sessionId: 'sess_web' }));
+
+    for (let sweep = 0; sweep < 5; sweep++) {
+      vi.setSystemTime(Date.now() + 60_000);
+      await vi.advanceTimersByTimeAsync(15_000);
+      socket.receive(relayMessage('heartbeat', { source: 'server' }));
+    }
+
+    expect(socket.readyState).toBe(OPEN);
+    expect(FakeWebSocket.instances).toHaveLength(1);
+  });
+
   it.each(['hosted', 'self_hosted'] as const)(
     'does not treat reflected extension heartbeats as server liveness (%s)',
     async (mode) => {
