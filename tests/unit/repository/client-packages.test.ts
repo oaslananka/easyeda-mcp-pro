@@ -131,6 +131,24 @@ describe('Claude plugin bundle', () => {
     expect(width).toBeGreaterThanOrEqual(512);
   });
 
+  // The directory refuses manifest fields that Claude Code does not read, apart
+  // from its own listing fields.
+  it('uses only manifest fields the directory accepts', () => {
+    expect(Object.keys(json(`${root}/.claude-plugin/plugin.json`)).sort()).toEqual([
+      '$schema',
+      'author',
+      'description',
+      'displayName',
+      'homepage',
+      'keywords',
+      'license',
+      'name',
+      'privacyPolicyUrl',
+      'repository',
+      'version',
+    ]);
+  });
+
   it('ships unchanged copies of the canonical skills', () => {
     expect(readdirSync(resolve(repoRoot, `${root}/skills`)).sort()).toEqual(skills);
     for (const skill of skills) {
