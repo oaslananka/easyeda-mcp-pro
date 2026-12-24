@@ -54,10 +54,11 @@ describe('Remote Relay documentation policy', () => {
     const latest = status
       .split('## Current Hosted Cloud deployment (2026-12-24 UTC, stable 1.32.0)')[1]
       ?.split('\n## ')[0];
-    // Sign-up is public by operator decision; the open gates must stay visible.
+    // Sign-up is public by operator decision; what is still unproven must stay visible.
     expect(latest?.replace(/\s+/g, ' ')).toContain('maturity remains Experimental');
     expect(latest).toContain('historical credential exposure');
-    expect(latest?.replace(/\s+/g, ' ')).toContain('no recorded proof of credential rotation');
+    expect(latest?.replace(/\s+/g, ' ')).toContain('was remediated on 2026-12-24');
+    expect(latest?.replace(/\s+/g, ' ')).toContain('acceptance are still not evidenced');
     expect(latest).toContain('51484590975');
     expect(latest).toContain('ed619e78fe85a2aaac600ae29ae9b0a102238637');
     expect(latest).toContain(
@@ -66,9 +67,9 @@ describe('Remote Relay documentation policy', () => {
     expect(latest?.replace(/\s+/g, ' ')).toContain('Not exercised on this deployment');
     // Past deployments are not kept in the repository.
     expect(status).not.toMatch(/^## (Historical|Earlier)/m);
-    expect(read('docs/HOSTED_CLOUD_DEPLOYMENT.md')).toContain(
-      'Open release gate: historical credential exposure',
-    );
+    const deployment = read('docs/HOSTED_CLOUD_DEPLOYMENT.md');
+    expect(deployment).toContain('Historical credential exposure (remediated)');
+    expect(deployment).toContain('Not verified during this recovery');
     expect(modes).not.toContain('the GitHub\nprovider callback');
     expect(guide).not.toContain('#1057 is Draft');
     expect(guide).toContain('[Canonical Remote Relay status](../REMOTE_RELAY_STATUS.md)');

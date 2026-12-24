@@ -23,8 +23,8 @@ an image from `main`, and a host set up with `deploy/cloud/setup.sh` pulls and
 applies it. Release evidence and registry publication still belong to releases.
 
 The operator opened sign-up to the public on 2026-12-24. Independent-user,
-ingress and supported-editor acceptance, and the credential exposure gate
-below, are still open. Which release the service runs is recorded in the dated
+ingress and supported-editor acceptance are still open. The credential exposure
+described below was remediated the same day. Which release the service runs is recorded in the dated
 [Remote Relay status](./REMOTE_RELAY_STATUS.md).
 
 ## Rules for any host
@@ -121,22 +121,34 @@ setting after the ingress trust boundary has been accepted. Follow the
 [deployment adapter instructions](https://github.com/oaslananka/easyeda-mcp-pro/tree/main/deploy/cloud#optional-trusted-ingress)
 for the immediate-peer and single verified-client-header contract. Keep it
 empty until real origin isolation, proxy header replacement, OAuth and WSS
-have been verified. This does not satisfy the independent real-user or
-historical credential-remediation gates.
+have been verified. This does not satisfy the independent real-user gate.
 
-## Open release gate: historical credential exposure
+## Historical credential exposure (remediated)
 
-The first pilot build, on a since-retired build platform, embedded OAuth secret
-values in Docker image history. A later check found none of the then-current
-values in the images that were inspected. That does **not** prove that the
-exposed credentials were rotated or that former build caches, registries or
-copies were purged. It remains an **open public-release gate** for
-[#849](https://github.com/oaslananka/easyeda-mcp-pro/issues/849) and #850.
-Never print or paste secret values as evidence.
+The first pilot build, on a since-retired build platform, embedded the Hosted
+signing secret and the GitHub and Google OAuth client secrets in Docker image
+history. A later check found none of them in the images that were inspected, and
+no external use was established. All three were replaced on 2026-12-24
+([#849](https://github.com/oaslananka/easyeda-mcp-pro/issues/849), #850):
+
+- The operator created new GitHub and Google client secrets, signed in through
+  both providers on the deployed service and then deleted the old secrets. Both
+  providers still accept the stored credentials.
+- The signing secret was replaced. With the service stopped and an
+  integrity-checked backup taken, access and refresh grants, consents,
+  verification records, sessions, signing keys and remembered-device records
+  were deleted. Accounts were preserved.
+- After the restart the published signing key identifier had changed, the
+  service logged no errors and anonymous `/mcp` returned 401.
+
+Not verified during this recovery: a sign-in after the signing secret changed, a
+new consent from an AI client, editor re-pairing, rejection of a captured old
+token and cross-account isolation. Never print or paste secret values as
+evidence.
 
 ## Credential-incident recovery acceptance
 
-The historical credential-exposure gate is not satisfied by replacing a
+Recovering from an exposed credential is not satisfied by replacing a
 configuration value or rebuilding the image. Treat provider credentials
 and the Hosted signing secret as separate recovery operations.
 
@@ -171,9 +183,8 @@ Before an approved real incident-recovery maintenance window:
   isolation, and database integrity. Users affected by a compromise may
   need to sign in and grant consent again; uninterrupted old-session
   validity is not a safe incident recovery requirement.
-- Keep the service owner-restricted until actual origin isolation,
-  provider remediation and independent-user acceptance are evidenced.
-  Do not restore compromised authority as a rollback shortcut. No
+- Restrict the service to its owner until actual origin isolation and
+  provider remediation are evidenced. Do not restore compromised authority as a rollback shortcut. No
   unattended destructive database reset is supplied by this test.
 
 A fixture pass does not close the incident, establish actual provider-side

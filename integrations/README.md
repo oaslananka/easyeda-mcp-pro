@@ -13,6 +13,13 @@ and pair them: first the server as an **MCP connector**, then this repository as
 **Plugin bundle** with the plugin path `integrations/claude-plugin`. The plugin
 name and the submitted repository and path cannot be changed afterwards.
 
+In the form's **Repository** field paste the folder address, not the repository
+address. The repository root is refused because it is not a plugin bundle:
+
+```text
+https://github.com/oaslananka/easyeda-mcp-pro/tree/main/integrations/claude-plugin
+```
+
 ```bash
 claude plugin validate integrations/claude-plugin
 ```
