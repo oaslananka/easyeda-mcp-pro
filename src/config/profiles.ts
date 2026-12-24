@@ -14,7 +14,7 @@ export const PROFILE_DEFINITIONS: Record<ToolProfile, ProfileDefinition> = {
     label: 'Core',
     description:
       'High-confidence tools: diagnostics, EasyEDA API inventory, schematic, BOM, DRC/ERC, board layers/stackup, drilled-pad inspection, active DRC rules, Gerber export',
-    approxToolCount: '84',
+    approxToolCount: '85',
     isDefault: true,
   },
   pro: {
