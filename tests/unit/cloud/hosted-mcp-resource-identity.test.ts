@@ -241,6 +241,35 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
         expect(unrelatedSessions.status).toBe(200);
         await expect(unrelatedSessions.json()).resolves.toMatchObject({ sessions: [] });
 
+        // A restart forgets every session, and some apps keep using the old id
+        // instead of signing in again. The request's own token still authorizes it.
+        const staleRequest = (method: string, params: unknown, token?: string) =>
+          fetch(`${origin}/mcp`, {
+            method: 'POST',
+            headers: {
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+              'Mcp-Session-Id': 'forgotten-by-a-restart',
+              'Mcp-Protocol-Version': config.MCP_PROTOCOL_VERSION,
+              'Content-Type': 'application/json',
+              Accept: 'application/json, text/event-stream',
+            },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 901, method, params }),
+          });
+        const staleList = await staleRequest('tools/list', {}, accessToken);
+        expect(staleList.status).toBe(200);
+        expect(staleList.headers.get('mcp-session-id')).toBeNull();
+        expect(await staleList.text()).toContain('easyeda_schematic_components');
+        const staleCall = await staleRequest(
+          'tools/call',
+          {
+            name: 'easyeda_schematic_components',
+            arguments: { projectId: 'other-native-project' },
+          },
+          accessToken,
+        );
+        expect(await staleCall.text()).toContain('PROJECT_INACTIVE');
+        expect((await staleRequest('tools/list', {})).status).toBe(401);
+
         if (!modern) {
           // An attacker who learns a valid MCP session id must not reuse it with
           // their own correctly signed access token to borrow the owner's session.
