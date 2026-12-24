@@ -12,6 +12,7 @@ import {
   isLegacyRequest,
 } from '@modelcontextprotocol/server';
 import type { McpServer, AuthInfo } from '@modelcontextprotocol/server';
+import { geminiTrialTools } from '../gemini-trial.js';
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import { type EnvConfig } from '../../config/env.js';
 import { SERVER_VERSION } from '../../config/version.js';
@@ -41,7 +42,7 @@ export interface HttpTransportInstance {
 
 export interface HttpTransportOptions {
   gateway?: RemoteGateway;
-  serverFactory?: () => McpServer;
+  serverFactory?: (onlyTools?: ReadonlySet<string>) => McpServer;
   /** Optional first-party OAuth; Local mode never creates or mounts it. */
   hostedAuth?: HostedAuth;
   hostedUsage?: HostedUsageStore;
@@ -766,10 +767,10 @@ export function createHttpTransport(
   const serveForgottenSession = async (
     req: Request,
     res: Response,
-    serverFactory: () => McpServer,
+    serverFactory: (onlyTools?: ReadonlySet<string>) => McpServer,
   ): Promise<void> => {
     const oneOff = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-    const server = serverFactory();
+    const server = serverFactory(geminiTrialTools(req.get('user-agent')));
     res.once('close', () => void server.close().catch(() => undefined));
     await server.connect(oneOff);
     await oneOff.handleRequest(req, res, req.body);
@@ -789,7 +790,7 @@ export function createHttpTransport(
         logger.debug({ sessionId, activeSessions: sessions.size }, 'MCP HTTP session initialized');
       },
     });
-    const sessionServer = serverFactory();
+    const sessionServer = serverFactory(geminiTrialTools(req.get('user-agent')));
     const session: McpHttpSession = {
       server: sessionServer,
       transport: sessionTransport,
