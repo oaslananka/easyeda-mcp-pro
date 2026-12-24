@@ -25,7 +25,7 @@ and any other services you configure have their own data handling.
 | Editor association, public key or credential hash, extension version, last connection, selected project and document IDs and approvals | Pair your editor, send requests to it and check approvals.  |
 | Tool requests and their results, including the design data you ask for                                                                 | Carry out the request and return the result to your AI app. |
 | Call counts (total and monthly) and the time of the last call                                                                          | Show your usage and operate the service.                    |
-| Service logs: tool name, outcome, duration and errors                                                                                  | Troubleshoot and secure the service.                        |
+| Service logs: tool name or request type, the calling app's name, outcome, duration and errors                                          | Troubleshoot and secure the service.                        |
 
 The Hosted Cloud does not copy your whole design when you pair an editor. Tool
 requests and results pass through the server to your AI app; the service does

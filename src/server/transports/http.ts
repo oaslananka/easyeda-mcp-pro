@@ -28,6 +28,7 @@ import type { HostedAuth } from '../../cloud/hosted-auth.js';
 import type { HostedUsageStore } from '../../cloud/usage.js';
 import type { HostedAdminConfig } from '../../cloud/admin-access.js';
 import { mountOpenAiDomainChallenge } from './openai-domain-challenge.js';
+import { logMcpRequests } from './mcp-request-log.js';
 
 export interface HttpTransportInstance {
   app: Express;
@@ -581,6 +582,11 @@ function mountBuildRevision(app: Express, options: HttpTransportOptions): void {
   });
 }
 
+/** Hosted only, and before the limiter so refused requests are recorded too. */
+function mountRequestLog(app: Express, hostedAuth?: HostedAuth): void {
+  if (hostedAuth) app.use('/mcp', logMcpRequests(getLogger()));
+}
+
 function getMcpSessionId(req: Request): string | undefined {
   const header = req.headers['mcp-session-id'];
   return Array.isArray(header) ? header[0] : header;
@@ -665,6 +671,7 @@ export function createHttpTransport(
   app.use(addSecurityHeaders);
   mountBuildRevision(app, options);
   mountTrustedIngress(app, options.hostedAuth);
+  mountRequestLog(app, options.hostedAuth);
   // Apply a standard, CodeQL-recognized limiter before *all* hosted OAuth,
   // browser-session and MCP authorization routes. Keep existing 1-minute
   // request budget and legacy X-RateLimit-* response headers.
