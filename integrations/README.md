@@ -27,6 +27,12 @@ claude plugin validate integrations/claude-plugin
 The plugin at the repository root is for local use with Claude Code; do not
 submit it.
 
+`skills/` at the repository root is the source of the plugin's skills. Copy a
+changed skill into `claude-plugin/skills/` unchanged;
+`tests/unit/repository/client-packages.test.ts` fails if they differ. The
+plugin's own `README.md` is shown as its public directory description, so keep
+notes for maintainers out of it.
+
 ## ChatGPT and Codex
 
 Zip the **contents** of `chatgpt-plugin/` so that `plugin.json` is at the root of
