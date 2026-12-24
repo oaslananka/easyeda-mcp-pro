@@ -55,6 +55,20 @@ const DOCUMENT_TARGET_CONTROLS = {
     ),
 };
 
+/**
+ * Target keys the registry added to a tool's schema. The registry enforces them
+ * itself, and a tool with a strict schema would refuse its own input if it saw them.
+ */
+const injectedTargetKeys = new WeakMap<ToolDefinition, string[]>();
+
+function handlerInput(tool: ToolDefinition, parsed: unknown): unknown {
+  const injected = injectedTargetKeys.get(tool);
+  if (!injected?.length) return parsed;
+  return Object.fromEntries(
+    Object.entries(rawRecord(parsed)).filter(([key]) => !injected.includes(key)),
+  );
+}
+
 const DOCUMENT_TARGET_RESULT = z.object({
   uuid: z.string(),
   name: z.string(),
@@ -800,7 +814,7 @@ async function executeToolWithMetrics(
             },
           }
         : prepared.context;
-    const result = await tool.handler(wrappedContext, parsed);
+    const result = await tool.handler(wrappedContext, handlerInput(tool, parsed));
     assertNoTerminalRelayFailure(prepared);
     const resultWithTarget =
       targetDocument && result && typeof result === 'object' && !Array.isArray(result)
@@ -992,25 +1006,29 @@ export class ToolRegistry {
       isDocumentWriteTool(normalized) && normalized.inputSchema instanceof z.ZodObject;
     const inputSchema = normalized.inputSchema;
     const outputSchema = normalized.outputSchema;
-    this.tools.set(
-      definition.name,
-      guarded && inputSchema instanceof z.ZodObject
-        ? {
-            ...normalized,
-            inputSchema: inputSchema.safeExtend({
-              expectedPcbUuid:
-                inputSchema.shape.expectedPcbUuid ?? DOCUMENT_TARGET_CONTROLS.expectedPcbUuid,
-              expectedSchematicPageUuid:
-                inputSchema.shape.expectedSchematicPageUuid ??
-                DOCUMENT_TARGET_CONTROLS.expectedSchematicPageUuid,
-            }),
-            outputSchema:
-              outputSchema instanceof z.ZodObject
-                ? outputSchema.safeExtend({ targetDocument: DOCUMENT_TARGET_RESULT.optional() })
-                : outputSchema,
-          }
-        : normalized,
+    if (!guarded || !(inputSchema instanceof z.ZodObject)) {
+      this.tools.set(definition.name, normalized);
+      return;
+    }
+    const registered: ToolDefinition = {
+      ...normalized,
+      inputSchema: inputSchema.safeExtend({
+        expectedPcbUuid:
+          inputSchema.shape.expectedPcbUuid ?? DOCUMENT_TARGET_CONTROLS.expectedPcbUuid,
+        expectedSchematicPageUuid:
+          inputSchema.shape.expectedSchematicPageUuid ??
+          DOCUMENT_TARGET_CONTROLS.expectedSchematicPageUuid,
+      }),
+      outputSchema:
+        outputSchema instanceof z.ZodObject
+          ? outputSchema.safeExtend({ targetDocument: DOCUMENT_TARGET_RESULT.optional() })
+          : outputSchema,
+    };
+    injectedTargetKeys.set(
+      registered,
+      Object.keys(DOCUMENT_TARGET_CONTROLS).filter((key) => !(key in inputSchema.shape)),
     );
+    this.tools.set(definition.name, registered);
   }
 
   get(name: string): ToolDefinition | undefined {

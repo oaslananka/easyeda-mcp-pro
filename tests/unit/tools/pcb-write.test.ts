@@ -2439,4 +2439,44 @@ describe('PCB Write Tools', () => {
     });
     expect(result?.error).toContain('read-back');
   });
+
+  describe('pinning a strict tool to one PCB', () => {
+    const transform = { primitiveId: 'comp-1', xMil: 15 };
+
+    it.each([
+      ['easyeda_pcb_modify_component', { ...transform, mode: 'apply' }],
+      [
+        'easyeda_pcb_place_batch',
+        { mode: 'apply', placements: [{ primitiveId: 'comp-1', x: 15, y: 20 }] },
+      ],
+    ])('%s accepts expectedPcbUuid and checks it on every PCB call', async (name, input) => {
+      let state = { primitiveId: 'comp-1', x: 10, y: 20, rotation: 0, layer: 1, locked: false };
+      bridgeCall.mockImplementation(async (method: string, params: any) => {
+        if (method === 'system.getStatus') return { documentTargetGuard: true };
+        if (method === 'pcb.listComponents') return { total: 1, items: [{ ...state }] };
+        state = { ...state, ...params.property };
+        return { primitiveId: state.primitiveId };
+      });
+      const response = await handleRegisteredToolCall(
+        registry.get(name)!,
+        context,
+        {
+          ...input,
+          expectedPcbUuid: 'pcb-uuid-1',
+          confirmWrite: true,
+        },
+        {},
+      );
+
+      expect(response.isError, JSON.stringify(response.content)).toBeFalsy();
+      expect(response.structuredContent).toMatchObject({ success: true });
+      const native = bridgeCall.mock.calls.filter(([method]: [string]) =>
+        method.startsWith('pcb.'),
+      );
+      expect(native.map(([method]: [string]) => method)).toContain('pcb.modifyComponent');
+      for (const [method, params] of native) {
+        expect(params, method).toMatchObject({ expectedPcbUuid: 'pcb-uuid-1' });
+      }
+    });
+  });
 });
