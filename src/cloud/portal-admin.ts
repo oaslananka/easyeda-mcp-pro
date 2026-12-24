@@ -93,11 +93,17 @@ export const ADMIN_JS = String.raw`
 
   const accountRow = (account) => {
     const first = append(el('td'),
-      button(account.email, 'subtle', () => { status(''); return openAccount(account.id); }),
+      button(account.email, 'subtle', () => { status(''); return openAccount(account.id, true); }),
       el('small', account.name));
     const cells = [account.suspended ? 'Suspended' : 'Active', account.editors, account.apps,
       account.calls, when(account.lastSignInAt), when(account.createdAt)];
-    return append(el('tr'), first, ...cells.map((value) => el('td', value)));
+    const labels = ['Status', 'Editors', 'AI apps', 'Calls this month', 'Last sign-in', 'Joined'];
+    first.setAttribute('data-label', 'Account');
+    return append(el('tr'), first, ...cells.map((value, index) => {
+      const cell = el('td', value);
+      cell.setAttribute('data-label', labels[index]);
+      return cell;
+    }));
   };
 
   const loadAccounts = async () => {
@@ -227,7 +233,7 @@ export const ADMIN_JS = String.raw`
     return box;
   };
 
-  const renderDetail = (account) => {
+  const renderDetail = (account, reveal) => {
     const changeable = !account.protected;
     const apps = account.clients.map((client) => line(client.name + ' · ' + client.scopes.join(', '),
       changeable ? confirmed('Remove access', () =>
@@ -240,8 +246,10 @@ export const ADMIN_JS = String.raw`
       (session.provider || 'unknown provider') + ' · ' + (session.userAgent || 'unknown browser') +
       (session.ipAddress ? ' · ' + session.ipAddress : '')));
     const panel = get('admin-detail');
+    const heading = el('h3', account.email);
+    heading.setAttribute('tabindex', '-1');
     panel.replaceChildren(
-      el('h3', account.email),
+      heading,
       el('p', account.name, 'muted'),
       facts(account),
       group('Active sessions', sessions, 'No active sessions.'),
@@ -251,14 +259,19 @@ export const ADMIN_JS = String.raw`
         : [el('p', 'This is an admin account. It cannot be changed here.', 'muted')]),
     );
     panel.hidden = false;
+    // The detail sits below the table; without this a click looks like it did nothing.
+    if (reveal) {
+      heading.focus({preventScroll: true});
+      panel.scrollIntoView({block: 'start'});
+    }
   };
 
-  const openAccount = async (id) => {
+  const openAccount = async (id, reveal) => {
     openId = id;
     const current = ++detailRequest;
     try {
       const account = await request('/accounts/' + encodeURIComponent(id));
-      if (current === detailRequest) renderDetail(account);
+      if (current === detailRequest) renderDetail(account, reveal);
     } catch (error) {
       if (current === detailRequest) fail(error);
     }

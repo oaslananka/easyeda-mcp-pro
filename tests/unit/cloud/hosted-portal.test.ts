@@ -331,6 +331,41 @@ describe('Hosted Cloud sign-in errors', () => {
   });
 });
 
+describe('Hosted Cloud readability', () => {
+  const luminance = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((start) => {
+      const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+      return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+  };
+
+  it('keeps white button text at WCAG AA contrast', () => {
+    for (const name of ['--primary', '--primary-hover']) {
+      const value = [...CLOUD_CSS.matchAll(new RegExp(name + ':(#[0-9a-f]{6})', 'g'))].at(-1)![1]!;
+      expect(1.05 / (luminance(value) + 0.05)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it('has no text smaller than 12px and 24px header links', () => {
+    const sizes = [...CLOUD_CSS.matchAll(/font-size:([0-9.]+)px/g)].map((match) =>
+      Number(match[1]),
+    );
+    expect(Math.min(...sizes)).toBeGreaterThanOrEqual(12);
+    expect(CLOUD_CSS).toMatch(/\.nav-link\{[^}]*min-height:24px/);
+  });
+
+  it('keeps one primary action on Editors and shows pairing first without an editor', async () => {
+    expect(CLOUD_CSS).toContain('.workspace-grid[data-empty="true"] .pairing-panel{order:-1}');
+    await withPortal(async (base) => {
+      const response = await fetch(base + '/cloud', { headers: { cookie: 'session=owner-a' } });
+      expect(await response.text()).toContain(
+        '<a class="btn secondary small" id="nav-connect-device" href="#pair-title">',
+      );
+    });
+  });
+});
+
 describe('Hosted Cloud browser icon', () => {
   it('uses the project cloud logo as an inline icon, so the ingress needs no new path', async () => {
     await withPortal(async (base) => {
@@ -2120,8 +2155,9 @@ describe('Hosted Cloud browser recovery', () => {
     expect(readInfo[0].textContent).toBe('Read-only agent');
     expect(readInfo[1].textContent).toBe('Read');
     expect(readInfo[1].className).toContain('limited');
-    expect(readInfo[2].textContent).toContain('easyeda.write and easyeda.export');
-    expect(readInfo[2].textContent).toContain('reconnect from your MCP client');
+    expect(readInfo[2].textContent).toContain('cannot change your design or export files');
+    expect(readInfo[2].textContent).toContain('“Request design changes” and “Export design files”');
+    expect(readInfo[2].textContent).not.toContain('easyeda.');
     const fullInfo = cards[1].children[0].children;
     expect(fullInfo[1].textContent).toBe('Read · Write · Export');
     expect(fullInfo[1].className).not.toContain('limited');
@@ -2136,7 +2172,7 @@ describe('Hosted Cloud browser recovery', () => {
       'Export —',
       'Admin —',
     ]);
-    expect(readAccess[2].textContent).toContain('reconnect your MCP client');
+    expect(readAccess[2].textContent).toContain('connect the app again');
     expect(readAccess[3].textContent).toBe('Revoke access');
   });
 
@@ -2703,8 +2739,11 @@ describe('Hosted Cloud browser portal', () => {
       });
       expect(response.status).toBe(200);
       const html = await response.text();
-      expect(html).toContain('More permissions (optional)');
-      expect(html).toContain('class="consent-advanced"');
+      // Optional permissions are on screen, not behind a disclosure, and stay unchecked.
+      expect(html).toContain('Optional: changes and exports');
+      expect(html).not.toContain('<details');
+      for (const scope of ['easyeda.write', 'easyeda.export', 'easyeda.project_admin'])
+        expect(html).toContain(`name="cloud-scope" value="${scope}">`);
       expect(html).toContain('Start with Read access');
       expect(html).toContain('Request design changes');
       expect(html).toContain(
