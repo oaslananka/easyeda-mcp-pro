@@ -8,6 +8,7 @@ import {
   ErrorCodes,
   remoteRiskForTool,
   projectSessionConsentEligible,
+  hostedClientConsentSufficient,
   sideEffectForTool,
   getRequiredToolScopes,
   handleRegisteredToolCall,
@@ -1162,6 +1163,63 @@ describe('ToolRegistry', () => {
     });
   });
 
+  describe('operations the AI app permission already covers in Hosted Cloud', () => {
+    const covered = (name: string, input: unknown = {}) => {
+      const tool = registry.get(name);
+      if (!tool) throw new Error(`Unknown tool: ${name}`);
+      return hostedClientConsentSufficient(tool, input);
+    };
+
+    it('covers drawing, board work, view changes, checks and exports', () => {
+      registerBuiltinTools(registry, { ...TEST_CONFIG, TOOL_PROFILE: 'full' });
+      for (const name of [
+        'easyeda_schematic_place_component',
+        'easyeda_document_activate',
+        'easyeda_project_open',
+        'easyeda_project_begin_transaction',
+        'easyeda_schematic_sync_to_pcb',
+        'easyeda_pcb_import_from_schematic',
+        'easyeda_pcb_add_via',
+        'easyeda_pcb_set_board_outline',
+        'easyeda_workflow_led_blinker',
+        'easyeda_drc_run',
+        'easyeda_export_gerbers',
+      ]) {
+        expect(covered(name), name).toBe(true);
+      }
+      expect(covered('easyeda_schematic_batch_write', { operations: [{ action: 'create' }] })).toBe(
+        true,
+      );
+    });
+
+    it('keeps the EasyEDA prompt for deletions, raw code and unreviewed tools', () => {
+      registerBuiltinTools(registry, { ...TEST_CONFIG, TOOL_PROFILE: 'full' });
+      for (const name of [
+        'easyeda_schematic_delete_primitive',
+        'easyeda_pcb_delete_component',
+        'easyeda_api_call',
+        'easyeda_project_close',
+        'easyeda_library_update_device_metadata',
+      ]) {
+        expect(covered(name), name).toBe(false);
+      }
+      expect(
+        covered('easyeda_schematic_batch_write', {
+          operations: [{ action: 'create' }, { action: 'delete' }],
+        }),
+      ).toBe(false);
+      const unreviewed = { ...registry.get('easyeda_schematic_add_text')!, name: 'easyeda_new' };
+      expect(hostedClientConsentSufficient(unreviewed, {})).toBe(false);
+    });
+
+    it('lets a write permission update the PCB from the schematic without a dialog', () => {
+      registerBuiltinTools(registry, TEST_CONFIG);
+      const tool = registry.get('easyeda_pcb_import_from_schematic')!;
+      expect(tool.profile).toBe('core');
+      expect(remoteRiskForTool(tool)).toBe('write');
+    });
+  });
+
   describe('project-scoped native consent eligibility', () => {
     it('uses an explicit allowlist for routine design writes and local exports', () => {
       registerBuiltinTools(registry, TEST_CONFIG);
@@ -1306,7 +1364,6 @@ describe('ToolRegistry', () => {
         'easyeda_pcb_delete_component',
         'easyeda_pcb_floorplan',
         'easyeda_pcb_import_dxf_outline',
-        'easyeda_pcb_import_from_schematic',
         'easyeda_pcb_place_batch',
         'easyeda_pcb_place_component',
         'easyeda_pcb_place_component_group',

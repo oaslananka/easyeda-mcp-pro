@@ -166,7 +166,7 @@ describe('remote scope checks', () => {
       message: expect.stringContaining('Reconnect your MCP client requesting easyeda.export'),
     });
     expect(exportDenied).toMatchObject({
-      message: expect.stringContaining('needs approval in EasyEDA'),
+      message: expect.stringContaining('approve the new OAuth permissions'),
     });
     const highRisk = checkRemoteScope({ userId: 'u1', scopes: ['easyeda.read'] }, 'destructive');
     expect(highRisk).toMatchObject({

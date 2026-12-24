@@ -41,7 +41,7 @@ describe('autonomous cycle tools', () => {
     expect([activate, create, importTool, export3d].map((t) => t.profile)).toEqual([
       'core',
       'core',
-      'pro',
+      'core',
       'pro',
     ]);
     expect(activate.confirmWrite).toBe(false);

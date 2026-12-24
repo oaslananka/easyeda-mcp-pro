@@ -106,7 +106,7 @@ const REMOTE_RELAY_CONTROL_SHAPE = {
     .string()
     .min(1)
     .optional()
-    .describe('Approved Remote Relay action id required for write, export, and destructive calls.'),
+    .describe('Action id to repeat after the owner approves it in EasyEDA (APPROVAL_REQUIRED).'),
 };
 
 function registeredInputSchema(tool: ToolDefinition, context: ToolContext): z.ZodType {
@@ -412,6 +412,66 @@ export function projectSessionConsentEligible(tool: ToolDefinition): boolean {
   );
 }
 
+/**
+ * In Hosted Cloud the OAuth permission the owner granted, together with the AI
+ * app's own tool permissions, authorizes these reviewed operations: EasyEDA does
+ * not ask again. Deletions, raw API or code execution, closing a project, library
+ * changes and external services are absent on purpose, and so is any new tool
+ * until its effects have been reviewed.
+ */
+const CLIENT_CONSENT_OPERATIONS = new Set([
+  ...ROUTINE_PROJECT_WRITES,
+  'easyeda_document_activate',
+  'easyeda_project_open',
+  'easyeda_project_create',
+  'easyeda_project_begin_transaction',
+  'easyeda_project_commit_transaction',
+  'easyeda_project_rollback_transaction',
+  'easyeda_schematic_batch_write',
+  'easyeda_schematic_layout_autofix_apply',
+  'easyeda_schematic_sync_to_pcb',
+  'easyeda_pcb_import_from_schematic',
+  'easyeda_pcb_import_dxf_outline',
+  'easyeda_pcb_set_board_outline',
+  'easyeda_pcb_place_component',
+  'easyeda_pcb_place_batch',
+  'easyeda_pcb_place_component_group',
+  'easyeda_pcb_floorplan',
+  'easyeda_pcb_autoroute',
+  'easyeda_pcb_route_path_plan',
+  'easyeda_pcb_add_via',
+  'easyeda_pcb_add_zone',
+  'easyeda_pcb_add_region',
+  'easyeda_pcb_rebuild_copper',
+  'easyeda_catalog_verify_device',
+  'easyeda_workflow_connector_breakout',
+  'easyeda_workflow_decouple_ic',
+  'easyeda_workflow_layout_section',
+  'easyeda_workflow_led_blinker',
+  'easyeda_workflow_ne555_astable',
+  'easyeda_workflow_place_block',
+  'easyeda_workflow_power_rail',
+  'easyeda_workflow_rp2040_servo_module',
+]);
+
+/** A batch that removes something is a deletion, whatever else it does. */
+function batchDeletes(input: unknown): boolean {
+  const operations = rawRecord(input).operations;
+  return (
+    Array.isArray(operations) &&
+    operations.some((operation) => rawRecord(operation).action === 'delete')
+  );
+}
+
+export function hostedClientConsentSufficient(tool: ToolDefinition, input: unknown): boolean {
+  const effect = sideEffectForTool(tool);
+  if (effect === 'external-action') return false;
+  // Analysis tools and exports change nothing in the design.
+  if (effect === 'read-only' || effect === 'artifact-write') return true;
+  if (tool.name === 'easyeda_schematic_batch_write' && batchDeletes(input)) return false;
+  return CLIENT_CONSENT_OPERATIONS.has(tool.name);
+}
+
 function remoteIdentityFromExtra(extra: unknown): RemoteIdentity | undefined {
   const handlerExtra = extra as McpHandlerExtra | undefined;
   const auth = handlerAuthInfo(handlerExtra);
@@ -559,6 +619,7 @@ async function contextForRemoteRelay(
       input: parsed,
       approvalId,
       sessionApprovalEligible: projectSessionConsentEligible(tool),
+      clientConsentSufficient: hostedClientConsentSufficient(tool, parsed),
     });
     if (!authorization.ok) throw new RemoteRelayRouteError(authorization);
     sessionId = authorization.sessionId;

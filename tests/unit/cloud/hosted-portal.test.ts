@@ -102,14 +102,13 @@ async function withPortal(
   }
 }
 
-describe('Hosted Cloud continuous-permission language', () => {
-  it('describes persistent scoped native approval, not legacy 30-minute prompts', () => {
+describe('Hosted Cloud permission language', () => {
+  it('says which actions still prompt instead of promising a prompt per change', () => {
     expect(CLOUD_JS).toContain(
-      'Routine edits and local exports each need one native approval for the selected design and MCP client',
+      'EasyEDA asks again only before deletions and other sensitive actions',
     );
-    expect(CLOUD_JS).toContain('those grants remain until revoked or access/selection changes');
-    expect(CLOUD_JS).not.toContain('max 30 min');
-    expect(CLOUD_JS).not.toContain('up to 30 minutes');
+    expect(CLOUD_JS).not.toContain('native approval');
+    expect(CLOUD_JS).not.toContain('30 min');
   });
 });
 
@@ -1291,6 +1290,12 @@ describe('Hosted Cloud browser recovery', () => {
       'codex mcp add easyeda-mcp-pro --url https://easyeda-mcp-pro.oaslananka.dev/mcp',
     );
 
+    await result.elements.get('client-antigravity').dispatch('click');
+    expect(result.elements.get('client-config').textContent).toBe(
+      'agy mcp add --type http easyeda-mcp-pro https://easyeda-mcp-pro.oaslananka.dev/mcp',
+    );
+    expect(result.elements.get('copy-client-config').textContent).toBe('Copy command');
+
     clients = [{ id: 'qa-client', name: 'MCP Inspector', scopes: ['easyeda.read'] }];
     await result.elements.get('refresh-clients').dispatch('click');
     expect(result.elements.get('progress-access').dataset.state).toBe('current');
@@ -2175,7 +2180,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(fullInfo[1].textContent).toBe('Read · Write · Export');
     expect(fullInfo[1].className).not.toContain('limited');
     expect(fullInfo[2].textContent).toContain(
-      'those grants remain until revoked or access/selection changes',
+      'EasyEDA asks again only before deletions and other sensitive actions',
     );
     const readAccess = cards[0].children[1].children;
     expect(readAccess[0].textContent).toBe('Manage access');
@@ -2671,7 +2676,7 @@ describe('Hosted Cloud browser portal', () => {
       expect(CLOUD_CSS).toContain('--canvas:#0d1117;');
       expect(CLOUD_CSS).not.toContain('prefers-color-scheme');
       expect(signedHtml).toContain('id="refresh-clients"');
-      for (const client of ['chatgpt', 'claude', 'cursor', 'codex', 'other']) {
+      for (const client of ['chatgpt', 'claude', 'antigravity', 'cursor', 'codex', 'other']) {
         expect(signedHtml).toContain('id="client-' + client + '"');
       }
       expect(signedHtml).toContain('aria-label="Connection progress"');
@@ -2763,15 +2768,13 @@ describe('Hosted Cloud browser portal', () => {
       expect(html).toContain('Start with Read access');
       expect(html).toContain('Request design changes');
       expect(html).toContain(
-        'Routine edits need one EasyEDA approval for the authorized client and selected design',
+        'EasyEDA asks again only before deletions and other sensitive actions.',
       );
       expect(html).toContain('Export design files');
-      expect(html).toContain(
-        'Local artifact exports can share a separate EasyEDA approval for the authorized client and selected design',
-      );
+      expect(html).toContain('Create export files such as Gerber, BOM and PDF from your design.');
       expect(html).toContain('Request high-risk project actions');
       expect(html).toContain(
-        'Destructive operations require stronger approval; unsupported actions remain blocked.',
+        'Deletions, project closing, library changes and raw API code still ask in EasyEDA.',
       );
       for (const scope of [
         'easyeda.read',

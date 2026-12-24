@@ -113,7 +113,7 @@ Tools are organized into hierarchical profiles: `core` < `pro` < `full` < `dev` 
 
 | Profile        | Registered tools |
 | -------------- | ---------------: |
-| `core`         |               84 |
+| `core`         |               85 |
 | `pro`          |              120 |
 | `full`         |              137 |
 | `dev`          |              142 |
@@ -188,8 +188,10 @@ Tool metadata distinguishes the operation's effect from its UI/documentation gro
 Legacy tool definitions without an explicit `sideEffect` retain fail-safe behavior: `confirmWrite=true`
 implies `design-mutation`; otherwise they default to `read-only`. Remote Relay authorization uses the
 resolved side effect rather than the broad tool group, so read-only reports in the `export` group are
-not mislabeled as manufacturing exports. Actual file exporters remain `export` risk and require a
-bound human approval before relay dispatch.
+not mislabeled as manufacturing exports. Actual file exporters remain `export` risk and require the
+`easyeda.export` scope. Official Hosted Cloud asks for approval inside EasyEDA only for the sensitive
+operations listed in the [approval policy](./TOOL_APPROVAL_POLICY.md); the approval column above
+describes self-hosted and custom relays.
 
 ### 3.3 Structured Error Handling
 

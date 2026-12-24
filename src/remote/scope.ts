@@ -42,7 +42,7 @@ export function checkRemoteScope(
   if (!hasRemoteScope(identity, required)) {
     const guidance =
       riskLevel === 'write' || riskLevel === 'export'
-        ? ` Reconnect your MCP client requesting ${required}, then approve the new OAuth permissions. Each ${riskLevel} action still needs approval in EasyEDA.`
+        ? ` Reconnect your MCP client requesting ${required}, then approve the new OAuth permissions.`
         : '';
     return {
       ok: false,

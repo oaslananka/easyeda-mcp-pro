@@ -127,7 +127,9 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
                 result:
                   request.toolName === 'schematic.addText'
                     ? { primitiveId: 'fixture-disposable-text' }
-                    : { total: 0, items: [] },
+                    : request.toolName === 'schematic.deletePrimitive'
+                      ? { success: true, deleted: ['fixture-approved'], notFound: [] }
+                      : { total: 0, items: [] },
                 durationMs: 1,
               }),
             );
@@ -379,7 +381,7 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
       // Register a SECOND OAuth client for the same owner and request explicit
       // read/write/export scopes through the actual first-party authorization
       // server and signed consent page, not a forged self-signed bearer token.
-      const fullScopes = 'easyeda.read easyeda.write easyeda.export';
+      const fullScopes = 'easyeda.read easyeda.write easyeda.export easyeda.project_admin';
       const registerFullClient = await fetch(`${origin}/api/auth/oauth2/create-client`, {
         method: 'POST',
         headers: {
@@ -476,15 +478,29 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
             },
           }),
         );
-        const writeArguments = {
-          x: 15,
-          y: 25,
-          content: 'Fixture only',
-          confirmWrite: true,
-        };
-        const pendingApproval = await fullClient.callTool({
+        // The OAuth permission covers ordinary edits: EasyEDA is not asked.
+        const write = await fullClient.callTool({
           name: 'easyeda_schematic_add_text',
-          arguments: writeArguments,
+          arguments: { x: 15, y: 25, content: 'Fixture only', confirmWrite: true },
+        });
+        expect(write.isError).not.toBe(true);
+        expect(write.structuredContent).toMatchObject({
+          success: true,
+          text: { primitiveId: 'fixture-disposable-text' },
+        });
+        expect(approvalRequests).toHaveLength(0);
+        expect(dispatched).toHaveLength(3);
+        expect(dispatched[2]).toMatchObject({
+          sessionId,
+          toolName: 'schematic.addText',
+          riskLevel: 'write',
+        });
+
+        // A deletion still needs the owner's approval inside EasyEDA.
+        const deletion = { primitiveIds: ['fixture-rejected'], confirmWrite: true };
+        const pendingApproval = await fullClient.callTool({
+          name: 'easyeda_schematic_delete_primitive',
+          arguments: deletion,
         });
         expect(pendingApproval.isError).toBe(true);
         expect(pendingApproval.structuredContent).toMatchObject({
@@ -499,122 +515,59 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
           type: 'approval_request',
           approvalId,
           sessionId,
-          riskLevel: 'write',
-          toolName: 'easyeda_schematic_add_text',
-          actionSummary: expect.stringContaining('until access or project selection changes'),
+          riskLevel: 'destructive',
+          toolName: 'easyeda_schematic_delete_primitive',
         });
-        expect(dispatched).toHaveLength(2);
+        const decide = (id: string, result: 'approved' | 'rejected') =>
+          relay.send(
+            JSON.stringify({
+              protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
+              type: 'approval_result',
+              messageId: 'fixture-' + result,
+              sessionId,
+              approvalId: id,
+              result,
+              timestamp: new Date().toISOString(),
+            }),
+          );
 
         // A rejected extension-side approval can never perform the mutation.
-        relay.send(
-          JSON.stringify({
-            protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
-            type: 'approval_result',
-            messageId: 'fixture-reject-write',
-            sessionId,
-            approvalId,
-            result: 'rejected',
-            timestamp: new Date().toISOString(),
-          }),
-        );
+        decide(approvalId, 'rejected');
         const rejected = await fullClient.callTool({
-          name: 'easyeda_schematic_add_text',
-          arguments: { ...writeArguments, remoteApprovalId: approvalId },
+          name: 'easyeda_schematic_delete_primitive',
+          arguments: { ...deletion, remoteApprovalId: approvalId },
         });
         expect(rejected.isError).toBe(true);
         expect(rejected.structuredContent).toMatchObject({
           errorCode: 'ERR_REMOTE_RELAY',
           details: { remoteCode: 'APPROVAL_NOT_APPROVED' },
         });
-        expect(dispatched).toHaveLength(2);
+        expect(dispatched).toHaveLength(3);
 
         // A distinct approved request may be dispatched ONCE to the fake
         // WebSocket peer. This is NOT a live EasyEDA design modification.
-        const approvedInput = { ...writeArguments, content: 'Approved fixture only' };
+        const approvedInput = { primitiveIds: ['fixture-approved'], confirmWrite: true };
         const newApproval = await fullClient.callTool({
-          name: 'easyeda_schematic_add_text',
+          name: 'easyeda_schematic_delete_primitive',
           arguments: approvedInput,
         });
         const approvedId = (newApproval.structuredContent as { details: { approvalId: string } })
           .details.approvalId;
         expect(approvalRequests).toHaveLength(2);
-        relay.send(
-          JSON.stringify({
-            protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
-            type: 'approval_result',
-            messageId: 'fixture-approve-write',
-            sessionId,
-            approvalId: approvedId,
-            result: 'approved',
-            timestamp: new Date().toISOString(),
-          }),
-        );
-        const approvedWrite = await fullClient.callTool({
-          name: 'easyeda_schematic_add_text',
+        decide(approvedId, 'approved');
+        const approvedDelete = await fullClient.callTool({
+          name: 'easyeda_schematic_delete_primitive',
           arguments: { ...approvedInput, remoteApprovalId: approvedId },
         });
-        expect(approvedWrite.isError).not.toBe(true);
-        expect(approvedWrite.structuredContent).toMatchObject({
-          success: true,
-          text: { primitiveId: 'fixture-disposable-text' },
-        });
-        expect(dispatched).toHaveLength(3);
-        expect(dispatched[2]).toMatchObject({
-          sessionId,
-          toolName: 'schematic.addText',
-          riskLevel: 'write',
-        });
+        expect(approvedDelete.isError).not.toBe(true);
+        expect(approvedDelete.structuredContent).toMatchObject({ success: true });
+        expect(dispatched).toHaveLength(4);
         const replay = await fullClient.callTool({
-          name: 'easyeda_schematic_add_text',
+          name: 'easyeda_schematic_delete_primitive',
           arguments: { ...approvedInput, remoteApprovalId: approvedId },
         });
         expect(replay.isError).toBe(true);
-        expect(dispatched).toHaveLength(3);
-
-        // Export has its OWN scope and extension-side approval. Rejecting
-        // the simulated export must not write a Gerber artifact.
-        const exportInput = { projectId: 'disposable-project' };
-        const pendingExport = await fullClient.callTool({
-          name: 'easyeda_export_gerbers',
-          arguments: exportInput,
-        });
-        expect(pendingExport.isError).toBe(true);
-        expect(pendingExport.structuredContent).toMatchObject({
-          errorCode: 'ERR_REMOTE_RELAY',
-          details: { remoteCode: 'APPROVAL_REQUIRED', approvalId: expect.any(String) },
-        });
-        const exportApprovalId = (
-          pendingExport.structuredContent as { details: { approvalId: string } }
-        ).details.approvalId;
-        expect(approvalRequests).toHaveLength(3);
-        expect(approvalRequests[2]).toMatchObject({
-          type: 'approval_request',
-          approvalId: exportApprovalId,
-          sessionId,
-          riskLevel: 'export',
-          toolName: 'easyeda_export_gerbers',
-        });
-        relay.send(
-          JSON.stringify({
-            protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
-            type: 'approval_result',
-            messageId: 'fixture-reject-export',
-            sessionId,
-            approvalId: exportApprovalId,
-            result: 'rejected',
-            timestamp: new Date().toISOString(),
-          }),
-        );
-        const deniedExport = await fullClient.callTool({
-          name: 'easyeda_export_gerbers',
-          arguments: { ...exportInput, remoteApprovalId: exportApprovalId },
-        });
-        expect(deniedExport.isError).toBe(true);
-        expect(deniedExport.structuredContent).toMatchObject({
-          errorCode: 'ERR_REMOTE_RELAY',
-          details: { remoteCode: 'APPROVAL_NOT_APPROVED' },
-        });
-        expect(dispatched).toHaveLength(3);
+        expect(dispatched).toHaveLength(4);
       } finally {
         await fullClient.close();
       }
@@ -693,7 +646,7 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
         expect(prohibitedWrite.structuredContent).toMatchObject({
           details: { remoteCode: 'SCOPE_MISSING' },
         });
-        expect(dispatched).toHaveLength(3);
+        expect(dispatched).toHaveLength(4);
       } finally {
         await selectiveClient.close();
       }
@@ -828,7 +781,7 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
           arguments: { projectId: 'disposable-project' },
         });
         expect(forbiddenRead.isError).toBe(true);
-        expect(dispatched).toHaveLength(3);
+        expect(dispatched).toHaveLength(4);
       } finally {
         await secondClient.close();
       }
@@ -868,7 +821,7 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
         name: 'easyeda_schematic_components',
         arguments: { projectId: 'disposable-project' },
       });
-      expect(dispatched).toHaveLength(3);
+      expect(dispatched).toHaveLength(4);
       expect(oldProjectRead.isError).toBe(true);
       expect(oldProjectRead.structuredContent).toMatchObject({
         errorCode: 'ERR_REMOTE_RELAY',
@@ -880,7 +833,7 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
         arguments: { projectId: 'disposable-project' },
       });
       expect(newProjectRead.isError).not.toBe(true);
-      expect(dispatched).toHaveLength(5);
+      expect(dispatched).toHaveLength(6);
 
       // If the paired extension drops off the network, the same authenticated
       // MCP client must receive an explicit failure rather than a fabricated
@@ -908,7 +861,7 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
         errorCode: 'ERR_REMOTE_RELAY',
         details: { remoteCode: 'SESSION_DISCONNECTED' },
       });
-      expect(dispatched).toHaveLength(5);
+      expect(dispatched).toHaveLength(6);
 
       // A browser cannot turn a signed read-only consent into a write grant.
       const tamperedConsent = new URL(consentUrl);

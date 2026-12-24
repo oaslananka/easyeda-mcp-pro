@@ -39,7 +39,7 @@ describe('PROFILE_DEFINITIONS', () => {
   });
 
   it('should have accurate approxToolCount for core', () => {
-    expect(PROFILE_DEFINITIONS.core.approxToolCount).toBe('84');
+    expect(PROFILE_DEFINITIONS.core.approxToolCount).toBe('85');
   });
 
   it('should have accurate approxToolCount for pro', () => {
