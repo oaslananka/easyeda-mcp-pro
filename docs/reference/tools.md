@@ -56,8 +56,8 @@ These tools are profile-gated. Set the `TOOL_PROFILE` environment variable to en
 | `easyeda_pcb_add_region`                           | `full`         | `high`   | Create a native EasyEDA PCB Region/keepout from a typed polygon and documented rule values. This is not a copper pour/zone. Success requires getAll-backed read-back; unconfirmed optional name/lineWidth values cause rollback.                                                                                              |
 | `easyeda_pcb_add_silkscreen_line`                  | `full`         | `medium` | Draw a non-electrical line on the PCB (e.g. Top/Bottom Silkscreen) for section dividers or board art — reuses the same PCB_PrimitiveLine primitive as add_track but with an empty net name, so it never appears in the netlist or ratsnest.                                                                                   |
 | `easyeda_pcb_add_text`                             | `full`         | `medium` | Place a text primitive on a PCB layer (typically Top/Bottom Silkscreen) — reference labels, section titles, assembly notes. Signature recovered from PCB_PrimitiveString: fontFamily must be a name the runtime's font list actually contains — "default" (font 45, width 6, align 3) verified live in Web 3.2.209.           |
-| `easyeda_pcb_add_track`                            | `full`         | `medium` | Draw a copper track/trace on the PCB board. A multi-point path is written as one line segment per consecutive point pair (all sharing netName, so they form one electrical track — same coordinate/name merge model as schematic wires).                                                                                      |
-| `easyeda_pcb_add_via`                              | `full`         | `high`   | Place a via to connect different copper layers on the PCB board. outerDiameter/holeSize are passed through to the native API unconverted (same native unit as x/y) — their real-world scale was not independently verified against a known physical dimension, so confirm the resulting via size visually before trusting it. |
+| `easyeda_pcb_add_track`                            | `core`         | `medium` | Draw a copper track/trace on the PCB board. A multi-point path is written as one line segment per consecutive point pair (all sharing netName, so they form one electrical track — same coordinate/name merge model as schematic wires).                                                                                      |
+| `easyeda_pcb_add_via`                              | `core`         | `high`   | Place a via to connect different copper layers on the PCB board. outerDiameter/holeSize are passed through to the native API unconverted (same native unit as x/y) — their real-world scale was not independently verified against a known physical dimension, so confirm the resulting via size visually before trusting it. |
 | `easyeda_pcb_add_zone`                             | `full`         | `high`   | Preview a strictly typed rectangular native copper-zone create plan without any bridge writes. Apply remains unavailable pending complete capability, approval, read-back and recovery gates. Existing zone write requests continue to fail closed.                                                                           |
 | `easyeda_pcb_autoroute`                            | `pro`          | `high`   | Drive EasyEDA Pro's native autorouter (PCB_Document.autoRouting, @beta) after a pre-flight check on the verified focused project and PCB (boardData merged over bridge evidence; errors block, unknown checks block unless gateMode is 'warn'), then attach DRC and a constraint report (confirmWrite required).              |
 | `easyeda_pcb_components`                           | `core`         | `low`    | List native PCB components, designators, footprints and positions. Requires exact active project UUID and a focused PCB document; mismatched or missing focus returns not_available, not a successful empty list.                                                                                                             |
@@ -69,7 +69,7 @@ These tools are profile-gated. Set the `TOOL_PROFILE` environment variable to en
 | `easyeda_pcb_floorplan`                            | `full`         | `high`   | Translate CircuitIR physical constraints (keepouts, top/bottom side, connector-edge, thermal spacing) into a component group placement plan, then optionally apply it. CircuitIR devices carry no physical dimensions, so widths/heights must be supplied per device (confirmWrite required).                                 |
 | `easyeda_pcb_import_dxf_outline`                   | `pro`          | `high`   | Draw the closed contours of an ASCII DXF inside ARTIFACT_DIR as the board outline and its cutouts on the focused PCB when it has none, then verify the measured size. Requires confirmWrite and expectedPcbUuid; refuses open or unsupported geometry and rolls back on mismatch.                                             |
 | `easyeda_pcb_import_from_schematic`                | `core`         | `medium` | Import schematic changes into the focused PCB of the active project without the confirmation dialog (PCB_Document.importChanges with force). Prefer this over easyeda_schematic_sync_to_pcb: the user does not have to click Apply. Run DRC afterwards: new nets arrive unrouted.                                             |
-| `easyeda_pcb_modify_component`                     | `full`         | `medium` | Preview or apply a PCB component transform for top/bottom side, native X/Y coordinates in mils, and rotation in degrees. Apply requires confirmation, captures a transaction snapshot, verifies fresh native read-back, and restores on mismatch. EasyEDA Pro has no independent component mirror field.                      |
+| `easyeda_pcb_modify_component`                     | `core`         | `medium` | Preview or apply a PCB component transform for top/bottom side, native X/Y coordinates in mils, and rotation in degrees. Apply requires confirmation, captures a transaction snapshot, verifies fresh native read-back, and restores on mismatch. EasyEDA Pro has no independent component mirror field.                      |
 | `easyeda_pcb_place_batch`                          | `full`         | `high`   | Compact placement results for up to 64 existing PCB components. Each apply executes the existing transactional component transform and checks native read-back. Stops at the first failure; previous successful placements are NOT rolled back as a group. Use smaller batches as needed.                                     |
 | `easyeda_pcb_place_component`                      | `full`         | `high`   | Direct PCB component creation is unavailable because the verified EasyEDA runtime does not complete PCB_PrimitiveComponent.create(). This tool fails closed. Place the part in the schematic, sync to PCB, confirm the native dialog, then reposition it with easyeda_pcb_modify_component.                                   |
 | `easyeda_pcb_place_component_group`                | `full`         | `high`   | Create a high-level, constraint-checked placement plan for a group of components and optionally apply it after explicit confirmation.                                                                                                                                                                                         |
@@ -82,7 +82,7 @@ These tools are profile-gated. Set the `TOOL_PROFILE` environment variable to en
 | `easyeda_pcb_regions`                              | `core`         | `low`    | List native PCB Region primitives separately from copper pours/zones, including layer, region rule types/name, line width, lock state, and a bounded normalized polygon representation. Read-only; no Region mutation is exposed.                                                                                             |
 | `easyeda_pcb_route_geometry_review`                | `core`         | `low`    | Read native PCB tracks/vias in 200-row pages, bounded at 1200 tracks and 600 vias, plus opt-in source-declared component-origin/pad-pair and exact native endpoint-chain observations. Incomplete/non-atomic evidence remains UNKNOWN; no DRC or fabrication approval.                                                        |
 | `easyeda_pcb_route_path_plan`                      | `full`         | `high`   | Create a high-level, constraint-checked route path plan for one net and optionally apply it after explicit confirmation.                                                                                                                                                                                                      |
-| `easyeda_pcb_set_board_outline`                    | `pro`          | `high`   | Draw a rectangular board outline (one board-outline polyline) on the focused PCB when it has none, then verify the measured size on the same PCB and project. Requires confirmWrite and expectedPcbUuid; refuses unknown geometry and verifies rollback before claiming removal.                                              |
+| `easyeda_pcb_set_board_outline`                    | `core`         | `high`   | Draw a rectangular board outline (one board-outline polyline) on the focused PCB when it has none, then verify the measured size on the same PCB and project. Requires confirmWrite and expectedPcbUuid; refuses unknown geometry and verifies rollback before claiming removal.                                              |
 | `easyeda_pcb_tracks`                               | `core`         | `low`    | List native copper track segments and net/layer geometry. Requires exact active project UUID and focused PCB; mismatched or missing focus returns not_available, not a successful empty list.                                                                                                                                 |
 | `easyeda_pcb_vias`                                 | `core`         | `low`    | List native PCB vias, nets and dimensions. Requires exact active project UUID and focused PCB; mismatched or missing focus returns not_available, not a successful empty list. Units follow native PCB coordinate scale.                                                                                                      |
 | `easyeda_pcb_zone_preflight`                       | `full`         | `low`    | Verify the live EasyEDA Pro version, focused PCB, exact net membership, supported copper layer and native zone capabilities. This is a read-only diagnostic of supported rectangular or simple closed-polyline outlines, never proof of copper continuity or permission for zone writes.                                      |
@@ -94,7 +94,7 @@ These tools are profile-gated. Set the `TOOL_PROFILE` environment variable to en
 | `easyeda_project_commit_transaction`               | `core`         | `medium` | Finalize a transaction after its writes and validation gates succeed. Commit removes rollback eligibility and releases the document transaction lock.                                                                                                                                                                         |
 | `easyeda_project_create`                           | `core`         | `medium` | Create a project and, by default, open it once EasyEDA has built its default board (schematic + PCB). Opening is refused while other documents may hold unsaved edits.                                                                                                                                                        |
 | `easyeda_project_get_transaction_status`           | `core`         | `low`    | Read transaction state, validation results, operation hashes, and rollback status without exposing captured primitive snapshots.                                                                                                                                                                                              |
-| `easyeda_project_list`                             | `core`         | `low`    | Read team-scoped EasyEDA projects and active identity. Only the active project can be verified open; unknown projects report open=null. No native project or document changes.                                                                                                                                                |
+| `easyeda_project_list`                             | `core`         | `low`    | Read team-scoped EasyEDA projects, the active project and its schematic and PCB document UUIDs for easyeda_document_activate. Only the active project can be verified open. No native project or document changes.                                                                                                            |
 | `easyeda_project_open`                             | `core`         | `medium` | Open an EasyEDA project by UUID only when no other document is open. Requires explicit write confirmation and read-back of active project. Never silently switches away from an open document.                                                                                                                                |
 | `easyeda_project_rollback_transaction`             | `core`         | `medium` | Controlled write: restore applied schematic primitive snapshots in reverse order, verify each restored hash, and report partial rollback explicitly instead of hiding inconsistencies.                                                                                                                                        |
 | `easyeda_project_save`                             | `core`         | `medium` | Save only the exact focused EasyEDA project/document. Native acknowledgment is NOT durable persistence: success=false until verified after cold reopen. On Pro 3.2.209, use GUI Ctrl+S then reopen the document to verify. Never blindly retry unverified writes.                                                             |
@@ -1865,7 +1865,7 @@ Returns a JSON object matching the schema:
 
 ## `easyeda_pcb_add_track`
 
-**Profile:** `full` | **Risk Level:** `medium`
+**Profile:** `core` | **Risk Level:** `medium`
 
 > Draw a copper track/trace on the PCB board. A multi-point path is written as one line segment per consecutive point pair (all sharing netName, so they form one electrical track — same coordinate/name merge model as schematic wires).
 
@@ -1899,7 +1899,7 @@ Returns a JSON object matching the schema:
 
 ## `easyeda_pcb_add_via`
 
-**Profile:** `full` | **Risk Level:** `high`
+**Profile:** `core` | **Risk Level:** `high`
 
 > Place a via to connect different copper layers on the PCB board. outerDiameter/holeSize are passed through to the native API unconverted (same native unit as x/y) — their real-world scale was not independently verified against a known physical dimension, so confirm the resulting via size visually before trusting it.
 
@@ -2361,7 +2361,7 @@ Returns a JSON object matching the schema:
 
 ## `easyeda_pcb_modify_component`
 
-**Profile:** `full` | **Risk Level:** `medium`
+**Profile:** `core` | **Risk Level:** `medium`
 
 > Preview or apply a PCB component transform for top/bottom side, native X/Y coordinates in mils, and rotation in degrees. Apply requires confirmation, captures a transaction snapshot, verifies fresh native read-back, and restores on mismatch. EasyEDA Pro has no independent component mirror field.
 
@@ -2904,7 +2904,7 @@ Returns a JSON object matching the schema:
 
 ## `easyeda_pcb_set_board_outline`
 
-**Profile:** `pro` | **Risk Level:** `high`
+**Profile:** `core` | **Risk Level:** `high`
 
 > Draw a rectangular board outline (one board-outline polyline) on the focused PCB when it has none, then verify the measured size on the same PCB and project. Requires confirmWrite and expectedPcbUuid; refuses unknown geometry and verifies rollback before claiming removal.
 
@@ -3324,7 +3324,7 @@ Returns a JSON object matching the schema:
 
 **Profile:** `core` | **Risk Level:** `low`
 
-> Read team-scoped EasyEDA projects and active identity. Only the active project can be verified open; unknown projects report open=null. No native project or document changes.
+> Read team-scoped EasyEDA projects, the active project and its schematic and PCB document UUIDs for easyeda_document_activate. Only the active project can be verified open. No native project or document changes.
 
 ### Input Parameters
 
@@ -3341,6 +3341,7 @@ Returns a JSON object matching the schema:
   complete: boolean;
   projects: object[];
   activeProjectId: string | null (optional);
+  activeProjectDocuments: object[] (optional);
 }
 ```
 

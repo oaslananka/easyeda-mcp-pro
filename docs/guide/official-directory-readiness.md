@@ -49,7 +49,7 @@ destructive hints. OpenAI's guidelines say per-hint justifications are no longer
 required, although its review page still mentions them. The repository registers
 **144 tools across all profiles**, but the deployed Hosted Cloud leaves
 `TOOL_PROFILE` unset, selecting the default
-**Core profile (85 registry tools)**. When the separate `MCP_APPS_ENABLED` switch is enabled, the server also
+**Core profile (89 registry tools)**. When the separate `MCP_APPS_ENABLED` switch is enabled, the server also
 advertises a read-only MCP App review tool/resource outside this registry count.
 The exact externally discovered tool inventory must be measured by the
 **authenticated production Scan Tools** action, not inferred solely from source

@@ -340,7 +340,7 @@ export function registerPcbOutlineTools(registry: ToolRegistry): void {
       'Draw a rectangular board outline (one board-outline polyline) on the focused PCB when it has ' +
       'none, then verify the measured size on the same PCB and project. Requires confirmWrite and ' +
       'expectedPcbUuid; refuses unknown geometry and verifies rollback before claiming removal.',
-    profile: 'pro',
+    profile: 'core',
     evidence: ['runtime-probe'],
     risk: 'high',
     confirmWrite: true,

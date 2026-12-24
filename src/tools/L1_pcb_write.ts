@@ -1296,7 +1296,7 @@ function registerPcbWriteTools(
       'Draw a copper track/trace on the PCB board. A multi-point path is written as one line ' +
       'segment per consecutive point pair (all sharing netName, so they form one electrical ' +
       'track — same coordinate/name merge model as schematic wires).',
-    profile: 'full',
+    profile: 'core',
     evidence: ['runtime-probe'],
     risk: 'medium',
     confirmWrite: true,
@@ -1361,7 +1361,7 @@ function registerPcbWriteTools(
       'are passed through to the native API unconverted (same native unit as x/y) — their ' +
       'real-world scale was not independently verified against a known physical dimension, so ' +
       'confirm the resulting via size visually before trusting it.',
-    profile: 'full',
+    profile: 'core',
     evidence: ['runtime-probe'],
     risk: 'high',
     confirmWrite: true,
@@ -1840,7 +1840,7 @@ function registerPcbWriteTools(
       'Preview or apply a PCB component transform for top/bottom side, native X/Y coordinates in mils, ' +
       'and rotation in degrees. Apply requires confirmation, captures a transaction snapshot, verifies fresh ' +
       'native read-back, and restores on mismatch. EasyEDA Pro has no independent component mirror field.',
-    profile: 'full',
+    profile: 'core',
     evidence: ['official-docs', 'runtime-probe'],
     risk: 'medium',
     confirmWrite: true,

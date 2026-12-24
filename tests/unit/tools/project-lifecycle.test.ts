@@ -57,7 +57,33 @@ describe('safe project lifecycle tools', () => {
     const result = await tool.handler(context, {});
     expect(tool.outputSchema.safeParse(result).success).toBe(true);
     expect(result).toMatchObject({ complete: true, projects: [{ open: true }, { open: null }] });
-    expect(call).toHaveBeenCalledExactlyOnceWith('project.list', {});
+    expect(call).toHaveBeenCalledWith('project.list', {});
+  });
+
+  it('returns the document UUIDs of the active project without a write confirmation', async () => {
+    const tool = registry.get('easyeda_project_list')!;
+    const documents = [
+      { documentId: 'page', type: 'schematic', tabId: 'page@a' },
+      { documentId: 'board', type: 'pcb', tabId: null },
+    ];
+    call
+      .mockResolvedValueOnce({ status: 'ok', complete: true, activeProjectId: 'a', projects: [] })
+      .mockResolvedValueOnce({ success: true, status: 'already_active', documents });
+    const result = await tool.handler(context, {});
+    expect(tool.outputSchema.safeParse(result).success).toBe(true);
+    expect(result).toMatchObject({ activeProjectDocuments: documents });
+    // Without confirmWrite the extension can only describe an already active project.
+    expect(call).toHaveBeenLastCalledWith('project.open', { projectId: 'a' });
+  });
+
+  it('keeps the project list when the active project documents cannot be read', async () => {
+    const tool = registry.get('easyeda_project_list')!;
+    call
+      .mockResolvedValueOnce({ status: 'ok', complete: true, activeProjectId: 'a', projects: [] })
+      .mockRejectedValueOnce(new Error('focus changed'));
+    const result = await tool.handler(context, {});
+    expect(result).toMatchObject({ status: 'ok', complete: true });
+    expect(result).not.toHaveProperty('activeProjectDocuments');
   });
 
   it('never guesses a complete project list on a bridge/contract failure', async () => {
