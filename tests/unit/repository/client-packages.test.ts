@@ -114,8 +114,23 @@ describe('Claude plugin bundle', () => {
 
   it('references the same Hosted URL as the connector and runs nothing locally', () => {
     expect(json(`${root}/.mcp.json`)).toEqual({
-      mcpServers: { easyeda: { type: 'http', url: MCP_URL } },
+      mcpServers: { 'oaslananka-easyeda': { type: 'http', url: MCP_URL } },
     });
+  });
+
+  it('names its maker next to the EasyEDA brand, as the directory policy asks', () => {
+    const plugin = json(`${root}/.claude-plugin/plugin.json`);
+    expect(plugin.displayName).toBe('Unofficial EasyEDA MCP Pro by oaslananka');
+    expect(read(`${root}/README.md`)).toMatch(/^# Unofficial EasyEDA MCP Pro by oaslananka\r?\n/);
+  });
+
+  it('tells nobody to set up a server that the plugin does not declare', () => {
+    // The directory refuses text that sends people to a second, undeclared MCP server.
+    for (const path of files(root).filter((file) => !file.endsWith('.png'))) {
+      expect(read(path), path).not.toMatch(
+        /Local MCP|getting-started|server setup|mcp add|\bnpx\b/i,
+      );
+    }
   });
 
   it('has the manifest, README, licence and icon the directory checks', () => {

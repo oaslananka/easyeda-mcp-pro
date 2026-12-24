@@ -1,6 +1,6 @@
 ---
 name: easyeda-workflow
-description: End-to-end EasyEDA Pro workflow guidance for setup, inspection, controlled writes, exports, and reporting through EasyEDA MCP Pro.
+description: End-to-end EasyEDA Pro workflow guidance for connection checks, inspection, controlled writes, exports, and reporting through EasyEDA MCP Pro.
 ---
 
 # EasyEDA Workflow Skill
@@ -13,7 +13,7 @@ This skill is specific to `oaslananka/easyeda-mcp-pro` and must stay aligned wit
 
 Use this skill for:
 
-- EasyEDA MCP server setup and health checks
+- EasyEDA connection and health checks
 - Bridge extension connectivity checks
 - Project inspection
 - Schematic and PCB read-only review
