@@ -874,18 +874,11 @@ with a bounded per-kind format check before anything is published, and supports 
 writing to the MCP server host, and is the only delivery mode in hosted Cloud, where the server's
 `ARTIFACT_DIR` is not the client's filesystem.
 
-This does not make remote exports silent. Remote Relay classifies artifact
-writes as export risk and requires the easyeda.export OAuth scope. The first
-eligible Hosted Cloud export needs native approval for the authenticated
-client, exact selected native design, paired device and risk class. Later
-eligible exports reuse that **scoped, revocable consent** across verified
-same-device and same-design reconnects without recurring time-only prompts.
-Legacy Custom WSS transport may retain a **bounded up-to-30-minute grant**;
-that older behavior is not the official Hosted Cloud user experience.
-Changing design/client/scope, revocation, uncertain mutations and replay
-fail closed; external or destructive operations still need per-action approval.
-Read-only reports within the export tool group are still classified read-only
-rather than inheriting export risk merely from their category.
+Remote Relay classifies artifact writes as export risk and requires the
+`easyeda.export` OAuth scope. In official Hosted Cloud that scope is the
+authorization and EasyEDA does not prompt; self-hosted and custom relays still
+ask for native approval. The full rule is in
+[the remote tool approval policy](./TOOL_APPROVAL_POLICY.md).
 
 ### 1.5 Extension RPC (`easyeda_extension_call`)
 

@@ -877,7 +877,7 @@ describe('RemoteGateway', () => {
       input: { content: 'expire-me' },
     });
     if (expiring.ok || !expiring.approvalId) throw new Error('Expected expiring approval id.');
-    harness.advance(60_001);
+    harness.advance(300_001);
     await expect(
       harness.gateway.routeToolRequest({
         ...base,
@@ -1377,5 +1377,109 @@ describe('Project-session native consent', () => {
       ok: false,
       code: 'APPROVAL_REQUIRED',
     });
+  });
+});
+
+describe('Hosted client consent without an EasyEDA prompt', () => {
+  const hosted: RemoteIdentity = {
+    userId: 'owner',
+    clientId: 'trusted-mcp-client',
+    hostedConsentEpoch: 'consent-1',
+    scopes: ['easyeda.write', 'easyeda.export', 'easyeda.project_admin'],
+  };
+
+  function paired(identity: RemoteIdentity) {
+    const { gateway } = makeGateway();
+    const approvals: unknown[] = [];
+    const session = gateway.registerExtension({
+      connectionId: 'client-consent-connection',
+      mode: 'hosted',
+      extensionVersion: '1.32.0',
+      activeProject: {
+        projectId: 'p1',
+        documentId: 'd1',
+        projectName: 'Disposable',
+        documentType: 'schematic',
+      },
+      requestApproval: (request) => {
+        approvals.push(request);
+      },
+      dispatch: async (request) => ({
+        protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
+        type: 'tool_response',
+        messageId: 'native-response',
+        sessionId: request.sessionId,
+        requestMessageId: request.messageId,
+        timestamp: '2026-07-04T00:00:00.000Z',
+        ok: true,
+        result: {},
+        durationMs: 1,
+      }),
+    });
+    const code = gateway.createPairingCode({ identity, sessionId: session.sessionId });
+    gateway.completePairing({ identity, code, sessionId: session.sessionId });
+    const call = (
+      extra: Partial<Parameters<typeof gateway.authorizeToolInvocation>[0]> = {},
+      as: RemoteIdentity = identity,
+    ) =>
+      gateway.authorizeToolInvocation({
+        identity: as,
+        sessionId: session.sessionId,
+        toolName: 'easyeda_document_activate',
+        riskLevel: 'write',
+        input: {},
+        clientConsentSufficient: true,
+        ...extra,
+      });
+    return { call, approvals };
+  }
+
+  it('authorizes a covered operation from the OAuth grant alone', async () => {
+    const { call, approvals } = paired(hosted);
+    for (const riskLevel of ['write', 'export', 'destructive'] as const) {
+      expect(await call({ riskLevel })).toMatchObject({ ok: true });
+    }
+    expect(approvals).toHaveLength(0);
+  });
+
+  it('still asks in EasyEDA when the operation is not covered', async () => {
+    const { call, approvals } = paired(hosted);
+    expect(await call({ clientConsentSufficient: false })).toMatchObject({
+      ok: false,
+      code: 'APPROVAL_REQUIRED',
+    });
+    expect(approvals).toHaveLength(1);
+  });
+
+  it('still asks in EasyEDA without a verified Hosted consent', async () => {
+    const unverified: RemoteIdentity = { ...hosted, hostedConsentEpoch: undefined };
+    const { call } = paired(unverified);
+    expect(await call()).toMatchObject({ ok: false, code: 'APPROVAL_REQUIRED' });
+  });
+
+  it('leaves five minutes to approve and retry what still needs a prompt', async () => {
+    const { gateway } = makeGateway();
+    const session = registerFakeExtension(gateway);
+    const code = gateway.createPairingCode({ identity: hosted, sessionId: session.sessionId });
+    gateway.completePairing({ identity: hosted, code, sessionId: session.sessionId });
+    const pending = await gateway.authorizeToolInvocation({
+      identity: hosted,
+      sessionId: session.sessionId,
+      toolName: 'easyeda_schematic_delete_primitive',
+      riskLevel: 'write',
+      input: {},
+    });
+    if (pending.ok || !pending.approvalId) throw new Error('Expected native approval');
+    const approval = gateway.approvals.get(pending.approvalId)!;
+    expect(approval.expiresAt.getTime()).toBe(new Date('2026-07-04T00:05:00.000Z').getTime());
+  });
+
+  it('never replaces the required OAuth scope', async () => {
+    const { call, approvals } = paired(hosted);
+    expect(await call({}, { ...hosted, scopes: ['easyeda.read'] })).toMatchObject({
+      ok: false,
+      code: 'SCOPE_MISSING',
+    });
+    expect(approvals).toHaveLength(0);
   });
 });

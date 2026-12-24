@@ -2,6 +2,10 @@
 
 Remote tool approval protects the user from unintended project changes when a cloud MCP client or self-hosted remote endpoint controls an active EasyEDA session.
 
+The risk level decides which OAuth scope a call needs. Whether EasyEDA also prompts depends on the
+deployment: see [Hosted Cloud](#hosted-cloud-permissions-instead-of-prompts). The "Default behavior"
+column below describes self-hosted and custom relay deployments.
+
 ## Risk levels
 
 | Risk level  | Examples                                                                                                                                                               | Default behavior                                                         |
@@ -24,30 +28,48 @@ The tool's documentation group is not an authorization decision. The runtime res
 Local `confirmWrite` protects EasyEDA design mutations. Remote export approval protects artifact
 creation across a network trust boundary. They are deliberately separate controls.
 
-## Scoped routine authorization (Hosted Cloud)
+## Hosted Cloud: permissions instead of prompts
+
+In the official Hosted Cloud the owner grants `easyeda.read`, `easyeda.write`, `easyeda.export` and
+`easyeda.project_admin` separately on the OAuth consent screen, and the AI app applies its own
+per-tool permissions on top. For reviewed operations covered by those scopes **EasyEDA does not ask
+again**:
+
+- analysis and checks that change nothing (DRC, ERC, BOM validation and similar);
+- local exports (Gerber, BOM, PDF, netlist, pick-and-place, 3D);
+- opening, activating and creating projects and documents, and document transactions;
+- schematic placement, wiring, properties and layout;
+- PCB placement, routing, outline, copper and updating the PCB from the schematic.
+
+EasyEDA still asks, once per call, before:
+
+- deleting components or primitives, including a batch that contains a deletion;
+- closing a project;
+- changing library metadata;
+- raw API or code execution;
+- external actions, and any tool that has not been reviewed.
+
+The exact list is `CLIENT_CONSENT_OPERATIONS` in `src/tools/registry.ts`, taken from trusted tool
+metadata, never from an MCP argument. A new mutating tool keeps the EasyEDA prompt until it is added
+there. This skips only the prompt: the gateway still checks the OAuth identity, consent generation
+and scopes, the paired device, the selected native document and `confirmWrite=true` on every call,
+and it issues the same one-use invocation grant. The trade-off is that an AI app holding Write can
+change the open design without a second confirmation inside EasyEDA.
+
+A prompt that is shown stays valid for five minutes. It is bound to the exact call, and the MCP
+client retries that call once with `remoteApprovalId`.
+
+## Scoped routine authorization (self-hosted and custom relays)
 
 For explicitly allowlisted **routine design edits** and **local artifact exports**, one EasyEDA
 native approval may authorize further eligible calls from the **same authenticated OAuth client**
 to the **same paired device and selected native design**, while that authorization remains valid.
-Writes and exports are independent grants. On the current source implementation, verified
-Hosted Cloud consent has no fixed 30-minute prompt interval. Legacy/custom transport retains
-its bounded grant behavior.
+Writes and exports are independent grants with a bounded duration.
 
-The initial MCP invocation still gets `APPROVAL_REQUIRED`. The native confirmation explicitly
-describes the selected project and reusable scope. The MCP client retries the original
-unchanged invocation once with `remoteApprovalId`; later eligible routine calls can proceed
-without new native prompts. Ordinary transport rotation, including gateway restart, preserves
-only an already authorized, exactly matching device and native document. Explicit removal,
-changed selection, or a different OAuth consent generation does not inherit that grant.
-An explicitly reused/stale `remoteApprovalId` never bypasses replay protection.
-Pending approvals and one-use invocation grants remain expiring and session-bound.
-
-This is **not** a bearer credential. The gateway rechecks the current OAuth identity, consent
-generation and scopes, paired device, selected native document, and trusted tool metadata on
-every invocation. A refreshed valid OAuth token with the same verified consent generation may
-reuse native consent; an expired or revoked token cannot authorize a call. Different clients,
-changed scope/consent, unknown native UUIDs, and high-risk tools do not inherit approval. Each
-call still requires the normal tool-side `confirmWrite=true` when applicable. The source implementation stores exact selection and scoped consent in Hosted SQLite. A native mutation with no terminal response invalidates selection on reconnect; inspect its result before retrying.
+This is **not** a bearer credential. The gateway rechecks identity, scopes, paired device, selected
+native document and trusted tool metadata on every invocation. Different clients, changed scope,
+unknown native UUIDs and high-risk tools do not inherit approval. A native mutation with no terminal
+response invalidates selection on reconnect; inspect its result before retrying.
 Refer to the [canonical Remote Relay status](./REMOTE_RELAY_STATUS.md) for deployed behavior.
 
 The reviewable allowlist includes routine schematic edits and project save, normal PCB trace
@@ -68,7 +90,7 @@ Gerber, pick-and-place, PDF, netlist, 3D, ODB++ and DSN exports deliver bounded
 inline bytes (up to 1 MiB) over Remote Relay, never shared server file paths.
 Local delivery creates new files without overwriting: an explicit existing
 destination is refused; default-name collisions receive a unique filename.
-The export scope and independent native approval still apply. BOM local
+The export scope still applies. BOM local
 native file delivery and fabrication-package folder replacement have distinct
 overwrite-capable contracts and are advertised accordingly. The latter is
 local-only. Neither a valid export nor a successful checksum is fabrication
@@ -100,15 +122,16 @@ A previous approval must not authorize a materially different input payload.
 ## Default policy
 
 - Read tools: no prompt after auth and pairing.
-- Beginning a document transaction reserves an exclusive write lock. It requires
-  project-write capability and the remote write approval boundary, even though
-  creating an empty transaction does not edit a native primitive. Transaction
-  status and validation remain read-only; actual rollback retains its native
-  approval requirements.
-- Allowlisted routine writes: one native approval per authenticated client and native project session (subject to the verified client, device, and selected design).
-- Local artifact exports: a separate first native approval per authenticated client and native project session (subject to the verified client, device, and selected design).
-- Other writes/exports: require a fresh native approval per action.
-- Destructive/external actions: require stronger per-action approval or remain disabled.
+- Official Hosted Cloud: reviewed operations covered by the granted scopes run without a prompt;
+  the sensitive operations listed above prompt once per call.
+- Self-hosted and custom relays:
+  - Beginning a document transaction reserves an exclusive write lock. It requires project-write
+    capability and the remote write approval boundary, even though creating an empty transaction
+    does not edit a native primitive. Transaction status and validation remain read-only.
+  - Allowlisted routine writes and, separately, local artifact exports: one native approval per
+    authenticated client and native project session.
+  - Other writes and exports: a fresh native approval per action.
+  - Destructive and external actions: stronger per-action approval, or disabled.
 
 ## Audit events
 

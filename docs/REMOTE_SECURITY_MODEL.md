@@ -38,16 +38,16 @@ EasyEDA Web page
 
 ## Required controls
 
-| Control           | Requirement                                                                                         |
-| ----------------- | --------------------------------------------------------------------------------------------------- |
-| Authentication    | Every non-loopback HTTP listener requires valid OAuth/JWKS authentication regardless of `NODE_ENV`. |
-| Pairing           | A remote user must be paired with exactly one active extension session before tool routing.         |
-| Session isolation | A user must never access another user's EasyEDA session.                                            |
-| Authorization     | Tool scopes separate read, write, export, and project administration actions.                       |
-| Approval          | Write, export, and destructive actions require explicit approval according to policy.               |
-| Origin validation | Public HTTP endpoints require an explicit non-wildcard allowlist; CORS never replaces auth.         |
-| Safe defaults     | Public binding fails closed without complete OAuth settings and allowed-origin configuration.       |
-| Audit             | Remote requests record structured events without secrets or raw design payloads by default.         |
+| Control           | Requirement                                                                                              |
+| ----------------- | -------------------------------------------------------------------------------------------------------- |
+| Authentication    | Every non-loopback HTTP listener requires valid OAuth/JWKS authentication regardless of `NODE_ENV`.      |
+| Pairing           | A remote user must be paired with exactly one active extension session before tool routing.              |
+| Session isolation | A user must never access another user's EasyEDA session.                                                 |
+| Authorization     | Tool scopes separate read, write, export, and project administration actions.                            |
+| Approval          | Write, export and destructive actions require their scope; EasyEDA approval follows the approval policy. |
+| Origin validation | Public HTTP endpoints require an explicit non-wildcard allowlist; CORS never replaces auth.              |
+| Safe defaults     | Public binding fails closed without complete OAuth settings and allowed-origin configuration.            |
+| Audit             | Remote requests record structured events without secrets or raw design payloads by default.              |
 
 ## Scope model
 
@@ -58,7 +58,8 @@ Recommended initial scopes:
 - `easyeda.export`
 - `easyeda.project_admin`
 
-Read tools require `easyeda.read`. Project-changing tools require the relevant stronger scope and approval.
+Read tools require `easyeda.read`. Project-changing tools require the relevant stronger scope, and approval where the
+[approval policy](./TOOL_APPROVAL_POLICY.md) asks for it.
 
 ### Tool risk and scope precedence
 
@@ -74,7 +75,7 @@ The resulting scopes are `easyeda.read`, `easyeda.write`, `easyeda.export`, and
 `easyeda.project_admin`, respectively. `confirmWrite` is a mutation acknowledgement control; it must
 never downgrade a high-risk tool from `destructive` to `write`. Consequently, an identity with only
 `easyeda.write` cannot invoke a high-risk tool even when the user has supplied `confirmWrite: true`;
-`easyeda.project_admin` and the applicable approval are required.
+`easyeda.project_admin` is required, plus any approval the policy asks for.
 
 ## Hosted responsibilities
 

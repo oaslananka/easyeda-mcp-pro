@@ -82,8 +82,8 @@ client supplies `Mcp-Method`, per-request version metadata and no
    Verify that the project and account identity match the intended native editor.
    Focus changes within a followed editor update the selected document after its
    verified heartbeat. Start a new tool call after switching; an in-flight call
-   cannot silently continue on a different design. Previous write/export approvals
-   do not transfer. An unknown focus or unresolved native mutation stops routing;
+   cannot silently continue on a different design. A pending approval does not
+   transfer. An unknown focus or unresolved native mutation stops routing;
    after an ambiguous write, inspect the editor and explicitly select the design
    again. Existing fixed selections stay fixed until the owner changes them.
 3. Link the agent using only `easyeda.read`; first call `easyeda_health_check`.
@@ -95,7 +95,7 @@ client supplies `Mcp-Method`, per-request version metadata and no
    tenant isolation is covered separately by synthetic automated regression tests,
    not a mandatory long-running manual prerequisite for a usable owner workflow.
 5. For a separately authorized disposable write, require native
-   `confirmWrite` and remote one-time approval, then cold-reopen the design
+   `confirmWrite`, then cold-reopen the design
    to verify disk persistence. Do not treat an API response `true` or an
    in-memory change as proof.
 

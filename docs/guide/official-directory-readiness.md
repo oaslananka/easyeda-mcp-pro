@@ -49,7 +49,7 @@ destructive hints. OpenAI's guidelines say per-hint justifications are no longer
 required, although its review page still mentions them. The repository registers
 **144 tools across all profiles**, but the deployed Hosted Cloud leaves
 `TOOL_PROFILE` unset, selecting the default
-**Core profile (84 registry tools)**. When the separate `MCP_APPS_ENABLED` switch is enabled, the server also
+**Core profile (85 registry tools)**. When the separate `MCP_APPS_ENABLED` switch is enabled, the server also
 advertises a read-only MCP App review tool/resource outside this registry count.
 The exact externally discovered tool inventory must be measured by the
 **authenticated production Scan Tools** action, not inferred solely from source
@@ -190,18 +190,18 @@ and user controls in the privacy materials.
 Submit as an **MCP connector** with the URL `https://easyeda-mcp-pro.oaslananka.dev/mcp`. These are the form values;
 the slug cannot be changed after publication.
 
-| Field          | Value                                                                                                                                               |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server name    | Unofficial EasyEDA MCP Pro by oaslananka                                                                                                            |
-| One-liner      | Review your open EasyEDA Pro schematic or PCB: components, nets, BOM and checks. Changes need your approval in EasyEDA. Unofficial and open source. |
-| URL slug       | oaslananka-easyeda                                                                                                                                  |
-| Website        | https://easyeda-mcp-pro.oaslananka.dev                                                                                                              |
-| Documentation  | https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html                                                                         |
-| Privacy        | https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html                                                                         |
-| Support        | https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-support.html                                                                              |
-| Icon           | `docs/public/logo-512.png`                                                                                                                          |
-| Authentication | Always required; OAuth with a client ID metadata document (CIMD)                                                                                    |
-| Use            | Reads and writes. Needs EasyEDA Pro with the bridge extension and a free Cloud account.                                                             |
+| Field          | Value                                                                                                                                                 |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server name    | Unofficial EasyEDA MCP Pro by oaslananka                                                                                                              |
+| One-liner      | Review your open EasyEDA Pro schematic or PCB: components, nets, BOM and checks. Deletions need your approval in EasyEDA. Unofficial and open source. |
+| URL slug       | oaslananka-easyeda                                                                                                                                    |
+| Website        | https://easyeda-mcp-pro.oaslananka.dev                                                                                                                |
+| Documentation  | https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html                                                                           |
+| Privacy        | https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html                                                                           |
+| Support        | https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-support.html                                                                                |
+| Icon           | `docs/public/logo-512.png`                                                                                                                            |
+| Authentication | Always required; OAuth with a client ID metadata document (CIMD)                                                                                      |
+| Use            | Reads and writes. Needs EasyEDA Pro with the bridge extension and a free Cloud account.                                                               |
 
 Description:
 

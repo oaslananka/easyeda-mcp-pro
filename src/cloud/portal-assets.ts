@@ -695,6 +695,11 @@ export const CLOUD_JS = String.raw`
         name: 'Claude', instructions: 'In Claude, open Customize → Connectors → Add custom connector. Paste this URL, then authorize Read.',
         link: 'https://claude.ai/', linkText: 'Open Claude', format: 'url',
       },
+      antigravity: {
+        name: 'Antigravity', instructions: 'For Google Gemini models. Run this command in a terminal with Antigravity CLI, or add the URL under MCP servers in the Antigravity app, then approve Read access. The Gemini chat app itself cannot connect yet.',
+        link: 'https://antigravity.google/docs/mcp', linkText: 'Antigravity MCP guide', format: 'command',
+        command: 'agy mcp add --type http easyeda-mcp-pro ',
+      },
       cursor: {
         name: 'Cursor', instructions: 'Add the remote MCP server in Cursor. Use one-click install where supported, then complete the OAuth Read approval.',
         link: 'https://cursor.com/docs/mcp', linkText: 'Cursor MCP guide', format: 'cursor',
@@ -702,6 +707,7 @@ export const CLOUD_JS = String.raw`
       codex: {
         name: 'Codex', instructions: 'Run this command in a terminal with Codex installed. Codex will open OAuth when you connect.',
         link: 'https://developers.openai.com/codex/mcp', linkText: 'Codex MCP guide', format: 'command',
+        command: 'codex mcp add easyeda-mcp-pro --url ',
       },
       other: {
         name: 'MCP client', instructions: 'Add a remote HTTP MCP server in your app with this URL and authorize Read access. Your client must support the server OAuth flow.',
@@ -889,12 +895,12 @@ export const CLOUD_JS = String.raw`
         const button = get('client-' + name);
         if (button) button.setAttribute('aria-pressed', String(name === key));
       });
-      const text = choice.format === 'command' ? 'codex mcp add easyeda-mcp-pro --url ' + mcpUrl :
+      const text = choice.format === 'command' ? choice.command + mcpUrl :
         choice.format === 'cursor' ? JSON.stringify({url:mcpUrl}, null, 2) : mcpUrl;
       setText('client-instructions-title', 'Connect ' + choice.name);
       setText('client-instructions', choice.instructions);
       setText('client-config', text);
-      setText('copy-client-config', choice.format === 'command' ? 'Copy Codex command' : choice.format === 'cursor' ? 'Copy Cursor config' : 'Copy server URL');
+      setText('copy-client-config', choice.format === 'command' ? 'Copy command' : choice.format === 'cursor' ? 'Copy Cursor config' : 'Copy server URL');
       const link = get('open-client');
       if (link) {
         link.href = choice.link;
@@ -967,7 +973,7 @@ export const CLOUD_JS = String.raw`
         });
         await refreshExtensions();
         setText('notice', hasSelectedDesign && designMatches(selected, device)
-          ? followActive ? 'Following this editor. Native approvals reset when the focused design changes.' : 'Document selected. MCP calls will target this extension and its currently focused document.'
+          ? followActive ? 'Following this editor. Changes go to the design you have focused.' : 'Document selected. MCP calls will target this extension and its currently focused document.'
           : 'Selection changed or could not be verified. Check the current design before using MCP.');
       } catch(error) {
         if (error?.status === 404) {
@@ -1226,8 +1232,8 @@ export const CLOUD_JS = String.raw`
           info.appendChild(el('p', 'client-permission-help', absent.length
             ? 'This app cannot ' + (absent.length === 2 ? 'change your design or export files' : canWrite ? 'export files' : 'change your design') +
               '. To allow it, open Manage access, choose Revoke access, connect the app again and tick ' + absent.join(' and ') +
-              ' on the approval screen. EasyEDA still asks for your approval first.'
-            : 'Write and export are authorized. Routine edits and local exports each need one native approval for the selected design and MCP client; those grants remain until revoked or access/selection changes. High-risk actions still require individual approval.'));
+              ' on the approval screen.'
+            : 'Write and export are authorized. EasyEDA asks again only before deletions and other sensitive actions.'));
           card.appendChild(info);
           const manage = el('details', 'client-manage');
           manage.appendChild(el('summary', '', 'Manage access'));
@@ -1237,7 +1243,7 @@ export const CLOUD_JS = String.raw`
           });
           manage.appendChild(permissions);
           manage.appendChild(el('p', 'client-permission-help',
-            'To change what this app may do, revoke its access and connect the app again. Revoking the app or the editor ends access. An EasyEDA approval covers only this app and the selected design; high-risk actions always ask again.'));
+            'To change what this app may do, revoke its access and connect the app again. Revoking the app or the editor ends access.'));
           if (typeof consent.id === 'string') {
             const revoke = el('button', 'btn danger small', 'Revoke access');
             revoke.type = 'button';

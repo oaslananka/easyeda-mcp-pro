@@ -593,6 +593,18 @@ function approvalActionLabel(toolName: string, input: unknown): string | undefin
   return parsed.success ? `MCP tool (service topic: ${parsed.data.topic})` : undefined;
 }
 
+/** A verified Hosted OAuth grant covers this operation, so EasyEDA does not prompt. */
+function consentedInClient(
+  input: { clientConsentSufficient?: boolean; identity?: RemoteIdentity; riskLevel: string },
+  effectiveRisk: RemoteRiskLevel,
+  session: { mode: string },
+): boolean {
+  if (input.clientConsentSufficient !== true || session.mode !== 'hosted') return false;
+  // A risk the server raised above the tool's own declaration still prompts.
+  if (effectiveRisk !== input.riskLevel) return false;
+  return Boolean(input.identity?.clientId && input.identity.hostedConsentEpoch);
+}
+
 function sessionConsentEligible(
   input: { sessionApprovalEligible?: boolean; riskLevel: RemoteRiskLevel },
   effectiveRisk: RemoteRiskLevel,
@@ -658,7 +670,8 @@ export class RemoteGateway {
     this.now = options.now ?? (() => new Date());
     this.makeId = options.makeId ?? (() => randomUUID());
     this.hashInput = options.hashInput ?? defaultHashInput;
-    this.approvalTtlMs = options.approvalTtlMs ?? 60_000;
+    // Long enough to notice the EasyEDA prompt, decide and let the AI app retry.
+    this.approvalTtlMs = options.approvalTtlMs ?? 300_000;
     this.projectSessionGrantTtlMs = options.projectSessionGrantTtlMs ?? 30 * 60_000;
     this.router = options.router ?? new RemoteSessionRouter(this.now, this.makeId);
     this.approvals = options.approvals ?? new ApprovalStore();
@@ -1649,6 +1662,8 @@ export class RemoteGateway {
     approvalId?: string;
     /** Trusted tool-registry metadata, never a client-supplied MCP argument. */
     sessionApprovalEligible?: boolean;
+    /** Trusted tool-registry metadata: the OAuth grant alone covers this Hosted operation. */
+    clientConsentSufficient?: boolean;
   }): Promise<RemoteGatewayAuthorizationResult> {
     const effectiveRisk = this.resolveEffectiveRisk(input.toolName, input.riskLevel);
     const scopeFailure = this.dispatchScopeFailure(input, effectiveRisk);
@@ -1674,7 +1689,8 @@ export class RemoteGateway {
     const reusable = Boolean(
       consentEligible && this.hasProjectSessionGrant(identity, route.session, effectiveRisk, now),
     );
-    if (!input.approvalId && !reusable) {
+    const authorized = reusable || consentedInClient(input, effectiveRisk, route.session);
+    if (!input.approvalId && !authorized) {
       return await this.requestRemoteApproval({
         identity,
         session: route.session,

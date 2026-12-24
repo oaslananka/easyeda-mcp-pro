@@ -270,10 +270,10 @@ export function registerProjectLifecycleTools(registry: Pick<ToolRegistry, 'regi
     name: 'easyeda_pcb_import_from_schematic',
     title: 'Update the focused PCB from its schematic',
     description:
-      'Import schematic changes into the focused PCB of the active project without the confirmation dialog (PCB_Document.importChanges with force). Run DRC afterwards: new nets arrive unrouted.',
-    profile: 'pro',
+      'Import schematic changes into the focused PCB of the active project without the confirmation dialog (PCB_Document.importChanges with force). Prefer this over easyeda_schematic_sync_to_pcb: the user does not have to click Apply. Run DRC afterwards: new nets arrive unrouted.',
+    profile: 'core',
     evidence: ['official-docs', 'runtime-probe'],
-    risk: 'high',
+    risk: 'medium',
     sideEffect: 'design-mutation',
     confirmWrite: true,
     group: 'project',
