@@ -8,6 +8,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -440,6 +441,30 @@ describe.skipIf(!enabled)('Hosted Cloud image follower', () => {
     expect(result.stdout + result.stderr).toBe('');
     expect(head()).toBe(first);
     expectNothingWritten();
+  });
+
+  it('deletes its database backups after 30 days, even when nothing new was published', () => {
+    const folder = join(deploy, 'backups');
+    mkdirSync(folder);
+    const aged = (name: string, days: number) => {
+      const file = join(folder, name);
+      writeFileSync(file, '');
+      const taken = new Date(Date.now() - days * 86_400_000);
+      utimesSync(file, taken, taken);
+    };
+    aged('hosted-cloud-pre-upgrade-20000101T000000Z.sqlite', 30.5);
+    aged('hosted-cloud-pre-upgrade-20000102T000000Z.sqlite', 29.5);
+    aged('operator-export.sqlite', 90);
+    publish({ channel: 'a'.repeat(64) });
+
+    const result = follow();
+
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout + result.stderr).toBe('');
+    expect(backups().sort()).toEqual([
+      'hosted-cloud-pre-upgrade-20000102T000000Z.sqlite',
+      'operator-export.sqlite',
+    ]);
   });
 
   it('does not retry an image that failed after changing the deployment', () => {
