@@ -760,6 +760,21 @@ export function createHttpTransport(
     return belongsToMcpClient(req, res, session) ? session : undefined;
   };
 
+  // A restart forgets every session, and some apps answer the 404 by signing in
+  // again without their token. The token on this request already authorizes it,
+  // so serve it on a one-off server instead of refusing the forgotten ID.
+  const serveForgottenSession = async (
+    req: Request,
+    res: Response,
+    serverFactory: () => McpServer,
+  ): Promise<void> => {
+    const oneOff = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
+    const server = serverFactory();
+    res.once('close', () => void server.close().catch(() => undefined));
+    await server.connect(oneOff);
+    await oneOff.handleRequest(req, res, req.body);
+  };
+
   const createMcpSession = async (req: Request, res: Response): Promise<void> => {
     const serverFactory = options.serverFactory;
     if (!serverFactory) {
@@ -825,6 +840,10 @@ export function createHttpTransport(
 
     const sessionId = getMcpSessionId(req);
     if (sessionId) {
+      if (options.hostedAuth && !sessions.has(sessionId)) {
+        await serveForgottenSession(req, res, options.serverFactory);
+        return;
+      }
       const session = sessionForRequest(req, res);
       if (session) await session.transport.handleRequest(req, res, req.body);
       return;
