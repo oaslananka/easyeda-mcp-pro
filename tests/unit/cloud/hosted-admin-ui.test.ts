@@ -19,6 +19,14 @@ function fakeElement(tag: string) {
     disabled: false,
     hidden: false,
     children: [] as any[],
+    focused: 0,
+    scrolled: 0,
+    focus() {
+      this.focused += 1;
+    },
+    scrollIntoView() {
+      this.scrolled += 1;
+    },
     attributes: {} as Record<string, string>,
     appendChild(child: any) {
       this.children.push(child);
@@ -195,6 +203,30 @@ describe('Hosted admin view', () => {
     await view.open();
     expect(text(view.panel())).toContain('<b>agent</b>');
     expect(view.panel().hidden).toBe(false);
+  });
+
+  it('brings an opened account into view, but not on a later refresh', async () => {
+    const view = await run();
+    await view.open();
+    const heading = find(view.panel(), (node) => node.tag === 'h3')!;
+    expect(heading.focused).toBe(1);
+    expect(view.panel().scrolled).toBe(1);
+    await view.byId('admin-refresh').fire('click');
+    expect(view.panel().scrolled).toBe(1);
+  });
+
+  it('labels each cell so the table can stack on a phone', async () => {
+    const view = await run();
+    const cells = view.byId('admin-accounts').children[0]!.children;
+    expect(cells.map((cell: Element) => cell.attributes['data-label'])).toEqual([
+      'Account',
+      'Status',
+      'Editors',
+      'AI apps',
+      'Calls this month',
+      'Last sign-in',
+      'Joined',
+    ]);
   });
 
   it('searches with an encoded term and pages forward', async () => {

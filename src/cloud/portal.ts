@@ -168,7 +168,7 @@ const account = (isAdmin = false): string =>
 <div class="workspace-grid" id="workspace-grid">
 <section class="panel device-panel" data-workspace-view="extensions-title" aria-labelledby="extensions-title">
 <div class="section-heading"><div><p class="section-kicker">CONNECTED WORKSPACE</p><h2 id="extensions-title" tabindex="-1">Connected editors <span class="count" id="device-count" aria-live="polite">—</span></h2></div>
-<div class="heading-actions"><a class="btn small" id="nav-connect-device" href="#pair-title">Connect editor</a><button class="btn subtle small" id="refresh-extensions" type="button">↻ Refresh</button></div></div>
+<div class="heading-actions"><a class="btn secondary small" id="nav-connect-device" href="#pair-title">Connect editor</a><button class="btn subtle small" id="refresh-extensions" type="button">↻ Refresh</button></div></div>
 <p class="section-description">Each connection represents an EasyEDA editor. Follow its active design automatically, or pin one schematic or PCB. Changing designs never transfers native write or export approvals.</p>
 <div id="extensions" class="device-list" aria-live="polite"><div class="empty">Checking editor connections…</div></div>
 </section>
@@ -282,7 +282,7 @@ function consent(clientName: string, redirectHost: string, scopeList: string[]):
     const selected = defaultScopes.has(scope) ? ' checked' : '';
     return `<li><label class="scope-option"><input type="checkbox" name="cloud-scope" value="${escaped(scope)}"${selected}><span><strong>${escaped(title)}</strong><small>${escaped(detail)}</small><code>${escaped(scope)}</code></span></label></li>`;
   };
-  const basicPermissions = new Set(['openid', 'profile', 'email', 'easyeda.read']);
+  const basicPermissions = new Set([...defaultScopes, 'offline_access']);
   const permissions = scopeList
     .filter((scope) => basicPermissions.has(scope))
     .map(scopeOption)
@@ -299,7 +299,7 @@ function consent(clientName: string, redirectHost: string, scopeList: string[]):
 <p class="muted">After approval, the client returns to: <strong>${escaped(redirectHost)}</strong></p>
 <p class="muted">Start with Read access. Add more permissions only if your AI client needs them.</p>
 <ul class="scopes">${permissions}</ul>
-${additionalPermissions ? '<details class="consent-advanced"><summary>More permissions (optional)</summary><ul class="scopes">' + additionalPermissions + '</ul></details>' : ''}
+${additionalPermissions ? '<h3 class="consent-optional">Optional: changes and exports</h3><p class="muted">Tick these if this app should edit your design or export files. You can leave them off.</p><ul class="scopes">' + additionalPermissions + '</ul>' : ''}
 <p class="notice">Write, Export and Admin stay off unless you select them. EasyEDA still requires approval before a change or export. Only authorize clients you recognize.</p>
 <div class="actions"><button class="btn" type="button" data-consent="allow">Allow selected permissions</button>
 <button class="btn secondary" type="button" data-consent="deny">Deny access</button></div></section>`,
