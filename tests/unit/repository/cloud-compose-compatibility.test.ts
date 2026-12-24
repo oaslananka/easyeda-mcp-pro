@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { EnvSchema } from '../../../src/config/env.js';
 
 const compose = readFileSync(
   new URL('../../../deploy/cloud/compose.yaml', import.meta.url),
@@ -32,6 +33,33 @@ describe('Hosted Cloud cross-client MCP deployment contract', () => {
     expect(compose).toContain("'127.0.0.1:");
     expect(compose).toContain('image:');
     expect(compose).not.toMatch(/ALLOWED_ORIGINS:\s*\*/);
+  });
+});
+
+describe('Hosted supplier lookup', () => {
+  it('creates no supplier client, so no part data leaves for an outside API', () => {
+    // The directory submissions state that the Hosted server calls no third-party API.
+    const names = [
+      'JLCSEARCH_ENABLED',
+      'KEYLESS_SOURCING_ENABLED',
+      'MOUSER_ENABLED',
+      'DIGIKEY_ENABLED',
+      'JLCPCB_MODE',
+    ];
+    const hosted = Object.fromEntries(
+      [...compose.matchAll(/^\s+([A-Z_]+): '?([^'\r\n]*)'?\s*$/gm)]
+        .filter(([, name]) => names.includes(name!))
+        .map(([, name, value]) => [name!, value!]),
+    );
+
+    // These are the conditions under which the server factory builds each client.
+    expect(EnvSchema.parse(hosted)).toMatchObject({
+      JLCSEARCH_ENABLED: false,
+      KEYLESS_SOURCING_ENABLED: false,
+      MOUSER_ENABLED: false,
+      DIGIKEY_ENABLED: false,
+      JLCPCB_MODE: 'disabled',
+    });
   });
 });
 
