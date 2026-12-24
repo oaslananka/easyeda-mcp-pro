@@ -115,7 +115,7 @@ describe('Remote Relay documentation policy', () => {
     expect(directory).toContain('integrations/chatgpt-plugin');
     expect(directory).toContain('**30-character**');
     expect(directory).toContain('justifications are no longer');
-    expect(directory).toContain('**Core profile (85 registry tools)**');
+    expect(directory).toContain('**Core profile (89 registry tools)**');
     expect(directory).toContain('144 tools across all profiles');
     expect(directory).toContain('**authenticated production Scan');
     expect(directory).toContain('paid personal accounts (including Pro)');

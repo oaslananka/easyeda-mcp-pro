@@ -113,8 +113,8 @@ Counts below are generated from the active registry, not copied from a release c
 
 | Profile        | Registered tools |
 | -------------- | ---------------: |
-| `core`         |               85 |
-| `pro`          |              120 |
+| `core`         |               89 |
+| `pro`          |              123 |
 | `full`         |              137 |
 | `dev`          |              142 |
 | `experimental` |              145 |

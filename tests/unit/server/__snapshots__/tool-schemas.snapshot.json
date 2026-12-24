@@ -2,12 +2,12 @@
   "schemaVersion": 1,
   "profiles": {
     "core": {
-      "count": 85,
-      "tools": "14faa3a92b040f4987fc2f010fb9eea752a8508b10f79881aad1de2c6d78acd9"
+      "count": 89,
+      "tools": "69e342cb894976992cb6721b5e361cd8dc9c9f4495c96561bbe0089b5a8cbdc4"
     },
     "pro": {
-      "count": 120,
-      "tools": "eab3ffa2953d59e0e789183dc03b89b9e1bc19d2456f006655adc1a496b3aa6e"
+      "count": 123,
+      "tools": "8062de5862892f201941e6d67a9c41b078399685d1080d4d2f234d664c623eab"
     },
     "full": {
       "count": 137,
@@ -460,7 +460,7 @@
     },
     "easyeda_project_list": {
       "inputSchema": "acd2cabe27120020451807a2a344bf56f8c1b21b971e35dd03a4757d96ba19ce",
-      "outputSchema": "a7283c53e6581615c2131be0ee404d6429a7579a316455f318c456998db5f1a9",
+      "outputSchema": "70e5d19b9ec0229905d6f25b80f814391125070fd354564d9311797f71476dec",
       "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
     },
     "easyeda_project_open": {

@@ -22,6 +22,7 @@ const listOutput = z.object({
     }),
   ),
   activeProjectId: z.string().nullable().optional(),
+  activeProjectDocuments: z.array(documentEvidence).optional(),
 });
 const openInput = z.object({
   projectId,
@@ -47,6 +48,26 @@ const closeOutput = z.object({
   openTabIds: z.array(z.string()).optional(),
   closedTabs: z.array(z.string()).optional(),
 });
+
+/**
+ * Document UUIDs of the already active project. `project.open` without
+ * `confirmWrite` only describes it, and refuses anything that would open one.
+ */
+async function withActiveDocuments(
+  ctx: ToolContext,
+  listed: z.infer<typeof listOutput>,
+): Promise<z.infer<typeof listOutput>> {
+  if (!listed.activeProjectId) return listed;
+  try {
+    const active = openOutput.safeParse(
+      await ctx.bridge.call('project.open', { projectId: listed.activeProjectId }),
+    );
+    const documents = active.success ? active.data.documents : undefined;
+    return documents ? { ...listed, activeProjectDocuments: documents } : listed;
+  } catch {
+    return listed; // The project list stays useful without the document tree.
+  }
+}
 
 function resultOrSafeFailure<T extends z.ZodType>(
   schema: T,
@@ -138,7 +159,7 @@ export function registerProjectLifecycleTools(registry: Pick<ToolRegistry, 'regi
     name: 'easyeda_project_list',
     title: 'List available EasyEDA projects',
     description:
-      'Read team-scoped EasyEDA projects and active identity. Only the active project can be verified open; unknown projects report open=null. No native project or document changes.',
+      'Read team-scoped EasyEDA projects, the active project and its schematic and PCB document UUIDs for easyeda_document_activate. Only the active project can be verified open. No native project or document changes.',
     profile: 'core',
     evidence: ['official-docs', 'runtime-probe'],
     risk: 'low',
@@ -157,11 +178,14 @@ export function registerProjectLifecycleTools(registry: Pick<ToolRegistry, 'regi
     handler: async (ctx: ToolContext) => {
       try {
         const response = await ctx.bridge.call('project.list', {});
-        return resultOrSafeFailure(listOutput, response, {
-          status: 'native_listing_unverified',
-          projects: [],
-          complete: false,
-        });
+        return await withActiveDocuments(
+          ctx,
+          resultOrSafeFailure(listOutput, response, {
+            status: 'native_listing_unverified',
+            projects: [],
+            complete: false,
+          }),
+        );
       } catch (error) {
         return {
           status: 'native_listing_unavailable',

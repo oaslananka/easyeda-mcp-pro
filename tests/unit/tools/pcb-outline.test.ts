@@ -45,8 +45,8 @@ describe('easyeda_pcb_set_board_outline', () => {
     });
   }
 
-  it('is a confirmed pro write tool', () => {
-    expect(tool.profile).toBe('pro');
+  it('is a confirmed core write tool', () => {
+    expect(tool.profile).toBe('core');
     expect(tool.confirmWrite).toBe(true);
     expect(getRequiredToolScopes(tool)).not.toContain('project:read');
     expect(() => tool.inputSchema.parse({ ...input, confirmWrite: false })).toThrow();
