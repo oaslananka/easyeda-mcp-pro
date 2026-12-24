@@ -22,7 +22,7 @@ const MONTHS = [
 // Numeric dates read as phone numbers to the review, so months are spelled out.
 function releaseHeading(line) {
   if (!line.startsWith('## ')) return undefined;
-  const title = line.slice(3).replace('[', '').replace(/^v/, '');
+  const title = line.slice(3).replace(/^\[?v?/, '');
   const version = title.split(/[\] (]/, 1)[0];
   const [year, month, day] = title.slice(title.lastIndexOf('(') + 1).split(/[-)]/);
   const monthName = MONTHS[Number(month) - 1];
