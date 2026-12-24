@@ -243,12 +243,7 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
 
         // A restart forgets every session, and some apps keep using the old id
         // instead of signing in again. The request's own token still authorizes it.
-        const staleRequest = (
-          method: string,
-          params: unknown,
-          token?: string,
-          extraHeaders: Record<string, string> = {},
-        ) =>
+        const staleRequest = (method: string, params: unknown, token?: string) =>
           fetch(`${origin}/mcp`, {
             method: 'POST',
             headers: {
@@ -257,7 +252,6 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
               'Mcp-Protocol-Version': config.MCP_PROTOCOL_VERSION,
               'Content-Type': 'application/json',
               Accept: 'application/json, text/event-stream',
-              ...extraHeaders,
             },
             body: JSON.stringify({ jsonrpc: '2.0', id: 901, method, params }),
           });
@@ -275,43 +269,6 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
         );
         expect(await staleCall.text()).toContain('PROJECT_INACTIVE');
         expect((await staleRequest('tools/list', {})).status).toBe(401);
-
-        // Temporary trial: the Gemini app (user agent "Google") gets a short,
-        // read-only tool list, both on a new session and on a forgotten one.
-        const opened = await fetch(`${origin}/mcp`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            'User-Agent': 'Google',
-            'Content-Type': 'application/json',
-            Accept: 'application/json, text/event-stream',
-          },
-          body: JSON.stringify({
-            jsonrpc: '2.0',
-            id: 902,
-            method: 'initialize',
-            params: {
-              protocolVersion: config.MCP_PROTOCOL_VERSION,
-              capabilities: {},
-              clientInfo: { name: 'gemini', version: '1.0.0' },
-            },
-          }),
-        });
-        const geminiSession = opened.headers.get('mcp-session-id');
-        expect(geminiSession).toBeTruthy();
-        for (const sessionId of [geminiSession!, 'forgotten-by-a-restart']) {
-          const listed = await staleRequest('tools/list', {}, accessToken, {
-            'User-Agent': 'Google',
-            'Mcp-Session-Id': sessionId,
-          });
-          const body = await listed.text();
-          expect(body).toContain('easyeda_health_check');
-          expect(body).toContain('easyeda_schematic_components');
-          expect(body).not.toContain('easyeda_schematic_add_text');
-          expect(body).not.toContain('easyeda_readonly_project_review_app');
-        }
-        const fullList = await staleRequest('tools/list', {}, accessToken);
-        expect(await fullList.text()).toContain('easyeda_schematic_add_text');
 
         if (!modern) {
           // An attacker who learns a valid MCP session id must not reuse it with
