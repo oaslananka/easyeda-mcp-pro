@@ -12,8 +12,5 @@
   "repository": "https://github.com/oaslananka/easyeda-mcp-pro",
   "license": "AGPL-3.0-only",
   "keywords": ["easyeda", "pcb", "schematic", "bom", "electronics"],
-  "network": {
-    "hosts": ["easyeda-mcp-pro.oaslananka.dev"]
-  },
   "privacyPolicyUrl": "https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html"
 }
