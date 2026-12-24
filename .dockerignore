@@ -78,6 +78,10 @@ easyeda-bridge-extension/scripts/**
 !easyeda-bridge-extension/scripts/archive.mjs
 !easyeda-bridge-extension/scripts/checksums.mjs
 !easyeda-bridge-extension/scripts/reproducible-time.mjs
+!easyeda-bridge-extension/scripts/release-changelog.mjs
+!easyeda-bridge-extension/scripts/marketplace-phone-content.mjs
+# The packaged extension changelog takes its release entries from this file.
+!CHANGELOG.md
 
 # Defense-in-depth exclusions for generated output, local state, dependency
 # stores, reports, logs, temporary files, environment files, and archives.
