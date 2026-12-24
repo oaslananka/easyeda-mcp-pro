@@ -218,6 +218,22 @@ export interface HostedAuth {
   ): Promise<{ name: string; redirectUri?: string } | null>;
 }
 
+// Gemini's client document lives on one Google origin and its signing keys on another.
+const GEMINI_CLIENT_ORIGIN = 'https://accountlinking.google.com';
+const GEMINI_CLIENT_KEYS =
+  'https://www.gstatic.com/account-linking/.well-known/client-assertion-signature-verification-key.json';
+
+/**
+ * A client's keys must share its origin, because the server fetches whatever
+ * address the document names. This admits exactly one published pair; it does
+ * not make either origin trusted for redirects or cross-site requests.
+ */
+function isCrossOriginJwksUriAllowed(input: { clientId: string; jwksUri: string }): boolean {
+  return (
+    input.jwksUri === GEMINI_CLIENT_KEYS && new URL(input.clientId).origin === GEMINI_CLIENT_ORIGIN
+  );
+}
+
 export function createHostedAuth(
   settings: HostedAuthSettings,
 ): HostedAuth & { ready(): Promise<void> } {
@@ -311,7 +327,11 @@ export function createHostedAuth(
           'easyeda.project_admin',
         ],
       }),
-      cimd({ fetchClientMetadataResource, metadataProfile: 'mcp-2026-07-28' }),
+      cimd({
+        fetchClientMetadataResource,
+        metadataProfile: 'mcp-2026-07-28',
+        isCrossOriginJwksUriAllowed,
+      }),
     ],
   });
   // A suspended account has no web session, even while its cookie still exists.

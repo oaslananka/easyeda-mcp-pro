@@ -214,10 +214,8 @@ describe('client support guide', () => {
     for (const app of ['Claude', 'ChatGPT', 'Codex', 'Antigravity', 'VS Code', 'Cursor']) {
       expect(guide, app).toContain(`| ${app}`);
     }
-    for (const app of ['Gemini app', 'Gemini CLI']) {
-      expect(guide, app).toMatch(new RegExp(`\\| ${app}[^\\n]*Not yet`));
-    }
-    for (const app of ['Cursor', 'Grok']) {
+    expect(guide).toMatch(/\| Gemini CLI[^\n]*Not yet/);
+    for (const app of ['Gemini app', 'Cursor', 'Grok']) {
       expect(guide, app).toMatch(new RegExp(`\\| ${app}[^\\n]*Unverified`));
     }
     expect(guide).toContain('Dynamic Client Registration');
