@@ -51,13 +51,13 @@ fallback that silently downgrades an approval failure into a read or local-only 
 Keep runtime authorization aligned with tool metadata and `docs/TOOL_APPROVAL_POLICY.md`.
 
 - read operations may proceed after authentication/pairing when scopes permit;
-- allowlisted routine project writes and local artifact exports may reuse a first native
-  approval for one verified OAuth client/consent generation, paired device and selected native design;
-  Hosted Cloud preserves this consent across verified same-device, same-document transport recovery
-  including gateway restart, with no elapsed-time prompt; legacy/custom transport retains its old cap;
-- current OAuth scopes, exact selected native document and per-tool confirmWrite checks still apply;
-- all other writes, destructive actions and external operations require individual approval
-  or remain disabled; mismatched, expired and replayed approvals fail closed.
+- in official Hosted Cloud, the reviewed operations in `CLIENT_CONSENT_OPERATIONS` (plus local
+  exports and read-only analysis) need only the granted OAuth scope; deletions, project closing,
+  library changes, raw code, external actions and unreviewed tools require an EasyEDA approval;
+- self-hosted and custom relays require native approval, with bounded reuse for allowlisted routine
+  writes and local exports;
+- current OAuth scopes, exact selected native document and per-tool confirmWrite checks always apply;
+- mismatched, expired and replayed approvals fail closed.
 
 Do not infer risk from a documentation group alone.
 

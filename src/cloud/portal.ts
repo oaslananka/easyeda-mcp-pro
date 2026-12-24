@@ -169,7 +169,7 @@ const account = (isAdmin = false): string =>
 <section class="panel device-panel" data-workspace-view="extensions-title" aria-labelledby="extensions-title">
 <div class="section-heading"><div><p class="section-kicker">CONNECTED WORKSPACE</p><h2 id="extensions-title" tabindex="-1">Connected editors <span class="count" id="device-count" aria-live="polite">—</span></h2></div>
 <div class="heading-actions"><a class="btn secondary small" id="nav-connect-device" href="#pair-title">Connect editor</a><button class="btn subtle small" id="refresh-extensions" type="button">↻ Refresh</button></div></div>
-<p class="section-description">Each connection represents an EasyEDA editor. Follow its active design automatically, or pin one schematic or PCB. Changing designs never transfers native write or export approvals.</p>
+<p class="section-description">Each connection represents an EasyEDA editor. Follow its active design automatically, or pin one schematic or PCB.</p>
 <div id="extensions" class="device-list" aria-live="polite"><div class="empty">Checking editor connections…</div></div>
 </section>
 <section class="panel pairing-panel" data-workspace-view="extensions-title" aria-labelledby="pair-title">
@@ -178,7 +178,7 @@ const account = (isAdmin = false): string =>
 <p class="section-description">Connect the MCP Bridge in your desktop editor or in the <a href="https://pro.easyeda.com/editor" target="_blank" rel="noopener noreferrer">EasyEDA Pro web editor</a> where extensions and External Interactions are supported. If the browser connection is unavailable, use the desktop editor.</p><div class="setup-steps"><p><span>1</span><span class="step-copy">Download <a href="https://github.com/oaslananka/easyeda-mcp-pro/releases/download/easyeda-mcp-pro-v${escaped(SERVER_VERSION)}/easyeda-bridge-extension.eext">MCP Pro Bridge ${escaped(SERVER_VERSION)} (.eext)</a> and import it in EasyEDA's Extension Manager. Enable <strong>Allow interactive with external</strong>, then save your work. Reload the web editor tab or restart the desktop editor.</span></p>
 <p><span>2</span><span class="step-copy">Open a PCB or schematic and choose <strong>MCP Bridge → Connect EasyEDA MCP Pro Cloud</strong>.</span></p>
 <p><span>3</span><span class="step-copy">Enter the code shown below. No WSS address is required.</span></p></div>
-<p class="section-description">Your first editor will follow its active design when it is the only linked editor. If you connect more editors, choose which one to use. Write and export permissions still require native approval for each design.</p><button class="btn pair-button" id="generate-pairing" type="button">Generate pairing code <span aria-hidden="true">↗</span></button>
+<p class="section-description">Your first editor will follow its active design when it is the only linked editor. If you connect more editors, choose which one to use.</p><button class="btn pair-button" id="generate-pairing" type="button">Generate pairing code <span aria-hidden="true">↗</span></button>
 <div class="pairing-actions"><p id="pairing-code" class="code" aria-live="polite" aria-label="One-time pairing code">—</p>
 <button class="btn subtle small" id="copy-pairing" type="button" aria-describedby="pairing-hint" disabled hidden>Copy code</button></div>
 <p class="muted" id="pairing-hint">The code expires after 10 minutes. Pairing does not grant an MCP client access.</p>
@@ -190,6 +190,7 @@ const account = (isAdmin = false): string =>
 <div class="client-chooser" role="group" aria-label="Choose your AI assistant">
 <button type="button" id="client-chatgpt" class="client-choice" aria-pressed="true">ChatGPT</button>
 <button type="button" id="client-claude" class="client-choice" aria-pressed="false">Claude</button>
+<button type="button" id="client-antigravity" class="client-choice" aria-pressed="false">Antigravity (Gemini)</button>
 <button type="button" id="client-cursor" class="client-choice" aria-pressed="false">Cursor</button>
 <button type="button" id="client-codex" class="client-choice" aria-pressed="false">Codex</button>
 <button type="button" id="client-other" class="client-choice" aria-pressed="false">Other MCP app</button>
@@ -217,7 +218,7 @@ const account = (isAdmin = false): string =>
 <section class="panel clients-panel" data-workspace-view="clients-title" aria-labelledby="clients-title">
 <div class="section-heading"><div><p class="section-kicker">PERMISSIONS</p><h2 id="clients-title">Connected AI apps</h2></div>
 <button class="btn subtle small" id="refresh-clients" type="button">↻ Refresh</button></div>
-<p class="section-description">Review each client's permissions. Each MCP client has its own Read, Write, Export and Admin permissions. Manage access here. For verified clients and selected projects, EasyEDA asks once to allow eligible routine edits or local exports while that client and design remain authorized; high-risk actions still need individual approval. Revoke client access here to stop its future calls.</p>
+<p class="section-description">Review each client's permissions. Each MCP client has its own Read, Write, Export and Admin permissions. Manage access here. The permissions you select work without another prompt in EasyEDA; deletions and other sensitive actions still ask there. Revoke client access here to stop its future calls.</p>
 <div id="clients" aria-live="polite"><div class="empty">Checking authorizations…</div></div></section>
 <section class="panel account-panel" data-workspace-view="account-title" aria-labelledby="account-title">
 <div class="section-heading"><div><p class="section-kicker">ACCOUNT CONTROLS</p><h2 id="account-title" tabindex="-1">Account &amp; privacy</h2></div></div>
@@ -249,21 +250,18 @@ const PERMISSION_DETAILS = new Map<string, readonly [title: string, detail: stri
     'easyeda.write',
     [
       'Request design changes',
-      'Routine edits need one EasyEDA approval for the authorized client and selected design; high-risk actions require separate approval.',
+      'Place, connect, route and update the PCB from your schematic. EasyEDA asks again only before deletions and other sensitive actions.',
     ],
   ],
   [
     'easyeda.export',
-    [
-      'Export design files',
-      'Local artifact exports can share a separate EasyEDA approval for the authorized client and selected design; external actions remain individually guarded.',
-    ],
+    ['Export design files', 'Create export files such as Gerber, BOM and PDF from your design.'],
   ],
   [
     'easyeda.project_admin',
     [
       'Request high-risk project actions',
-      'Destructive operations require stronger approval; unsupported actions remain blocked.',
+      'High-risk work such as autorouting, vias and copper. Deletions, project closing, library changes and raw API code still ask in EasyEDA.',
     ],
   ],
   ['openid', ['Verify your identity', 'Let this client identify your signed-in account.']],
@@ -300,7 +298,7 @@ function consent(clientName: string, redirectHost: string, scopeList: string[]):
 <p class="muted">Start with Read access. Add more permissions only if your AI client needs them.</p>
 <ul class="scopes">${permissions}</ul>
 ${additionalPermissions ? '<h3 class="consent-optional">Optional: changes and exports</h3><p class="muted">Tick these if this app should edit your design or export files. You can leave them off.</p><ul class="scopes">' + additionalPermissions + '</ul>' : ''}
-<p class="notice">Write, Export and Admin stay off unless you select them. EasyEDA still requires approval before a change or export. Only authorize clients you recognize.</p>
+<p class="notice">Write, Export and Admin stay off unless you select them. What you select works without further prompts, except deletions and other sensitive actions, which still ask in EasyEDA. Only authorize clients you recognize.</p>
 <div class="actions"><button class="btn" type="button" data-consent="allow">Allow selected permissions</button>
 <button class="btn secondary" type="button" data-consent="deny">Deny access</button></div></section>`,
     'consent',

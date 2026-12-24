@@ -141,20 +141,13 @@ Tunnels provide reachability only. They do not replace authentication, pairing, 
 4. Only Hosted Cloud needs sign-in, one-time device pairing and client consent; Local uses the existing loopback bridge.
 5. Remote tool calls route to the paired EasyEDA project.
 6. Read operations can run after auth and pairing.
-7. In official Hosted Cloud, the first eligible routine project edit and
-   the first local-artifact export each request separate native confirmation
-   scoped to the authorized OAuth client/consent, paired device, exact native
-   design and risk class. Routine work continues across verified same-client,
-   same-device and same-design reconnects **without recurring time-only
-   user prompts**. Destructive, high-risk, unrecognized and external actions
-   still need individual native approval.
-8. The first operation is retried with its one-use approval ID. Further
-   eligible Hosted routine operations reuse their respective scoped native
-   consents. Revocation, changed client/consent/design/risk, uncertain writes
-   or replay fail closed. Custom/legacy transports may retain bounded grants;
-   those legacy time limits are **not** the official Hosted user experience.
-   Every design mutation still requires confirmWrite=true; internal temporary
-   credentials rotate securely without forcing the user to pair again.
+7. In official Hosted Cloud, the permissions granted to the AI app cover
+   design edits, document switching, checks and local exports: EasyEDA does
+   not prompt for them.
+8. Deletions, project closing, library changes, raw API code and external
+   actions still prompt in EasyEDA, once per call. The call is then retried
+   with its one-use approval ID. Self-hosted and custom relays keep their
+   native approval flow.
 
 ## Security responsibilities
 
@@ -199,7 +192,7 @@ The **MCP Bridge** menu is available in the Start Page, schematic and PCB editor
 - **Connect Custom Remote... (Experimental)** requests a self-hosted WSS Relay URL and a short-lived EDA-XXXXXXXX pairing code previously obtained from an authenticated Relay gateway. This uses the existing remote session/approval protocol; it does **not** accept a public MCP /mcp URL as a WebSocket Relay endpoint.
 - **Disconnect Cloud**, **Cloud Connection Status...** and **Connect Local MCP** let the user inspect or return from the experimental mode. Switching modes closes the previous transport. **The one-time pairing code is never persisted** in extension settings or placed in the relay URL. After explicit Disconnect, revoked device trust, or a session-only editor restart, generate a fresh code. An explicitly remembered signing key can authenticate automatically when the editor restarts; the same selected design and scoped routine permission may be restored. Cloud revocation invalidates the server-side association regardless of local storage clearing.
 
-**After installing or updating MCP Pro Bridge:** save any unsaved EasyEDA edits and reload the editor tab before pairing. EasyEDA may keep the previous extension code running until the editor is reopened, even if Extension Manager displays the newly imported version. An extension previously used in session-only mode needs a fresh one-time Cloud pairing code; an explicitly remembered and still valid Hosted device can resume once its updated extension is activated. If the device or native design is different, explicitly select the intended PCB or schematic. Official deployed 1.26.4 can recover the verified exact previous design after authenticated reconnect. That behavior, including continuous routine consent across cold restart, passed real Linux EasyEDA Pro 4.1.128 owner tests. Other platforms and changed identities remain separate acceptance boundaries. Do not mistake a connected device for authorization to a specific design.
+**After installing or updating EasyEDA MCP Pro Bridge:** save any unsaved EasyEDA edits and reload the editor tab before pairing. EasyEDA may keep the previous extension code running until the editor is reopened, even if Extension Manager displays the newly imported version. An extension previously used in session-only mode needs a fresh one-time Cloud pairing code; an explicitly remembered and still valid Hosted device can resume once its updated extension is activated. If the device or native design is different, explicitly select the intended PCB or schematic. Official deployed 1.26.4 can recover the verified exact previous design after authenticated reconnect. That behavior, including continuous routine consent across cold restart, passed real Linux EasyEDA Pro 4.1.128 owner tests. Other platforms and changed identities remain separate acceptance boundaries. Do not mistake a connected device for authorization to a specific design.
 
 Only endpoints with the secure WSS scheme, a hostname, optional valid port and path are accepted; credential-bearing URLs, fragments and query parameters are rejected. The extension first uses EasyEDA's native `sys_Dialog.showInputDialog` for the one-time code, and `sys_WebSocket.register/send/close` for the outbound WSS connection; neither requires browser `prompt()` or a browser `WebSocket` constructor in the main extension process. `showInputDialog` is a version-sensitive **beta API** and is capability-checked; older browser-based test clients may use their native browser fallback. A cancelled code dialog or one whose answer arrives after switching to Local never connects. External Interactions permission must be enabled in the EasyEDA Extension Manager; if permission is rejected, the extension returns to Local selection instead of endlessly retrying.
 

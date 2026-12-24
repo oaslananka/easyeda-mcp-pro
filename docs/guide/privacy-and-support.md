@@ -86,9 +86,8 @@ Open your authenticated [Cloud workspace](https://easyeda-mcp-pro.oaslananka.dev
 - Select **Sign out** to end the current browser session. Signing out is not a
   substitute for revoking clients or editor access.
 
-Following the active design does not transfer native write/export approvals to
-another document. Grant only the access you intend; destructive actions still
-require separate approval.
+Grant only the access you intend: what you grant works on the selected design
+without another prompt in EasyEDA, except deletions and other sensitive actions.
 
 ## Retention and deletion
 

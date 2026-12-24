@@ -47,7 +47,7 @@ export function mountHostedAgentDiscovery(
     '',
     '## Security and permissions',
     '',
-    'The Cloud browser session is not an MCP bearer token. Every Hosted Cloud MCP client uses OAuth authorization and explicit scopes; the EasyEDA bridge uses separate device pairing. Read is scoped; Write and Export require scoped native approval, while higher-risk operations have separate safeguards. Never treat public discovery files as permission to change a design.',
+    'The Cloud browser session is not an MCP bearer token. Every Hosted Cloud MCP client uses OAuth authorization and explicit scopes; the EasyEDA bridge uses separate device pairing. Read, Write, Export and Admin are separate OAuth scopes. Deletions, project closing, library changes, raw API code and external actions also need approval inside EasyEDA. Never treat public discovery files as permission to change a design.',
     '',
     '## Documentation',
     '',
@@ -92,7 +92,7 @@ export function mountHostedAgentDiscovery(
       '/REMOTE_RELAY_STATUS.md): Experimental hosted readiness; not general-public certification.',
     '- [Security architecture](' +
       markdownDocs +
-      '/security-architecture.md): Scoped authorization, explicit native approval and revocation.',
+      '/security-architecture.md): Scoped authorization, sensitive-action approval and revocation.',
     '- [Machine-readable public introduction](' +
       site +
       '/index.md): Markdown twin of the public site description.',
@@ -133,7 +133,7 @@ export function mountHostedAgentDiscovery(
       {
         directive: 'MUST',
         description:
-          'Honor individual easyeda.read, easyeda.write, easyeda.export and easyeda.project_admin scopes. Pair the native bridge and select the current project explicitly. Require native approval for authorized write/export or higher-risk operations.',
+          'Honor individual easyeda.read, easyeda.write, easyeda.export and easyeda.project_admin scopes. Pair the native bridge and select the current project explicitly. Require approval inside EasyEDA for deletions and other sensitive operations.',
       },
       {
         directive: 'MUST NOT',

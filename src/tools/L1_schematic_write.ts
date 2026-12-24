@@ -1973,10 +1973,9 @@ function registerSchematicWriteTools(
     name: 'easyeda_schematic_sync_to_pcb',
     title: 'Request schematic-to-PCB sync (needs human approval)',
     description:
-      'Request a schematic-to-PCB sync (SCH_Document.importChanges). CAUTION (live-verified): ' +
-      "opens a confirmation dialog in EasyEDA Pro's UI a HUMAN must approve — success here only " +
-      'means the request was sent, not that components appeared. Ask the user to approve the ' +
-      'dialog, then verify with pcb_components.',
+      'Prefer easyeda_pcb_import_from_schematic (no click). This request opens a dialog in ' +
+      'EasyEDA Pro that a HUMAN must approve before the PCB write (live-verified): success only means the request ' +
+      'was sent. Ask the user to approve it, then verify with pcb_components.',
     profile: 'core',
     evidence: ['runtime-probe'],
     risk: 'medium',
