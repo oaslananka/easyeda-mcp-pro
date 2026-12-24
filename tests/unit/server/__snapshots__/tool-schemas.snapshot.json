@@ -355,12 +355,12 @@
     },
     "easyeda_pcb_placement_context": {
       "inputSchema": "7027f489be8c5cab8f8976310e51f0d793f673c96d4e81ab416bd87875be77f6",
-      "outputSchema": "00a428ed498313a31bcd8de4321b9e657bf5c2be1cb56d67ff8865c1121643f2",
+      "outputSchema": "f9f8bd4675e90043ed7d9564fa73e27f2441e6d9a9356e97c4effcb8680761f4",
       "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
     },
     "easyeda_pcb_plan_placement": {
       "inputSchema": "0f0ef8a1731b6d09e96f21e0d27666000ebc0d804978fe7966059a7f3c15a33a",
-      "outputSchema": "35a9dfe390af4f7e6f8588937a364ebac39d16b3d8b89c25676c3aa7e1821481",
+      "outputSchema": "4ff50bf1c4fdded51b5396e67ef1e322f181f655f85d0c9c210d526eea24a53b",
       "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
     },
     "easyeda_pcb_pours": {
@@ -389,8 +389,8 @@
       "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
     },
     "easyeda_pcb_route_geometry_review": {
-      "inputSchema": "0d3c2b832c942260d9ff81d88415ec20dfed430e0a40238df3f89a83bb04782f",
-      "outputSchema": "3a34e229052a137460e1c38895f44629afb19914d8d6c71f41df4e9eec4b23eb",
+      "inputSchema": "49ce220e6743d3243518e9fda6c03313605c0bb538410dd5e2f061714279ff34",
+      "outputSchema": "c19310b8031153671cf174c7cb5af8f919a5266dba4ac05402d4a9a14a026a62",
       "annotations": "ae78503371695cf7d7b89784165a967b2135219ecf6527f06a2c1c73d05c6ae6"
     },
     "easyeda_pcb_route_path_plan": {
