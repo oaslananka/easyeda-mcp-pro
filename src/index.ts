@@ -122,6 +122,7 @@ async function main() {
       hostedAuth: hostedCloud?.auth,
       hostedUsage: hostedCloud?.usage,
       hostedAdmin: hostedCloud?.admin,
+      buildRevision: process.env.EASYEDA_REVISION,
       openAiDomainChallengeToken: hostedCloud
         ? process.env.CLOUD_OPENAI_APPS_CHALLENGE_TOKEN || undefined
         : undefined,

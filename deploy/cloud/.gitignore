@@ -3,3 +3,5 @@
 .env.pre-upgrade-*
 .easyeda-cloud-update.lock
 backups/
+.easyeda-cloud-follow.lock
+.cloud-follow-failed

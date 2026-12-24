@@ -26,7 +26,44 @@ remain the production gates.
   `CLOUD_GITHUB_CLIENT_ID`, `CLOUD_GITHUB_CLIENT_SECRET`,
   `CLOUD_GOOGLE_CLIENT_ID` and `CLOUD_GOOGLE_CLIENT_SECRET`.
 
-## Install
+## Deploy without a release
+
+This is the normal way to ship a Cloud change. No version, npm package or
+extension is published.
+
+1. Once per host, from a checkout of this repository:
+
+   ```bash
+   bash deploy/cloud/setup.sh https://cloud.example.com
+   ```
+
+2. To deploy, run the **Deploy Cloud** workflow on `main` (Actions tab, or
+   `gh workflow run deploy-cloud.yml`).
+
+The workflow builds the image from `main` and publishes it as
+`ghcr.io/oaslananka/easyeda-mcp-pro:cloud`. A systemd timer on the host checks
+that tag every minute, brings the checkout up to `main` and applies a new image
+with `update.sh`, so all of its checks, the backup and the rollback still hold.
+Nothing connects to the host: GitHub holds no server address or key, and the
+host can be a VPS or a machine at home behind a tunnel.
+
+The host needs Docker, `git`, `sudo -n` and a Doppler token that can read the
+five secrets (or `EASYEDA_SECRET_SOURCE=env`). `setup.sh` starts the service
+when it is not running and only adds the timer when it already is.
+
+- To go back, run the workflow with the older commit as `ref`. The host applies
+  it only if the [rollback preflight](#persistence-and-rollback) passes.
+- An image that failed to apply is not retried. Read
+  `journalctl -u easyeda-cloud-follow`, then deploy a fix.
+- To stop following: `sudo systemctl disable --now easyeda-cloud-follow.timer`.
+- Repository variables: `CLOUD_PUBLIC_ORIGIN` makes the workflow wait until
+  that origin serves the new commit; `CLOUD_IMAGE_PLATFORMS` (default
+  `linux/amd64`) adds `linux/arm64` for an ARM host.
+
+Anyone who can change `main` or push this package decides what the host runs,
+with its secrets. Keep both protected.
+
+## Install by hand
 
 ```bash
 git clone https://github.com/oaslananka/easyeda-mcp-pro.git
@@ -129,6 +166,9 @@ ends with `Already running the requested immutable image; nothing changed.` Any
 refusal means stop and compare the settings.
 
 ## Move to another host
+
+On the new host, `setup.sh` replaces the install steps; copy the data as below
+before pointing traffic at it, and disable the old host's timer.
 
 The data is the Docker volume `easyeda-cloud_cloud-data`. Move it with the
 writer stopped, keep the same `CLOUD_AUTH_SECRET` and public origin, and never
