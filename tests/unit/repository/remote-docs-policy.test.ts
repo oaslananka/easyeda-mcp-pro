@@ -52,129 +52,20 @@ describe('Remote Relay documentation policy', () => {
 
     expect(status).not.toContain('not-yet-released');
     const latest = status
-      .split('## Current owner-only Hosted Cloud pilot (2026-12-23 UTC, stable 1.31.0)')[1]
+      .split('## Current owner-only Hosted Cloud pilot (2026-12-24 UTC, stable 1.32.0)')[1]
       ?.split('\n## ')[0];
     expect(latest).toContain('public rollout remains HOLD');
-    expect(latest).toContain('51453976837');
-    expect(latest).toContain('fb3b6e52d16f83328970a755bbfb95219f099e6c');
+    expect(latest).toContain('51484590975');
+    expect(latest).toContain('ed619e78fe85a2aaac600ae29ae9b0a102238637');
     expect(latest).toContain(
-      'sha256:34980405259bb4754edacf326a43ac093d885b5441b05d0b7d6de7f14ab342df',
+      'sha256:a8b44e1756ff895301d0821e69e8d9d17318674d3f31afab868f0e13fc75bdbf',
     );
-    expect(latest).toContain('host alias `vps`');
-    expect(latest).toContain('done **by hand**');
     expect(latest?.replace(/\s+/g, ' ')).toContain('Not exercised on this deployment');
-    const previous1301 = status
-      .split('## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.1)')[1]
-      ?.split('\n## ')[0];
-    expect(previous1301).toContain('49779384180');
-    expect(previous1301).toContain('821830f7366d848cba8bb38e99fa9f70165602f7');
-    expect(previous1301).toContain(
-      'sha256:1fdb3756ede154297f0183dd26e8ee0c21abec1fed2347cfecc745d03696ceb9',
-    );
-    expect(previous1301).toContain('one** healthy SQLite writer');
-    expect(previous1301).toContain('easyeda_health_check');
-    expect(previous1301).toContain('ChatGPT');
-    expect(previous1301).toContain('not** a public directory');
-    expect(previous1301).toContain('remain separate native acceptance gates');
-    const previous1300 = status
-      .split('## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.30.0)')[1]
-      ?.split('\n## ')[0];
-    expect(previous1300).toContain('49745951754');
-    expect(previous1300).toContain('9580624eb1f7a44c2beb8c8a057cdaa162282bba');
-    expect(previous1300).toContain(
-      'sha256:00d79e68350c95c2edde42199379fe4f15e8c1638e5fe5a7b022f45b187fe27f',
-    );
-    expect(previous1300).toContain('Account → Delete Cloud account');
-    expect(previous1300).toContain('No production account was deleted');
-    expect(previous1300?.replace(/\s+/g, ' ')).toContain('are **not** immediately erased');
-    const previous1291 = status
-      .split('## Historical owner-only Hosted Cloud pilot (2026-12-16 UTC, stable 1.29.1)')[1]
-      ?.split('\n## ')[0];
-    expect(previous1291).toContain('official stable **1.29.1**');
-    expect(previous1291).toContain('EasyEDA Pro 4.1.128');
-    expect(previous1291).toContain('97 bytes, one entry, no file path');
-    expect(previous1291?.replace(/\s+/g, ' ')).toContain('did not prompt again');
-    expect(previous1291).toContain('required a new native approval');
-    expect(previous1291).toContain('blocked subsequent reads');
-    expect(previous1291).toContain('five disposable design files remained');
-    expect(previous1291).toContain('public rollout remains HOLD');
-    expect(previous1291).toContain('Live write-grant invalidation');
-    expect(previous1291).toContain('remain separately unverified');
-    const historical1264 = status
-      .split('## Historical owner-only Hosted Cloud pilot (2026-12-15 UTC, stable 1.26.4)')[1]
-      ?.split('\n## ')[0];
-    expect(historical1264).toContain('official stable **1.26.4**');
-    expect(historical1264).toContain('real EasyEDA Pro 4.1.128');
-    expect(historical1264).toContain('without another prompt');
-    expect(historical1264).toContain('without renewed consent');
-    expect(historical1264).toContain('97-byte CSV');
-    expect(historical1264).toContain('zero connected devices');
-    expect(historical1264).toContain('five original fixture files');
-    expect(historical1264).toContain('public rollout remains HOLD');
-
-    // Version-specific legacy claims must remain in the dated 1.26.2 section.
-    const historical1262 = status
-      .split('## Historical owner-pilot deployment (2026-12-14 UTC, stable 1.26.2)')[1]
-      ?.split('\n## ')[0];
-    expect(historical1262).toContain('Hosted Cloud 1.26.2');
-    for (const evidence of [
-      'issuecomment-7699084655',
-      'issuecomment-7699570642',
-      'issuecomment-7699965549',
-      'issuecomment-7700366893',
-      'issuecomment-7701166415',
-      'issuecomment-7700767641',
-      'issuecomment-7701799677',
-      'issuecomment-7702365351',
-      'issuecomment-7702792612',
-      'issuecomment-7703230506',
-      'issuecomment-7703799678',
-    ]) {
-      expect(historical1262).toContain(evidence);
-    }
-    expect(historical1262).toContain('other 32 fields and visibility');
-    expect(historical1262).toContain('second cold reopen');
-    expect(historical1262).toContain('byte-identical after saves');
-    expect(historical1262).toContain('automatic dialog dismissal remains a UX limitation');
-    expect(historical1262).toContain('not all write/export tools');
-    expect(historical1262).toContain('supersedes legacy user-facing timed approval');
-    expect(historical1262).toContain('same-device/same-design reconnection');
-    expect(historical1262).toContain('live insufficient OAuth scope');
-    expect(historical1262).toContain('authorization and transparent interruption recovery');
-    expect(historical1262).toContain('1.26.2 proof is historical');
-    expect(historical1262).toContain('Independent second-human acceptance');
-    expect(historical1262).toContain('public rollout #850 remains HOLD');
-    const prior1261 = status
-      .split('## Earlier recorded owner-pilot deployment (1.26.1, 2026-12-14 UTC)')[1]
-      ?.split('\n## ')[0];
-    expect(prior1261).toContain('Hosted Cloud 1.26.1');
-    expect(prior1261).toContain('issuecomment-7692190931');
-    expect(prior1261).toContain('issuecomment-7692784633');
-    expect(prior1261).toContain('other 32 fields');
-    expect(prior1261).toContain('not byte-identical');
-    expect(prior1261).toContain('not fresh');
-    expect(prior1261).toContain('public rollout #850 remains HOLD');
-    expect(read('docs/evidence/hosted-cloud-deployment-history.md')).toContain('Cloud **1.26.2**');
+    // Past deployments are not kept in the repository.
+    expect(status).not.toMatch(/^## (Historical|Earlier)/m);
     expect(read('docs/HOSTED_CLOUD_DEPLOYMENT.md')).toContain(
       'Open release gate: historical credential exposure',
     );
-    const earlier = status
-      .split('## Earlier recorded owner-pilot deployment (2026-11-25 UTC)')[1]
-      ?.split('\n## ')[0];
-    expect(earlier).toContain('Hosted Cloud 1.19.1');
-    expect(earlier).toContain('issuecomment-7159351365');
-    expect(earlier).toContain('issuecomment-7160975188');
-    expect(earlier).toContain('1.24.4');
-    expect(earlier).toContain('not deployed');
-    expect(earlier).toContain('issuecomment-7241797843');
-    expect(status).toContain('Hosted Cloud 1.19.0');
-    expect(status).toContain('issuecomment-7148198015');
-    expect(status).toContain('Earlier owner-pilot native acceptance (2026-11-21)');
-    expect(status).toContain('Hosted Cloud 1.17.0');
-    expect(status).toContain('issuecomment-7051285101');
-    expect(status).toContain('public rollout #850 remains HOLD');
-    expect(status).toContain('timed user-facing expiry is not an active rollout objective');
-    expect(status).toContain('revocation preventing a');
     expect(modes).not.toContain('the GitHub\nprovider callback');
     expect(guide).not.toContain('#1057 is Draft');
     expect(guide).toContain('[Canonical Remote Relay status](../REMOTE_RELAY_STATUS.md)');
