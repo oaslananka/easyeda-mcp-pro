@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.32.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.31.0...easyeda-mcp-pro-v1.32.0) (2026-12-24)
+
+
+### Features
+
+* **cloud:** add owner-only admin console and account suspension ([#1338](https://github.com/oaslananka/easyeda-mcp-pro/issues/1338)) ([45bfa3c](https://github.com/oaslananka/easyeda-mcp-pro/commit/45bfa3cc83dd1d9dd22688e03c9154059c93bbea))
+* **cloud:** make Editors the workspace home and surface account deletion ([#1337](https://github.com/oaslananka/easyeda-mcp-pro/issues/1337)) ([56ab01d](https://github.com/oaslananka/easyeda-mcp-pro/commit/56ab01d072abc53a780844bdbeb46aef74d4b5e7))
+
 ## [1.31.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.30.3...easyeda-mcp-pro-v1.31.0) (2026-12-23)
 
 
