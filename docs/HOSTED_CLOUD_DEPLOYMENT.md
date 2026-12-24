@@ -21,8 +21,7 @@ required. Local MCP remains account-free and does not need this service.
 General-public rollout remains HOLD pending separately verified
 independent-user, ingress and supported-editor gates. Which release the pilot
 runs, and on which host, is recorded in the dated
-[Remote Relay status](./REMOTE_RELAY_STATUS.md). Earlier installations are in the
-[deployment history](./evidence/hosted-cloud-deployment-history.md).
+[Remote Relay status](./REMOTE_RELAY_STATUS.md).
 
 ## Rules for any host
 
@@ -127,9 +126,8 @@ values in Docker image history. A later check found none of the then-current
 values in the images that were inspected. That does **not** prove that the
 exposed credentials were rotated or that former build caches, registries or
 copies were purged. It remains an **open public-release gate** for
-[#849](https://github.com/oaslananka/easyeda-mcp-pro/issues/849) and #850; see
-the [dated records](./evidence/hosted-cloud-deployment-history.md). Never print
-or paste secret values as evidence.
+[#849](https://github.com/oaslananka/easyeda-mcp-pro/issues/849) and #850.
+Never print or paste secret values as evidence.
 
 ## Credential-incident recovery acceptance
 
