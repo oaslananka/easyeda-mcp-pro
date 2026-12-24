@@ -296,7 +296,7 @@ describe('extension loader lifecycle source', () => {
     });
     await extension.connect();
     expect(toasts).toContain(
-      'External Interactions permission: enable MCP Pro Bridge in Extension Manager.',
+      'External Interactions permission: enable EasyEDA MCP Pro Bridge in Extension Manager.',
     );
   });
 

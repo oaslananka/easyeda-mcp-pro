@@ -22,7 +22,7 @@ RUN node scripts/check-runtime.mjs --require-pnpm
 RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Copy tsconfig and source directories
-COPY tsconfig.json tsconfig.build.json ./
+COPY tsconfig.json tsconfig.build.json CHANGELOG.md ./
 COPY scripts/ ./scripts/
 COPY apps/ ./apps/
 COPY skills/ ./skills/

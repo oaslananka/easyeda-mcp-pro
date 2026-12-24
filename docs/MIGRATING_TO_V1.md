@@ -22,7 +22,7 @@
    An MCP client can also test the candidate with `npx -y easyeda-mcp-pro@next`.
 
 2. Download the matching `easyeda-bridge-extension.eext` asset from the `easyeda-mcp-pro-v1.1.0-rc.5` GitHub prerelease.
-3. In EasyEDA Pro, replace the existing MCP Pro Bridge extension with that asset and enable **Allow External Interaction**. This candidate uses the explicitly reviewed standard SemVer package identity `1.1.0-rc.5`. Prerelease publication remains blocked until the exact package passes the live EasyEDA compatibility gate and Extension Manager plus the bridge runtime both report that identity. The earlier `1.0.0-rc.N` candidates retain their published `0.99.N` install identities for compatibility.
+3. In EasyEDA Pro, replace the existing EasyEDA MCP Pro Bridge extension with that asset and enable **Allow External Interaction**. This candidate uses the explicitly reviewed standard SemVer package identity `1.1.0-rc.5`. Prerelease publication remains blocked until the exact package passes the live EasyEDA compatibility gate and Extension Manager plus the bridge runtime both report that identity. The earlier `1.0.0-rc.N` candidates retain their published `0.99.N` install identities for compatibility.
 4. Start the MCP server and confirm:
    - `easyeda_health_check` returns `status: ok`;
    - server and extension versions both report `1.1.0-rc.5`;
