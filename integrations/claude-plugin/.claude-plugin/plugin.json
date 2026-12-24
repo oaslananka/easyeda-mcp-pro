@@ -1,0 +1,19 @@
+{
+  "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
+  "name": "easyeda-mcp-pro",
+  "displayName": "EasyEDA MCP Pro",
+  "version": "1.0.0",
+  "description": "Skills and the Hosted connector for reviewing EasyEDA Pro schematics, PCBs and bills of materials. Independent and open source.",
+  "author": {
+    "name": "oaslananka",
+    "url": "https://github.com/oaslananka"
+  },
+  "homepage": "https://easyeda-mcp-pro.oaslananka.dev",
+  "repository": "https://github.com/oaslananka/easyeda-mcp-pro",
+  "license": "AGPL-3.0-only",
+  "keywords": ["easyeda", "pcb", "schematic", "bom", "electronics"],
+  "network": {
+    "hosts": ["easyeda-mcp-pro.oaslananka.dev"]
+  },
+  "privacyPolicyUrl": "https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html"
+}

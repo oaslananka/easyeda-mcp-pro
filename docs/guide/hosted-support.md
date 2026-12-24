@@ -1,13 +1,13 @@
 # EasyEDA MCP Pro help and support
 
 EasyEDA MCP Pro is an independent open-source integration with local MCP
-and an optional, restricted Experimental Hosted Cloud pilot. The following
+and an optional Experimental Hosted Cloud that is open to sign-up. The following
 resources are public; signing in to the Cloud is not required to read them.
 
 ## Start with a working connection
 
 For the recommended account-free experience, use the
-[Local MCP setup guide](getting-started.md). If you are authorized for
+[Local MCP setup guide](getting-started.md). For
 Hosted Cloud, follow the [Cloud AI connectors guide](cloud-ai-connectors.md)
 and confirm both your **AI client** and **EasyEDA editor** are connected.
 OAuth success alone does not connect an editor or select a design.
@@ -40,5 +40,4 @@ A public issue or discussion is **not** a private data-subject request channel.
 The [canonical Hosted status](../REMOTE_RELAY_STATUS.md) distinguishes
 verified owner tests from independent end-user acceptance. Publication of
 this support page does not mean ChatGPT or Claude has approved a public
-directory listing. No guaranteed support response time is offered for the
-current restricted pilot.
+directory listing. No guaranteed support response time is offered.

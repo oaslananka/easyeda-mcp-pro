@@ -1,10 +1,12 @@
 <div align="center">
 
+<img src="docs/public/logo.svg" alt="" width="96" height="96" />
+
 # EasyEDA MCP Pro
 
 **Inspect EasyEDA Pro circuits from an MCP assistant. Review native design evidence before making a change.**
 
-[Documentation](https://oaslananka.github.io/easyeda-mcp-pro/) · [Local setup](https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html) · [Cloud pilot (restricted)](https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html) · [Example Workflows](https://oaslananka.github.io/easyeda-mcp-pro/examples/cookbook.html) · [Tool Reference](https://oaslananka.github.io/easyeda-mcp-pro/reference/tools.html)
+[Documentation](https://oaslananka.github.io/easyeda-mcp-pro/) · [Local setup](https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html) · [Hosted Cloud (experimental)](https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html) · [Example Workflows](https://oaslananka.github.io/easyeda-mcp-pro/examples/cookbook.html) · [Tool Reference](https://oaslananka.github.io/easyeda-mcp-pro/reference/tools.html)
 
 <p>
   <a href="https://www.npmjs.com/package/easyeda-mcp-pro"><img src="https://img.shields.io/npm/v/easyeda-mcp-pro.svg?logo=npm" alt="npm version" /></a>
@@ -26,9 +28,9 @@
 
 ## Use with ChatGPT, Claude, Cursor or Codex
 
-Start with [Local MCP](https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html) for a supported, account-free connection. Hosted Cloud is an experimental owner-restricted pilot, not general availability. See [Remote Relay status](docs/REMOTE_RELAY_STATUS.md) for the deployed version and remaining rollout gates.
+Start with [Local MCP](https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html) for a supported, account-free connection. Hosted Cloud is open to sign-up and Experimental, with no uptime commitment; read the [terms](https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-terms.html) first. See [Remote Relay status](docs/REMOTE_RELAY_STATUS.md) for the deployed version and what has not been verified.
 
-If you have authorized pilot access, [open the guided Cloud connection](https://easyeda-mcp-pro.oaslananka.dev/cloud), sign in, and choose your AI app. The Cloud workspace shows the connection details, bridge installation, device status, selected design and authorized clients in one place. Cursor has a one-click server install link; other clients can copy the URL or command.
+To use it, [open the guided Cloud connection](https://easyeda-mcp-pro.oaslananka.dev/cloud), sign in, and choose your AI app. The Cloud workspace shows the connection details, bridge installation, device status, selected design and authorized clients in one place. Cursor has a one-click server install link; other clients can copy the URL or command.
 
 The EasyEDA Pro bridge extension must be installed once. You still explicitly pair your device, select the open schematic or PCB, and authorize the AI client. **Read** is the initial OAuth selection; request **Write** or **Export** only if needed. Native changes and exports still require EasyEDA approval. No command-line setup or separate Cloud API key is required.
 
@@ -82,11 +84,11 @@ In **EasyEDA Pro**, open **Advanced → Extensions Manager**, import `easyeda-br
 
 **Local is the default.** The MCP server and bridge communicate on the same computer without hosted sign-in.
 
-**Cloud is opt-in and experimental.** The owner-restricted hosted pilot has separate account sign-in, device pairing, project selection and explicit operation permissions. Connecting a device does not silently authorize writes. Check [remote modes](https://oaslananka.github.io/easyeda-mcp-pro/REMOTE_MCP_MODES.html) and the [release policy](docs/RELEASE_POLICY.md) for support and availability boundaries.
+**Cloud is opt-in and experimental.** The Hosted Cloud has separate account sign-in, device pairing, project selection and explicit operation permissions. Connecting a device does not silently authorize writes. Check [remote modes](https://oaslananka.github.io/easyeda-mcp-pro/REMOTE_MCP_MODES.html) and the [release policy](docs/RELEASE_POLICY.md) for support and availability boundaries.
 
 An HTTPS MCP endpoint for assistants and a WSS relay endpoint for the EasyEDA extension are **different** connections. Do not paste one into the other.
 
-[Privacy and support](https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html) explains what the Hosted pilot processes, how to revoke access, and the current account-deletion limitations.
+[Privacy and support](https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html) explains what the Hosted Cloud processes, how to revoke access, and the current account-deletion limitations.
 
 ## More detail when you need it
 

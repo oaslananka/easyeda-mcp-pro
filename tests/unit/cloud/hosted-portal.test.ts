@@ -306,6 +306,7 @@ describe('Hosted account deletion UX', () => {
       expect(html).toContain('past 10 minutes');
       expect(html).toContain('does not delete your local EasyEDA designs');
       expect(html).toContain('guide/privacy-and-support.html');
+      expect(html).not.toContain('this pilot');
       expect(CLOUD_JS).toContain("'X-EasyEDA-Confirm-Delete':deletePhrase");
       expect(CLOUD_JS).toContain('confirmation.value.trim() !== deletePhrase');
       expect(CLOUD_JS).toContain("window.location.assign('/sign-in')");
@@ -379,6 +380,18 @@ describe('Hosted Cloud browser icon', () => {
       const logo = readFileSync('docs/public/logo.svg', 'utf8');
       const drawing = (svg: string) => [...svg.matchAll(/ d="([^"]+)"/g)].map((match) => match[1]);
       expect(drawing(icon)).toEqual(drawing(logo));
+    });
+  });
+
+  it('shows the same logo as the brand mark in the header and sidebar', async () => {
+    await withPortal(async (base) => {
+      const html = await (await fetch(base + '/sign-in')).text();
+      const favicon = /<link rel="icon" type="image\/svg\+xml" href="([^"]+)">/.exec(html)?.[1];
+      const mark = /<span class="mark" aria-hidden="true"><img src="([^"]+)" alt=""/.exec(
+        html,
+      )?.[1];
+      expect(mark).toBeDefined();
+      expect(mark).toBe(favicon);
     });
   });
 });
@@ -2681,6 +2694,9 @@ describe('Hosted Cloud browser portal', () => {
       expect(login.status).toBe(200);
       expect(html).toContain('Continue with GitHub');
       expect(html).toContain('Continue with Google');
+      // Public sign-up: the terms and privacy policy are readable before an account exists.
+      expect(html).toContain('guide/hosted-terms.html');
+      expect(html).toContain('guide/privacy-and-support.html');
       expect(html).toContain('name="color-scheme" content="dark"');
       const cssHash = createHash('sha256').update(CLOUD_CSS).digest('hex').slice(0, 12);
       const jsHash = createHash('sha256').update(CLOUD_JS).digest('hex').slice(0, 12);

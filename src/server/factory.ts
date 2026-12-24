@@ -8,6 +8,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { type EnvConfig } from '../config/env.js';
 import { type ToolProfile } from '../config/profiles.js';
 import { SERVER_VERSION } from '../config/version.js';
+import { PROJECT_ICONS } from '../config/project-icon.js';
 import { createLogger } from '../utils/logger.js';
 import { ToolRegistry } from '../tools/registry.js';
 import { type ToolContext } from '../tools/types.js';
@@ -198,6 +199,7 @@ export async function createServer(
       {
         name: 'easyeda-mcp-pro',
         version: SERVER_VERSION,
+        icons: PROJECT_ICONS,
       },
       {
         capabilities: {

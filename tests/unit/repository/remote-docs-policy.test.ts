@@ -52,9 +52,12 @@ describe('Remote Relay documentation policy', () => {
 
     expect(status).not.toContain('not-yet-released');
     const latest = status
-      .split('## Current owner-only Hosted Cloud pilot (2026-12-24 UTC, stable 1.32.0)')[1]
+      .split('## Current Hosted Cloud deployment (2026-12-24 UTC, stable 1.32.0)')[1]
       ?.split('\n## ')[0];
-    expect(latest).toContain('public rollout remains HOLD');
+    // Sign-up is public by operator decision; the open gates must stay visible.
+    expect(latest?.replace(/\s+/g, ' ')).toContain('maturity remains Experimental');
+    expect(latest).toContain('historical credential exposure');
+    expect(latest?.replace(/\s+/g, ' ')).toContain('no recorded proof of credential rotation');
     expect(latest).toContain('51484590975');
     expect(latest).toContain('ed619e78fe85a2aaac600ae29ae9b0a102238637');
     expect(latest).toContain(
@@ -72,16 +75,16 @@ describe('Remote Relay documentation policy', () => {
     expect(guide).toContain('MCP OAuth connected does not mean EasyEDA is connected.');
   });
 
-  it('makes the owner-pilot boundary visible before Cloud connection instructions', () => {
+  it('makes the experimental boundary visible before Cloud connection instructions', () => {
     const readme = read('README.md');
-    expect(readme).toContain('[Cloud pilot (restricted)]');
+    expect(readme).toContain('[Hosted Cloud (experimental)]');
     const setup = readme
       .split('## Use with ChatGPT, Claude, Cursor or Codex')[1]
       ?.split('\n## ')[0];
-    expect(setup).toContain('owner-restricted pilot, not general availability');
+    expect(setup).toContain('open to sign-up and Experimental');
     expect(setup).toContain('[Local MCP]');
     expect(setup).toContain('[Remote Relay status](docs/REMOTE_RELAY_STATUS.md)');
-    expect(setup?.indexOf('owner-restricted pilot')).toBeLessThan(
+    expect(setup?.indexOf('open to sign-up and Experimental')).toBeLessThan(
       setup?.indexOf('open the guided Cloud connection') ?? -1,
     );
   });
@@ -107,10 +110,10 @@ describe('Remote Relay documentation policy', () => {
     expect(theme).toContain('--vp-c-brand-1: #70d8f5;');
     expect(navigation).toContain("content: '#020b23'");
     expect(directory).toContain('supplied blue cloud-and-circuit');
-    expect(directory).toContain('**Submit as “With MCP”**');
-    expect(directory).toContain('does not\nreplace');
+    expect(directory).toContain('**Upload a plugin ZIP**');
+    expect(directory).toContain('integrations/chatgpt-plugin');
     expect(directory).toContain('**30-character**');
-    expect(directory).toContain('**and a specific justification**');
+    expect(directory).toContain('justifications are no longer');
     expect(directory).toContain('**Core profile (84 registry tools)**');
     expect(directory).toContain('144 tools across all profiles');
     expect(directory).toContain('**authenticated production Scan');
@@ -137,7 +140,9 @@ describe('Remote Relay documentation policy', () => {
     const config = read('docs/.vitepress/config.ts');
 
     expect(terms).toContain('AGPL-3.0-only');
-    expect(terms).toContain('restricted');
+    expect(terms).toContain('Experimental');
+    expect(terms).toContain('no uptime');
+    expect(terms).toContain('No warranty');
     expect(terms).toContain('not an official');
     expect(terms).toContain('Account → Delete Cloud');
     expect(terms).toContain('retained recovery backups');
@@ -156,7 +161,10 @@ describe('Remote Relay documentation policy', () => {
   });
   it('documents self-service deletion without promising complete erasure or public availability', () => {
     const guide = read('docs/guide/privacy-and-support.md');
-    expect(guide).toContain('owner-restricted Experimental pilot');
+    expect(guide).toContain('open to anyone who signs in with GitHub');
+    expect(guide).toContain('**Experimental**');
+    expect(guide).toContain('jlcsearch.tscircuit.com');
+    expect(guide).toContain('No automatic expiry yet');
     expect(guide).toContain('**Revoke access**');
     expect(guide).toContain('**Remove access**');
     expect(guide).toContain('it is not account deletion');

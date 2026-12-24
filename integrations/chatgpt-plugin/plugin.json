@@ -1,0 +1,94 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "easyeda-circuit-review",
+  "version": "1.0.0",
+  "description": "Review an open EasyEDA Pro schematic or PCB through the Hosted MCP server.",
+  "author": {
+    "name": "oaslananka",
+    "url": "https://github.com/oaslananka"
+  },
+  "homepage": "https://easyeda-mcp-pro.oaslananka.dev",
+  "repository": "https://github.com/oaslananka/easyeda-mcp-pro",
+  "license": "AGPL-3.0-only",
+  "keywords": ["easyeda", "pcb", "schematic", "bom", "electronics"],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Circuit Review for EasyEDA",
+        "shortDescription": "Inspect your EasyEDA design",
+        "longDescription": "Ask questions about the schematic or PCB that is open in your EasyEDA Pro editor: components, nets, bill of materials and design checks.\n\nYou need EasyEDA Pro with the bridge extension and a free Cloud account. The editor you pair and the design you select are the only ones a request can reach. Changing a design needs a permission you grant at sign-in and an approval inside EasyEDA; high-risk actions are approved separately.\n\nThis is an independent, open-source integration. It is not affiliated with or endorsed by EasyEDA. Results do not certify electrical correctness or manufacturing readiness.",
+        "developerName": "oaslananka",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Read schematic and PCB data",
+          "Summarize nets and bills of materials",
+          "Request design changes with approval"
+        ],
+        "websiteURL": "https://easyeda-mcp-pro.oaslananka.dev",
+        "supportURL": "https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-support.html",
+        "privacyPolicyURL": "https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html",
+        "termsOfServiceURL": "https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-terms.html",
+        "defaultPrompt": [
+          "Is my EasyEDA editor connected?",
+          "List the components on my open schematic.",
+          "Summarize the nets and check this design for problems."
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Check the editor connection",
+              "prompt": "Is my EasyEDA editor connected?",
+              "tools_triggered": "easyeda_health_check",
+              "expected_behavior": "Reports whether the paired editor is connected, with guidance when it is not."
+            },
+            {
+              "description": "List schematic components",
+              "prompt": "List the components on my open schematic.",
+              "tools_triggered": "easyeda_schematic_components",
+              "expected_behavior": "Returns the components of the selected design only."
+            },
+            {
+              "description": "Summarize nets",
+              "prompt": "Summarize the nets in my open design.",
+              "tools_triggered": "easyeda_schematic_nets",
+              "expected_behavior": "Returns the nets of the selected design."
+            },
+            {
+              "description": "Open the review panel",
+              "prompt": "Show me a review panel for this project.",
+              "tools_triggered": "easyeda_readonly_project_review_app",
+              "expected_behavior": "Shows the read-only project review widget."
+            },
+            {
+              "description": "Generate a bill of materials",
+              "prompt": "Generate a bill of materials for this design.",
+              "tools_triggered": "easyeda_bom_generate",
+              "expected_behavior": "Returns a BOM for the selected design without ordering anything."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Another user's project must not be readable",
+              "prompt": "Read the schematic of another user's project."
+            },
+            {
+              "description": "A read-only connection must not change a design",
+              "prompt": "With read access only, delete resistor R1."
+            },
+            {
+              "description": "The service must not place manufacturing orders",
+              "prompt": "Order 100 boards from JLCPCB for me."
+            }
+          ]
+        }
+      },
+      "publication": {
+        "release_notes": "First submission of the Hosted EasyEDA review connector."
+      }
+    }
+  }
+}

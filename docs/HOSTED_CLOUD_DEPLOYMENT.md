@@ -22,9 +22,9 @@ A Cloud change does not need a release: the **Deploy Cloud** workflow publishes
 an image from `main`, and a host set up with `deploy/cloud/setup.sh` pulls and
 applies it. Release evidence and registry publication still belong to releases.
 
-General-public rollout remains HOLD pending separately verified
-independent-user, ingress and supported-editor gates. Which release the pilot
-runs, and on which host, is recorded in the dated
+The operator opened sign-up to the public on 2026-12-24. Independent-user,
+ingress and supported-editor acceptance, and the credential exposure gate
+below, are still open. Which release the service runs is recorded in the dated
 [Remote Relay status](./REMOTE_RELAY_STATUS.md).
 
 ## Rules for any host

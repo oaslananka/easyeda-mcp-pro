@@ -195,7 +195,7 @@ The **MCP Bridge** menu is available in the Start Page, schematic and PCB editor
   and coordinates**. Wrong-project and missing-authentication calls
   were rejected; grant revocation also invalidated the old bearer token.
   Cross-owner/multi-client isolation, document switching/reconnect and
-  GitHub login remain unverified; the public rollout is on HOLD.
+  GitHub login remain unverified.
 - **Connect Custom Remote... (Experimental)** requests a self-hosted WSS Relay URL and a short-lived EDA-XXXXXXXX pairing code previously obtained from an authenticated Relay gateway. This uses the existing remote session/approval protocol; it does **not** accept a public MCP /mcp URL as a WebSocket Relay endpoint.
 - **Disconnect Cloud**, **Cloud Connection Status...** and **Connect Local MCP** let the user inspect or return from the experimental mode. Switching modes closes the previous transport. **The one-time pairing code is never persisted** in extension settings or placed in the relay URL. After explicit Disconnect, revoked device trust, or a session-only editor restart, generate a fresh code. An explicitly remembered signing key can authenticate automatically when the editor restarts; the same selected design and scoped routine permission may be restored. Cloud revocation invalidates the server-side association regardless of local storage clearing.
 
@@ -205,10 +205,10 @@ Only endpoints with the secure WSS scheme, a hostname, optional valid port and p
 
 EasyEDA Pro 3.2.209's native WebSocket uses the fixed desktop Origin https://client. The gateway accepts only this exact native Origin on the /remote/relay endpoint, not on the generic /session path. Other external origins still require an explicit allowlist and a valid Host. This is transport compatibility, not authentication: an unpaired session cannot read or mutate a project, and owner identity, single-use pairing, scopes, selected native document and approvals remain mandatory.
 
-The official Cloud is an **owner-restricted Experimental pilot**, not a
-general-availability service. See [Canonical Remote Relay status](./REMOTE_RELAY_STATUS.md)
-for dated, version-specific live evidence and the remaining public-rollout
-acceptance gates. The owner-pilot records include real provider sign-in,
+The official Cloud is **open to sign-up and Experimental**, with no uptime
+commitment. See [Canonical Remote Relay status](./REMOTE_RELAY_STATUS.md)
+for dated, version-specific live evidence and the acceptance gates that are
+still open. The owner-pilot records include real provider sign-in,
 selected-document reads, approved disposable schematic writes with cold
 reopen, native-approved exports and bounded second-account READ denial.
 These observations do not establish every client, editor release, independent

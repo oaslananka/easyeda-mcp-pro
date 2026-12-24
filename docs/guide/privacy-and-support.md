@@ -1,36 +1,52 @@
-# Privacy and support
+# Privacy policy and support
+
+**Last updated: 24 December 2026**
 
 EasyEDA MCP Pro is an independently maintained, open-source integration.
-[Local MCP](getting-started.md) is the default and requires no Hosted Cloud account.
-The official Hosted Cloud is an optional, owner-restricted Experimental pilot.
-It is not a general-availability service.
+[Local MCP](getting-started.md) is the default and requires no account. This
+policy covers the optional Hosted Cloud at
+<https://easyeda-mcp-pro.oaslananka.dev>, which is run by the maintainer of the
+[easyeda-mcp-pro repository](https://github.com/oaslananka/easyeda-mcp-pro)
+(the "operator"). The Hosted Cloud is open to anyone who signs in with GitHub
+or Google and is **Experimental**. It has no paid plan and no enforced usage
+allowance.
 
-## Choose what to share
+Local MCP communicates with EasyEDA through a bridge on your own computer and
+sends nothing to the Hosted Cloud. Your AI client, optional supplier searches
+and any other services you configure have their own data handling.
 
-Local MCP communicates with EasyEDA through the local bridge. Local operation
-does not require signing in to the official Hosted Cloud. Your chosen AI client,
-optional supplier searches, and any separately configured external services
-have their own data-handling behavior.
+## What the Hosted Cloud processes
 
-Hosted Cloud relays authorized tool requests and results between the paired
-editor and the MCP client. It does not automatically upload your complete
-design when you pair an editor. Design content returned by an authorized read
-or export can leave the editor and be received by your chosen client. Review
-that client's privacy settings before sharing sensitive designs.
+| Data                                                                                                                                   | Purpose                                                     |
+| -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Name, email address, profile picture link, and the sign-in records and tokens issued by GitHub or Google                               | Sign you in and maintain the account.                       |
+| Sign-in sessions, with browser details and IP address when recorded                                                                    | Keep you signed in and protect the account.                 |
+| AI app registrations, tokens, permissions and consent records                                                                          | Connect your AI apps, enforce permissions and revoke them.  |
+| Editor association, public key or credential hash, extension version, last connection, selected project and document IDs and approvals | Pair your editor, send requests to it and check approvals.  |
+| Tool requests and their results, including the design data you ask for                                                                 | Carry out the request and return the result to your AI app. |
+| Call counts (total and monthly) and the time of the last call                                                                          | Show your usage and operate the service.                    |
+| Service logs: tool name, outcome, duration and errors                                                                                  | Troubleshoot and secure the service.                        |
 
-## What the Hosted pilot processes
+The Hosted Cloud does not copy your whole design when you pair an editor. Tool
+requests and results pass through the server to your AI app; the service does
+not write design content or exported files to its database or disk. Do not
+treat this as a secrecy guarantee for sensitive designs: the server and the
+network providers in front of it handle that content while relaying it.
 
-| Data                                                                                                                     | Purpose                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| Account identity, email, profile and social sign-in records                                                              | Authenticate with GitHub or Google and maintain the account.                      |
-| OAuth client, session, token, scope and consent records                                                                  | Authenticate assistants, enforce their permissions and support revocation.        |
-| Editor association, public key or credential hash, connection metadata, selected project/document IDs and approval state | Pair the intended editor, route requests and enforce native approval boundaries.  |
-| Requested tool arguments and results, including authorized design data                                                   | Carry out the requested operation and return its result to the authorized client. |
-| Owner-scoped usage counts, timestamps, bounded audit history, service logs and database backups                          | Operate, troubleshoot, secure and recover the service.                            |
+The site uses cookies to sign you in. It does not show advertising or load
+third-party analytics scripts. The operator does not sell account or design
+data, use it for advertising, or use it to train AI models.
 
-Usage accounting is informational in the pilot. It stores aggregate call
-counts, not a separate history of design payloads. There is no enforced
-monthly allowance or active Cloud billing.
+## Who receives data
+
+- **Your AI app** (for example Claude or ChatGPT) receives the results of the
+  tools you authorize, under that provider's privacy policy.
+- **GitHub or Google** handle sign-in.
+- **Cloudflare** carries the traffic to the service, and the **hosting
+  provider** runs the server.
+- **Supplier search:** part and BOM sourcing tools send part numbers and search
+  terms to `jlcsearch.tscircuit.com`. The request does not include your account
+  identity. Responses are cached on the server.
 
 ## What the service owner can see and do
 
@@ -75,33 +91,40 @@ require separate approval.
 
 ## Retention and deletion
 
-Revocation removes effective access; it is not account deletion. On a Hosted
-Cloud server running version **1.30.0 or later**, signed-in owners can open
-**Account → Delete Cloud account**. It
-requires the exact phrase `DELETE MY CLOUD ACCOUNT` and accepts only a
-recently created sign-in session (within 10 minutes). With an older session,
-use **Sign in again** and return to Account. Deletion is permanent and cannot be undone.
+| Data                                                                                     | Kept                                                                      |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Account, sign-in, AI app, editor, design selection, consent and usage records            | Until you delete the account or remove that app or editor.                |
+| Sign-in sessions                                                                         | Expire after 7 days without renewal.                                      |
+| Service logs                                                                             | Rotated by size; the provided deployment keeps at most three 10 MB files. |
+| Database backups taken before an upgrade                                                 | No automatic expiry yet; kept until the operator removes them.            |
+| Administrator action log (action, time, optional reason and a keyed hash of the account) | Kept after the account is deleted.                                        |
 
-When confirmed, the service disconnects the owner's associated editors,
-invalidates previous account sessions and MCP access, and deletes that
-owner's active account, social sign-in, OAuth permissions, paired-editor,
-design-selection, consent and usage records from the active database.
-Other owners' accounts and shared OAuth clients are not deleted. Your local
-EasyEDA designs remain in your editor.
+Revocation removes effective access; it is not account deletion. To delete your
+account, open **Account → Delete Cloud account**. It requires the exact phrase
+`DELETE MY CLOUD ACCOUNT` and a recently created sign-in session
+(within 10 minutes). With an older session, use **Sign in again** and return to Account.
+Deletion is permanent and cannot be undone.
 
-**Deletion from the active database is not an immediate complete erasure
-guarantee.** Retained operational logs and recovery backups, third-party AI
-client copies, and separate identity provider records are not automatically
-removed by this action. Versions earlier than 1.30.0 have per-client and
-per-editor revocation but not this account deletion control.
+When confirmed, the service disconnects your editors, invalidates your sessions
+and AI app access, and deletes your account, social sign-in, OAuth permissions,
+paired-editor, design-selection, consent and usage records from the active
+database. Other owners' accounts and shared OAuth clients are not deleted. Your
+local EasyEDA designs remain in your editor.
 
-The project has not published a verified service-wide retention schedule or a
-dedicated private privacy-request channel. These outstanding issues and
-independent reviewer verification remain prerequisites for broader Hosted
-Cloud availability and official directory submission.
+**Deletion from the active database is not an immediate complete erasure.**
+Retained operational logs and recovery backups, copies held by your AI app, and
+records at GitHub or Google are not removed by this action.
 
-Read the [Hosted Cloud terms](hosted-terms.md) for the currently restricted
-service and the [dedicated support guide](hosted-support.md) for public help routes.
+## Your requests
+
+You can see your connected AI apps, editors and usage in your Cloud workspace,
+and delete your account there. The project does not yet have a dedicated
+private channel for other privacy requests. Public issues and discussions are
+not private data-request channels: never put personal information in them.
+
+Read the [Hosted Cloud terms](hosted-terms.md) and the
+[dedicated support guide](hosted-support.md). Changes to this policy are shown
+by the last-updated date above.
 
 ## Get help
 
@@ -117,6 +140,3 @@ schematics, or unredacted logs. Use a minimal disposable reproduction instead.
 For the current support and deployment boundaries, see
 [Remote Relay status](../REMOTE_RELAY_STATUS.md) and
 [official directory readiness](official-directory-readiness.md).
-
-This is a technical explanation of current product behavior, not a claim that
-a complete legal privacy policy or directory-review process has been completed.

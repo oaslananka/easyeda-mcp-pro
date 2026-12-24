@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "easyeda": {
+      "type": "streamable-http",
+      "url": "https://easyeda-mcp-pro.oaslananka.dev/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://easyeda-mcp-pro.oaslananka.dev/api/auth/oauth2/authorize",
+            "tokenUrl": "https://easyeda-mcp-pro.oaslananka.dev/api/auth/oauth2/token",
+            "client": {
+              "mode": "cimd"
+            }
+          }
+        }
+      }
+    }
+  }
+}
