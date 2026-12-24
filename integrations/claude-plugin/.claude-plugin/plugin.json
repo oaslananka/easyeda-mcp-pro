@@ -1,9 +1,9 @@
 {
   "$schema": "https://anthropic.com/claude-code/plugin.schema.json",
   "name": "easyeda-mcp-pro",
-  "displayName": "EasyEDA MCP Pro",
+  "displayName": "Unofficial EasyEDA MCP Pro by oaslananka",
   "version": "1.0.0",
-  "description": "Skills and the Hosted connector for reviewing EasyEDA Pro schematics, PCBs and bills of materials. Independent and open source.",
+  "description": "Skills and the Hosted connector for reviewing EasyEDA Pro schematics, PCBs and bills of materials. Unofficial, independent and open source.",
   "author": {
     "name": "oaslananka",
     "url": "https://github.com/oaslananka"

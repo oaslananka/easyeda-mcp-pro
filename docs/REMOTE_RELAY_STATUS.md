@@ -30,11 +30,11 @@ The host has since moved to images built from `main`, so the running revision
 can be newer than the release above; the service reports it in the
 `x-easyeda-revision` response header.
 
-Opening sign-up did not close these gates:
-
-- The [historical credential exposure](HOSTED_CLOUD_DEPLOYMENT.md#open-release-gate-historical-credential-exposure)
-  has no recorded proof of credential rotation.
-- Independent-user, ingress and supported-editor acceptance are not evidenced.
+The [historical credential exposure](HOSTED_CLOUD_DEPLOYMENT.md#historical-credential-exposure-remediated)
+was remediated on 2026-12-24: the signing secret and both provider secrets were
+replaced, and everything issued under the old signing secret was deleted.
+Independent-user, ingress and supported-editor acceptance are still not
+evidenced.
 
 Not exercised on this deployment: a signed-in administrator session, suspension
 or deletion of a live account, editor reconnection and an authenticated MCP
