@@ -139,12 +139,12 @@ no external use was established. All three were replaced on 2026-12-24
   verification records, sessions, signing keys and remembered-device records
   were deleted. Accounts were preserved.
 - After the restart the published signing key identifier had changed, the
-  service logged no errors and anonymous `/mcp` returned 401.
+  service logged no errors and anonymous `/mcp` returned 401. A sign-in on the
+  deployed service then succeeded.
 
-Not verified during this recovery: a sign-in after the signing secret changed, a
-new consent from an AI client, editor re-pairing, rejection of a captured old
-token and cross-account isolation. Never print or paste secret values as
-evidence.
+Not verified during this recovery: a new consent from an AI client, editor
+re-pairing, rejection of a captured old token and cross-account isolation. Never
+print or paste secret values as evidence.
 
 ## Credential-incident recovery acceptance
 
