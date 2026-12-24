@@ -768,15 +768,16 @@ export class RemoteRelayClient {
     this.lastHeartbeatSweepAtMs = Date.now();
     this.heartbeatTimer = this.options.timers.setInterval(() => {
       const now = Date.now();
-      const wasSuspended =
-        this.lastHeartbeatSweepAtMs !== null &&
-        now - this.lastHeartbeatSweepAtMs > HEARTBEAT_LIVENESS_MS;
+      const previousSweepAtMs = this.lastHeartbeatSweepAtMs ?? now;
+      const wasSuspended = now - previousSweepAtMs > HEARTBEAT_LIVENESS_MS;
       this.lastHeartbeatSweepAtMs = now;
       // Web EasyEDA can pause extension timers while backgrounded. The first
       // late callback is not proof of a dead server: probe it once before
       // replacing the owner-bound relay session and invalidating selection.
-      // An unacknowledged probe still fails the next ordinary liveness check.
-      if (!wasSuspended) this.checkHeartbeatLiveness();
+      // An unanswered probe fails the next check even when that one is late
+      // too: a throttled tab is always late and native sockets report no close.
+      const answered = Date.parse(this.status.lastHeartbeatAt ?? '') >= previousSweepAtMs;
+      if (!wasSuspended || !answered) this.checkHeartbeatLiveness();
       this.sendCurrentProjectHeartbeat();
     }, HEARTBEAT_SWEEP_MS);
   }
