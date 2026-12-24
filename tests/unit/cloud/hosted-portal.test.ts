@@ -1,6 +1,7 @@
 import * as http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { createServer as createNetServer } from 'node:net';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
@@ -326,6 +327,23 @@ describe('Hosted Cloud sign-in errors', () => {
       const other = await read('?error=%3Cscript%3Ealert(1)%3C%2Fscript%3E');
       expect(other).toContain('Sign-in could not be completed.');
       expect(other).not.toContain('<script>alert');
+    });
+  });
+});
+
+describe('Hosted Cloud browser icon', () => {
+  it('uses the project cloud logo as an inline icon, so the ingress needs no new path', async () => {
+    await withPortal(async (base) => {
+      const html = await (await fetch(base + '/sign-in')).text();
+      const href =
+        /<link rel="icon" type="image\/svg\+xml" href="data:image\/svg\+xml,([^"]+)">/.exec(
+          html,
+        )?.[1];
+      expect(href).toBeDefined();
+      const icon = decodeURIComponent(href!);
+      const logo = readFileSync('docs/public/logo.svg', 'utf8');
+      const drawing = (svg: string) => [...svg.matchAll(/ d="([^"]+)"/g)].map((match) => match[1]);
+      expect(drawing(icon)).toEqual(drawing(logo));
     });
   });
 });

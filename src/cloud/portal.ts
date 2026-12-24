@@ -6,6 +6,7 @@ import { mountHostedAdmin } from './admin-routes.js';
 import { ADMIN_JS, ADMIN_MARKUP } from './portal-admin.js';
 import type { HostedUsageStore } from './usage.js';
 import { CLOUD_CSS, CLOUD_JS } from './portal-assets.js';
+import { ICON_LINK } from './portal-icon.js';
 import { mountHostedAgentDiscovery, requestsPublicMarkdown } from './agent-discovery.js';
 import type { RemoteGateway } from '../remote/gateway.js';
 import { SERVER_VERSION } from '../config/version.js';
@@ -71,6 +72,7 @@ function page(
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark">
 <title>${escaped(title)} · EasyEDA MCP Pro Cloud</title>
+${ICON_LINK}
 <meta name="description" content="Connect your EasyEDA Pro schematic or PCB to an MCP AI assistant with optional OAuth-protected Cloud, explicit editor pairing and scoped approvals. Local MCP stays account-free.">
 <meta name="robots" content="${state === 'consent' || state === 'account' ? 'noindex,nofollow' : 'index,follow,max-snippet:-1,max-image-preview:large'}">
 <meta property="og:type" content="website"><meta property="og:title" content="EasyEDA MCP Pro — Connect your editor to AI">
