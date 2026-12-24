@@ -25,6 +25,10 @@ services:
       MCP_V2_EXPERIMENTAL: 'true'
       # Standards-based, read-only project review widget for MCP Apps hosts.
       MCP_APPS_ENABLED: 'true'
+      # No supplier lookups from the Hosted server: the directory listings state
+      # that it calls no third-party API. Local MCP keeps these settings on.
+      JLCSEARCH_ENABLED: 'false'
+      KEYLESS_SOURCING_ENABLED: 'false'
       OAUTH_REQUIRED_SCOPES: easyeda.read
       HTTP_AUTH_DISABLED: 'false'
       # Allow the EasyEDA editor and known browser MCP inspectors; never use a wildcard.

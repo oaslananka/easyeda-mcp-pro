@@ -44,9 +44,10 @@ data, use it for advertising, or use it to train AI models.
 - **GitHub or Google** handle sign-in.
 - **Cloudflare** carries the traffic to the service, and the **hosting
   provider** runs the server.
-- **Supplier search:** part and BOM sourcing tools send part numbers and search
-  terms to `jlcsearch.tscircuit.com`. The request does not include your account
-  identity. Responses are cached on the server.
+- **Supplier search:** turned off in the Hosted Cloud, which sends no part
+  numbers or search terms to suppliers. Sourcing tools report no supplier data
+  there. Local MCP sends them to `jlcsearch.tscircuit.com` and LCSC unless you
+  turn the lookup off.
 
 ## What the service owner can see and do
 

@@ -190,29 +190,29 @@ and user controls in the privacy materials.
 Submit as an **MCP connector** with the URL `https://easyeda-mcp-pro.oaslananka.dev/mcp`. These are the form values;
 the slug cannot be changed after publication.
 
-| Field          | Value                                                                                                                                                |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server name    | EasyEDA MCP Pro                                                                                                                                      |
-| One-liner      | Review your open EasyEDA Pro schematic or PCB: components, nets, BOM and checks. Changes need your approval in EasyEDA. Independent and open source. |
-| URL slug       | easyeda-mcp-pro                                                                                                                                      |
-| Website        | https://easyeda-mcp-pro.oaslananka.dev                                                                                                               |
-| Documentation  | https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html                                                                          |
-| Privacy        | https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html                                                                          |
-| Support        | https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-support.html                                                                               |
-| Icon           | `docs/public/logo-512.png`                                                                                                                           |
-| Authentication | Always required; OAuth with a client ID metadata document (CIMD)                                                                                     |
-| Use            | Reads and writes. Needs EasyEDA Pro with the bridge extension and a free Cloud account.                                                              |
+| Field          | Value                                                                                                                                               |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server name    | Unofficial EasyEDA MCP Pro by oaslananka                                                                                                            |
+| One-liner      | Review your open EasyEDA Pro schematic or PCB: components, nets, BOM and checks. Changes need your approval in EasyEDA. Unofficial and open source. |
+| URL slug       | oaslananka-easyeda                                                                                                                                  |
+| Website        | https://easyeda-mcp-pro.oaslananka.dev                                                                                                              |
+| Documentation  | https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html                                                                         |
+| Privacy        | https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html                                                                         |
+| Support        | https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-support.html                                                                              |
+| Icon           | `docs/public/logo-512.png`                                                                                                                          |
+| Authentication | Always required; OAuth with a client ID metadata document (CIMD)                                                                                    |
+| Use            | Reads and writes. Needs EasyEDA Pro with the bridge extension and a free Cloud account.                                                             |
 
 Description:
 
 > Ask Claude about the schematic or PCB that is open in your EasyEDA Pro editor.
 > Claude can list components and nets, build a bill of materials, run design and
 > electrical rule checks and show a read-only project review panel. You need
-> EasyEDA Pro with the MCP bridge extension and a free Cloud account. A request
+> EasyEDA Pro with this project's bridge extension and a free Cloud account. A request
 > can only reach the editor you paired and the design you selected. Changing a
 > design needs a permission you grant at sign-in and an approval inside EasyEDA,
-> and high-risk actions are approved separately. This is an independent,
-> open-source integration that is not affiliated with or endorsed by EasyEDA.
+> and high-risk actions are approved separately. This is an unofficial,
+> open-source integration by oaslananka, not affiliated with or endorsed by EasyEDA.
 > Results do not certify electrical correctness or manufacturing readiness.
 
 Example prompts:
@@ -221,9 +221,19 @@ Example prompts:
 2. List the components on my open schematic.
 3. Summarize the nets and check this design for problems.
 
-The form also asks who owns the underlying API and asks for a first-party API
-acknowledgment. EasyEDA's extension API belongs to a third party, and no written
-permission is recorded here. Settle that before attesting.
+The form also asks who owns the underlying API. The answer is **We own the API**:
+the Hosted server talks to our own Cloud service and, through our bridge
+extension, to the user's own editor. Supplier lookups are turned off in
+`deploy/cloud/compose.yaml`; keep them off, or change this answer. Put the
+following under additional information, so the reviewer sees the dependency on
+EasyEDA:
+
+> This is an independent project by oaslananka and is not affiliated with
+> EasyEDA. The MCP server connects to our own Cloud service, which relays
+> requests to our bridge extension running in the user's own EasyEDA Pro editor.
+> The extension uses EasyEDA Pro's published extension API on the design the
+> user has open. Tool requests make no calls from our server to third-party web
+> APIs.
 
 ## Claude plugin bundle
 
