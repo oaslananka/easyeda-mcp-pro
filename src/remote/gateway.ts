@@ -630,6 +630,16 @@ const DESTRUCTIVE_TOOL_RE =
 const WRITE_TOOL_RE = /place|add|create|set|update|write|route|apply|remove|clear/i;
 const EXPORT_TOOL_RE = /export/i;
 
+/** The verified focus in a successful `document.activate` result. */
+function activatedFocus(result: unknown) {
+  if (!result || typeof result !== 'object') return undefined;
+  const { success, projectId, documentId, type } = result as Record<string, unknown>;
+  if (success !== true || typeof projectId !== 'string') return undefined;
+  if (typeof documentId !== 'string' || !documentId) return undefined;
+  if (type !== 'pcb' && type !== 'schematic') return undefined;
+  return { projectId, documentId, documentType: type as 'pcb' | 'schematic' };
+}
+
 function defaultToolRiskHeuristic(toolName: string): RemoteRiskLevel | undefined {
   if (DESTRUCTIVE_TOOL_RE.test(toolName)) return 'destructive';
   if (WRITE_TOOL_RE.test(toolName)) return 'write';
@@ -1570,6 +1580,39 @@ export class RemoteGateway {
     }
   }
 
+  /** The single path on which an editor's focus changes routing and consent. */
+  private applyActiveProject(
+    sessionId: string,
+    activeProject: ExtensionSession['activeProject'],
+  ): void {
+    const previousProject = this.router.getSession(sessionId)?.activeProject?.projectId;
+    this.invalidateChangedDurableDesign(sessionId, activeProject);
+    if (previousProject !== activeProject?.projectId) this.revokeProjectSessionGrants(sessionId);
+    this.router.updateActiveProject(sessionId, activeProject);
+    const session = this.router.getSession(sessionId);
+    if (session) this.restoreDurableSelection(session);
+  }
+
+  /**
+   * `document.activate` reports the focus it read back. Apply it now: the next
+   * heartbeat is seconds away, or a minute in a background tab, and until then
+   * every call still names the previous document and is refused.
+   */
+  private followActivatedDocument(sessionId: string, result: unknown): void {
+    const current = this.router.getSession(sessionId)?.activeProject;
+    const focus = activatedFocus(result);
+    if (!current || !focus || focus.projectId !== current.projectId) return;
+    try {
+      this.applyActiveProject(sessionId, {
+        ...current,
+        documentId: focus.documentId,
+        documentType: focus.documentType,
+      });
+    } catch {
+      this.clearSessionSelection(sessionId); // Fail closed; reselect in Cloud.
+    }
+  }
+
   private invalidateChangedDurableDesign(
     sessionId: string,
     activeProject: ExtensionSession['activeProject'],
@@ -2024,6 +2067,9 @@ export class RemoteGateway {
           ? changedFocusFailure()
           : relayExtensionFailure(input.toolName, response.error);
       }
+      if (input.toolName === 'document.activate') {
+        this.followActivatedDocument(route.session.sessionId, response.result);
+      }
       this.audit.record({
         event: 'remote.tool.completed',
         mode: route.session.mode,
@@ -2394,14 +2440,8 @@ export class RemoteGateway {
         return;
       }
       if (Object.hasOwn(heartbeat, 'activeProject')) {
-        const previousProject = this.router.getSession(sessionId)?.activeProject?.projectId;
-        const incomingProject = heartbeat.activeProject?.projectId;
         try {
-          this.invalidateChangedDurableDesign(sessionId, heartbeat.activeProject ?? undefined);
-          if (previousProject !== incomingProject) this.revokeProjectSessionGrants(sessionId);
-          this.router.updateActiveProject(sessionId, heartbeat.activeProject ?? undefined);
-          const session = this.router.getSession(sessionId);
-          if (session) this.restoreDurableSelection(session);
+          this.applyActiveProject(sessionId, heartbeat.activeProject ?? undefined);
         } catch {
           disconnectCurrentSession();
           ws.close(1011, 'device_resume_unavailable');
