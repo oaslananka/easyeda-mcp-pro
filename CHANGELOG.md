@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.33.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.32.0...easyeda-mcp-pro-v1.33.0) (2026-12-24)
+
+
+### Features
+
+* **cloud:** deploy without a release by having hosts pull the image ([#1347](https://github.com/oaslananka/easyeda-mcp-pro/issues/1347)) ([65ec8fa](https://github.com/oaslananka/easyeda-mcp-pro/commit/65ec8fab116cb9b05a827c0c13c4c113db4a1a4f))
+* **cloud:** open public sign-up, add app packages and use the project icon ([#1351](https://github.com/oaslananka/easyeda-mcp-pro/issues/1351)) ([484a673](https://github.com/oaslananka/easyeda-mcp-pro/commit/484a673ce18e577c0aa92d341b670c9a10662e20))
+* **cloud:** use the project logo as the browser icon ([#1348](https://github.com/oaslananka/easyeda-mcp-pro/issues/1348)) ([199a955](https://github.com/oaslananka/easyeda-mcp-pro/commit/199a9557b52e28f6be2346de44122ecad680ec83))
+
+
+### Bug Fixes
+
+* **claude-plugin:** drop the manifest field the directory refuses ([#1353](https://github.com/oaslananka/easyeda-mcp-pro/issues/1353)) ([55ceac8](https://github.com/oaslananka/easyeda-mcp-pro/commit/55ceac82f8a4f2f1ee9c719b3e18f35f5e08aa0b))
+* **claude-plugin:** pass the directory name and server rules ([#1352](https://github.com/oaslananka/easyeda-mcp-pro/issues/1352)) ([9b35a23](https://github.com/oaslananka/easyeda-mcp-pro/commit/9b35a238fe2a5abf0f4b6d76b42b1d40a215a65d))
+* **cloud:** accept Gemini's signing keys from Google's static host ([#1361](https://github.com/oaslananka/easyeda-mcp-pro/issues/1361)) ([04f5289](https://github.com/oaslananka/easyeda-mcp-pro/commit/04f52897a1ce03b0719ef0906641c5cb5f0031d1))
+* **cloud:** delete pre-upgrade database backups after 30 days ([#1359](https://github.com/oaslananka/easyeda-mcp-pro/issues/1359)) ([34a29ef](https://github.com/oaslananka/easyeda-mcp-pro/commit/34a29ef4b27ed9959dc79f95c1588f11e5b9cf4b))
+* **cloud:** follow an activated document without waiting for a heartbeat ([#1360](https://github.com/oaslananka/easyeda-mcp-pro/issues/1360)) ([5413f5e](https://github.com/oaslananka/easyeda-mcp-pro/commit/5413f5e4fa9da4f87f733cd75d372a1f465c983f))
+* **cloud:** make permissions, admin and phone layout usable ([#1350](https://github.com/oaslananka/easyeda-mcp-pro/issues/1350)) ([3084529](https://github.com/oaslananka/easyeda-mcp-pro/commit/30845292dff130381d899184f3543927c6a490e8))
+* **cloud:** make the schematic to PCB flow possible in the core profile ([#1358](https://github.com/oaslananka/easyeda-mcp-pro/issues/1358)) ([38da5b6](https://github.com/oaslananka/easyeda-mcp-pro/commit/38da5b60ebd1080fbb780b490ba2a16d2543b935))
+* **cloud:** stop repeated EasyEDA approvals for granted permissions ([#1356](https://github.com/oaslananka/easyeda-mcp-pro/issues/1356)) ([4d530be](https://github.com/oaslananka/easyeda-mcp-pro/commit/4d530be243eebfbdcf8604ed01eeda72610cc597))
+* **cloud:** turn supplier lookups off in the Hosted service ([#1354](https://github.com/oaslananka/easyeda-mcp-pro/issues/1354)) ([c0bc952](https://github.com/oaslananka/easyeda-mcp-pro/commit/c0bc952fafc9467e250becf3e8d53370ba7ae300))
+* **extension:** name every release in the Marketplace changelog ([#1355](https://github.com/oaslananka/easyeda-mcp-pro/issues/1355)) ([5e3a9d4](https://github.com/oaslananka/easyeda-mcp-pro/commit/5e3a9d41f6903b7b05eaf6eb0085488662cc78ff)), refs [#1341](https://github.com/oaslananka/easyeda-mcp-pro/issues/1341)
+* **extension:** reconnect a dead Cloud socket from a throttled editor tab ([#1357](https://github.com/oaslananka/easyeda-mcp-pro/issues/1357)) ([b002b44](https://github.com/oaslananka/easyeda-mcp-pro/commit/b002b4437232af7fcbaa4120a28bcc3f5b6f0ac3))
+* **tools:** let strict PCB tools accept the target document guard ([#1362](https://github.com/oaslananka/easyeda-mcp-pro/issues/1362)) ([3e0cb24](https://github.com/oaslananka/easyeda-mcp-pro/commit/3e0cb248e2453e72331087ab26ddf0928f84ecd3))
+
 ## [1.32.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.31.0...easyeda-mcp-pro-v1.32.0) (2026-12-24)
 
 
