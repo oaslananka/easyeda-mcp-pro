@@ -47,6 +47,11 @@ with `update.sh`, so all of its checks, the backup and the rollback still hold.
 Nothing connects to the host: GitHub holds no server address or key, and the
 host can be a VPS or a machine at home behind a tunnel.
 
+The same timer deletes the database backups that `update.sh` wrote to
+`backups/` once they are 30 days old. Because a backup is only taken before an
+upgrade, a host that was not deployed for 30 days keeps none. A host without the
+timer has to delete them itself.
+
 The host needs Docker, `git`, `sudo -n` and a Doppler token that can read the
 five secrets (or `EASYEDA_SECRET_SOURCE=env`). `setup.sh` starts the service
 when it is not running and only adds the timer when it already is.

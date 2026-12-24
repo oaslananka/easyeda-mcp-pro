@@ -96,7 +96,7 @@ without another prompt in EasyEDA, except deletions and other sensitive actions.
 | Account, sign-in, AI app, editor, design selection, consent and usage records            | Until you delete the account or remove that app or editor.                |
 | Sign-in sessions                                                                         | Expire after 7 days without renewal.                                      |
 | Service logs                                                                             | Rotated by size; the provided deployment keeps at most three 10 MB files. |
-| Database backups taken before an upgrade                                                 | No automatic expiry yet; kept until the operator removes them.            |
+| Database backups taken before an upgrade                                                 | Deleted automatically 30 days after they are taken.                       |
 | Administrator action log (action, time, optional reason and a keyed hash of the account) | Kept after the account is deleted.                                        |
 
 Revocation removes effective access; it is not account deletion. To delete your
