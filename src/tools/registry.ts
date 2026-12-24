@@ -1054,9 +1054,11 @@ export class ToolRegistry {
     server: McpServer,
     context: ToolContext,
     observeResult?: (extra: unknown, succeeded: boolean) => void,
+    only?: ReadonlySet<string>,
   ): void {
     const hostedMetadata = hostedOAuthMetadataUrl(context);
     for (const tool of this.getEnabledTools()) {
+      if (only && !only.has(tool.name)) continue;
       server.registerTool(
         tool.name,
         {

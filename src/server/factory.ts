@@ -47,7 +47,7 @@ export interface McpServerInstance {
   context: ToolContext;
   storage?: Storage;
   bridge: BridgeManager | CdpBridgeManager;
-  createSessionServer: () => McpServer;
+  createSessionServer: (onlyTools?: unknown) => McpServer;
   startStdio: () => Promise<void>;
   shutdown: () => Promise<void>;
 }
@@ -194,7 +194,10 @@ export async function createServer(
   const skillCatalog = await maybeLoadBundledSkills(config.MCP_SKILLS_ENABLED);
 
   const hostedObserver = hostedToolObserver(config, options);
-  const createSessionServer = (): McpServer => {
+  // `onlyTools` belongs to a temporary trial; the stdio entry passes its own
+  // context here, so anything that is not a set means "every tool".
+  const createSessionServer = (onlyTools?: unknown): McpServer => {
+    const only = onlyTools instanceof Set ? (onlyTools as ReadonlySet<string>) : undefined;
     const sessionServer = new McpServer(
       {
         name: 'easyeda-mcp-pro',
@@ -211,11 +214,12 @@ export async function createServer(
       },
     );
 
-    if (hostedObserver) registry.registerAllOnServer(sessionServer, context, hostedObserver);
+    if (only) registry.registerAllOnServer(sessionServer, context, hostedObserver, only);
+    else if (hostedObserver) registry.registerAllOnServer(sessionServer, context, hostedObserver);
     else registry.registerAllOnServer(sessionServer, context);
     registerProjectResourcesAndPrompts(sessionServer, context);
     skillCatalog?.attach(sessionServer);
-    registerReadonlyAppIfEnabled(sessionServer, config.MCP_APPS_ENABLED, {
+    registerReadonlyAppIfEnabled(sessionServer, config.MCP_APPS_ENABLED && !only, {
       hostedOAuthResource: options.hostedOAuthResource,
       observeResult: hostedObserver,
     });
