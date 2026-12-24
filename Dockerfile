@@ -48,6 +48,9 @@ ENV TRANSPORT=http
 ENV HTTP_HOST=127.0.0.1
 ENV HTTP_PORT=3000
 ENV ALLOWED_ORIGINS=
+# The commit this image was built from; empty outside the Cloud deploy workflow.
+ARG EASYEDA_REVISION=
+ENV EASYEDA_REVISION=$EASYEDA_REVISION
 # Non-loopback HTTP requires OAuth/JWKS plus an explicit non-wildcard ALLOWED_ORIGINS value.
 
 # Copy only the clean production deployment produced from the package allowlist,

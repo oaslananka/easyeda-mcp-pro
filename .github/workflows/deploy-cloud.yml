@@ -1,0 +1,111 @@
+name: Deploy Cloud
+
+# Builds the Hosted Cloud image from a commit on main and publishes it as
+# ghcr.io/<repository>:cloud. Hosts set up with deploy/cloud/setup.sh pull it
+# themselves, so this workflow holds no server address or credential and no
+# release, version or npm publication is involved.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Full SHA of a commit on main to deploy. Empty: the current main.'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-cloud
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publish Cloud image
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Select the commit
+        id: commit
+        env:
+          REQUESTED: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          sha="${REQUESTED:-$GITHUB_SHA}"
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::ref must be a full 40-character commit SHA"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$sha" "$GITHUB_SHA"; then
+            echo "::error::The commit is not on main"
+            exit 1
+          fi
+          git checkout --quiet --detach "$sha"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the Cloud image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          push: true
+          # Set CLOUD_IMAGE_PLATFORMS to add linux/arm64 for an ARM host.
+          platforms: ${{ vars.CLOUD_IMAGE_PLATFORMS || 'linux/amd64' }}
+          tags: |
+            ghcr.io/${{ github.repository }}:cloud
+            ghcr.io/${{ github.repository }}:cloud-${{ steps.commit.outputs.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ steps.commit.outputs.sha }}
+          build-args: |
+            EASYEDA_REVISION=${{ steps.commit.outputs.sha }}
+
+      - name: Wait until the public service runs this commit
+        env:
+          ORIGIN: ${{ vars.CLOUD_PUBLIC_ORIGIN }}
+          SHA: ${{ steps.commit.outputs.sha }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          echo "Published commit $SHA as $DIGEST" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -z "$ORIGIN" ]]; then
+            echo "Set the CLOUD_PUBLIC_ORIGIN variable to have this run confirm the deployment." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! grep -q '^ARG EASYEDA_REVISION' Dockerfile; then
+            echo "This commit predates the revision header; check the host log." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          for _ in $(seq 1 60); do
+            headers="$(curl --silent --show-error --max-time 10 --head "$ORIGIN/" || true)"
+            if grep -qi "^x-easyeda-revision: $SHA" <<< "$headers"; then
+              echo "$ORIGIN is running this commit." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::The image was published but $ORIGIN does not run it yet. On the host: journalctl -u easyeda-cloud-follow"
+          exit 1

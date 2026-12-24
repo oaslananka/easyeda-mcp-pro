@@ -48,6 +48,8 @@ export interface HttpTransportOptions {
   hostedAdmin?: HostedAdminConfig;
   /** Optional exact OpenAI-issued domain challenge. Hosted Cloud only; never synthesize it. */
   openAiDomainChallengeToken?: string;
+  /** Commit the Hosted Cloud image was built from, to confirm a deployment. */
+  buildRevision?: string;
 }
 
 interface McpHttpSession {
@@ -570,6 +572,15 @@ function addSecurityHeaders(_req: Request, res: Response, next: NextFunction): v
   next();
 }
 
+function mountBuildRevision(app: Express, options: HttpTransportOptions): void {
+  const revision = options.buildRevision;
+  if (!options.hostedAuth || !revision || !/^[0-9a-f]{40}$/.test(revision)) return;
+  app.use((_req, res, next) => {
+    res.setHeader('X-EasyEDA-Revision', revision);
+    next();
+  });
+}
+
 function getMcpSessionId(req: Request): string | undefined {
   const header = req.headers['mcp-session-id'];
   return Array.isArray(header) ? header[0] : header;
@@ -652,6 +663,7 @@ export function createHttpTransport(
 
   const app = express();
   app.use(addSecurityHeaders);
+  mountBuildRevision(app, options);
   mountTrustedIngress(app, options.hostedAuth);
   // Apply a standard, CodeQL-recognized limiter before *all* hosted OAuth,
   // browser-session and MCP authorization routes. Keep existing 1-minute

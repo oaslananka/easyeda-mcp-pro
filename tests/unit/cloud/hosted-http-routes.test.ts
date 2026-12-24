@@ -159,6 +159,51 @@ describe('explicitly hosted HTTP auth', () => {
     }
   });
 
+  it('names the commit it was built from so a deployment can be confirmed from outside', async () => {
+    const database = new DatabaseSync(':memory:');
+    const auth = createHostedAuth({
+      origin: 'http://127.0.0.1:3997',
+      secret: '1234567890abcdef1234567890abcdef1234567890abcdef',
+      database,
+      github: { clientId: 'fake-github', clientSecret: 'fake-secret' },
+      google: { clientId: 'fake-google', clientSecret: 'fake-secret' },
+    });
+    await (await getMigrations(auth.options)).runMigrations();
+    await auth.ready();
+    const config = EnvSchema.parse({
+      NODE_ENV: 'test',
+      TRANSPORT: 'http',
+      HTTP_HOST: '127.0.0.1',
+      OAUTH_ENABLED: true,
+      OAUTH_ISSUER: 'http://127.0.0.1:3997/api/auth',
+      OAUTH_AUDIENCE: 'http://127.0.0.1:3997/mcp',
+      OAUTH_JWKS_URI: 'http://127.0.0.1:3997/api/auth/jwks',
+    });
+    const commit = '0123456789abcdef0123456789abcdef01234567';
+    const headerFor = async (buildRevision?: string) => {
+      const transport = createHttpTransport(config, { hostedAuth: auth, buildRevision });
+      const server = http.createServer(transport.app);
+      await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+      try {
+        const addr = server.address();
+        if (!addr || typeof addr === 'string') throw Error('No listener');
+        const response = await fetch('http://127.0.0.1:' + addr.port + '/');
+        return response.headers.get('x-easyeda-revision');
+      } finally {
+        await new Promise<void>((resolve) => server.close(() => resolve()));
+      }
+    };
+    try {
+      expect(await headerFor(commit)).toBe(commit);
+      expect(await headerFor(undefined)).toBeNull();
+      // Anything that is not a full commit id is ignored, never echoed.
+      expect(await headerFor('not a commit\r\nx: y')).toBeNull();
+      expect(detectUnknownEnvVars({ EASYEDA_REVISION: commit })).toEqual([]);
+    } finally {
+      database.close();
+    }
+  });
+
   it('refuses to enable hosted Cloud when MCP bearer-token authentication is disabled', async () => {
     const database = new DatabaseSync(':memory:');
     try {
