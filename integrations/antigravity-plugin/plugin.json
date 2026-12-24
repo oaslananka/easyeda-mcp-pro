@@ -1,0 +1,21 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "easyeda-mcp-pro",
+  "displayName": "EasyEDA MCP Pro",
+  "version": "1.0.0",
+  "description": "Inspect your open EasyEDA Pro schematic or PCB: components, nets, BOM and checks. Changes need approval in EasyEDA. Independent and open source.",
+  "author": {
+    "name": "oaslananka",
+    "url": "https://github.com/oaslananka"
+  },
+  "homepage": "https://easyeda-mcp-pro.oaslananka.dev",
+  "repository": "https://github.com/oaslananka/easyeda-mcp-pro",
+  "license": "AGPL-3.0-only",
+  "logo": "logo.png",
+  "keywords": ["easyeda", "pcb", "schematic", "bom", "electronics"],
+  "suggestedPrompts": [
+    "Is my EasyEDA editor connected?",
+    "List the components on my open schematic.",
+    "Summarize the nets and check this design for problems."
+  ]
+}

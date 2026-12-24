@@ -1,9 +1,9 @@
 # Official ChatGPT and Claude directory readiness
 
 Reviewed against the platform documentation on 2026-12-16. This is a release
-checklist, not a claim of directory approval. The public Hosted Cloud launch
-remains restricted to the verified owner-pilot until the applicable public
-release and provider-review gates pass.
+checklist, not a claim of directory approval. The operator opened Hosted Cloud
+sign-up on 2026-12-24; the release and provider-review gates below are not
+closed by that decision.
 
 ## Shared production contract
 
@@ -26,35 +26,35 @@ release and provider-review gates pass.
 
 ## Correct OpenAI publishing route
 
-**Submit as “With MCP”**, using the Universal endpoint above. OpenAI's
-current public submission instructions require the live MCP address, a fresh
-Scan Tools snapshot, verified publisher and server domain, OAuth, test cases,
-and review materials directly in the portal. A ZIP containing `plugin.json`
-and `mcp.json` can be useful for private portability checks but **does not
-replace** the remote MCP submission, and existing private ChatGPT plugin
-records are not a public listing.
+**Upload a plugin ZIP** with `plugin.json` at its root and the remote server in
+`mcp.json`. OpenAI's submission instructions, read on 2026-12-24, take the URL
+and authentication settings from that ZIP and then run Scan Tools. The package
+source is
+[`integrations/chatgpt-plugin`](https://github.com/oaslananka/easyeda-mcp-pro/tree/main/integrations/chatgpt-plugin).
+An existing private ChatGPT plugin record is not a public listing.
 
 The public listing can use the project-owned square 512×512
 [PNG logo](../logo-512.png), using the supplied blue cloud-and-circuit
 brand mark. The [SVG logo](../logo.svg) is its vector-traced site version;
-the submission icon package preserves the uploaded transparent artwork. The name **EasyEDA MCP Pro** is an independently
-maintained open-source integration, not a vendor endorsement. Keep the
-directory-facing short description within the current **30-character**
-limit, with at most three distinct starter prompts (each at most 128
-characters). Provide all four HTTPS listing URLs, including
-[Hosted terms](hosted-terms.md) and [support](hosted-support.md).
+the submission icon package preserves the uploaded transparent artwork. The
+project is an independently maintained open-source integration, not a vendor
+endorsement. OpenAI limits both the display name and the short description to a
+**30-character** maximum and asks that "MCP" or "Plugin" not be appended to the
+name, so the package uses **Circuit Review for EasyEDA**. It carries at most
+three starter prompts (each at most 128 characters), five positive and three
+negative test cases, and the website, privacy, terms and support URLs.
 
 Each discovered tool must expose truthful read-only, open-world and
-destructive hints, **and a specific justification** for each hint in the
-portal. The repository registers **144 tools across all profiles**, but
-the deployed Hosted Cloud leaves `TOOL_PROFILE` unset, selecting the default
-**Core profile (84 registry tools)**. When the separate `MCP_APPS_ENABLED`
-switch is enabled, the server also advertises a read-only MCP App review
-tool/resource outside this registry count. The exact externally discovered
-tool inventory must be measured by the **authenticated production Scan
-Tools** action, not inferred solely from source metadata. Explicit hint
-tests across the registered source tools are **not** evidence of an
-approved scan or all actual live tool justifications passing review.
+destructive hints. OpenAI's guidelines say per-hint justifications are no longer
+required, although its review page still mentions them. The repository registers
+**144 tools across all profiles**, but the deployed Hosted Cloud leaves
+`TOOL_PROFILE` unset, selecting the default
+**Core profile (84 registry tools)**. When the separate `MCP_APPS_ENABLED` switch is enabled, the server also
+advertises a read-only MCP App review tool/resource outside this registry count.
+The exact externally discovered tool inventory must be measured by the
+**authenticated production Scan Tools** action, not inferred solely from source
+metadata. Explicit hint tests across the registered source tools are **not**
+evidence of an approved scan.
 
 **Domain verification implementation:** Hosted Cloud supports a single
 optional, deployment-private `CLOUD_OPENAI_APPS_CHALLENGE_TOKEN` setting.
@@ -184,6 +184,62 @@ may be respected subject to current platform rules. Do not introduce
 ChatGPT-specific fees. Review both providers' current policies before
 introducing any paid plan, and disclose narrowly scoped usage measurement
 and user controls in the privacy materials.
+
+## Claude listing text
+
+Submit as an **MCP connector** with the URL `https://easyeda-mcp-pro.oaslananka.dev/mcp`. These are the form values;
+the slug cannot be changed after publication.
+
+| Field          | Value                                                                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server name    | EasyEDA MCP Pro                                                                                                                                      |
+| One-liner      | Review your open EasyEDA Pro schematic or PCB: components, nets, BOM and checks. Changes need your approval in EasyEDA. Independent and open source. |
+| URL slug       | easyeda-mcp-pro                                                                                                                                      |
+| Website        | https://easyeda-mcp-pro.oaslananka.dev                                                                                                               |
+| Documentation  | https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html                                                                          |
+| Privacy        | https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html                                                                          |
+| Support        | https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-support.html                                                                               |
+| Icon           | `docs/public/logo-512.png`                                                                                                                           |
+| Authentication | Always required; OAuth with a client ID metadata document (CIMD)                                                                                     |
+| Use            | Reads and writes. Needs EasyEDA Pro with the bridge extension and a free Cloud account.                                                              |
+
+Description:
+
+> Ask Claude about the schematic or PCB that is open in your EasyEDA Pro editor.
+> Claude can list components and nets, build a bill of materials, run design and
+> electrical rule checks and show a read-only project review panel. You need
+> EasyEDA Pro with the MCP bridge extension and a free Cloud account. A request
+> can only reach the editor you paired and the design you selected. Changing a
+> design needs a permission you grant at sign-in and an approval inside EasyEDA,
+> and high-risk actions are approved separately. This is an independent,
+> open-source integration that is not affiliated with or endorsed by EasyEDA.
+> Results do not certify electrical correctness or manufacturing readiness.
+
+Example prompts:
+
+1. Is my EasyEDA editor connected?
+2. List the components on my open schematic.
+3. Summarize the nets and check this design for problems.
+
+The form also asks who owns the underlying API and asks for a first-party API
+acknowledgment. EasyEDA's extension API belongs to a third party, and no written
+permission is recorded here. Settle that before attesting.
+
+## Claude plugin bundle
+
+This is a second submission, paired with the connector: repository
+`oaslananka/easyeda-mcp-pro`, plugin path `integrations/claude-plugin`. It holds
+four skills and references the same URL, so people who add both see one set of
+tools. The plugin at the repository root starts an unpinned `npx` package and is
+not for submission. The plugin name, repository and path are permanent.
+
+## Other directories
+
+| Directory        | State                                                                                                                                                                              |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MCP Registry     | `server.json` lists the Hosted server under `remotes`; it is published with the next release.                                                                                      |
+| Antigravity      | Package in `integrations/antigravity-plugin`. It installs without a listing; Marketplace listing goes through Google's [partner intake form](https://forms.gle/2EX5RFYPoJe1UgxR9). |
+| Gemini app, Grok | No third-party submission route was found in the documentation read on 2026-12-24.                                                                                                 |
 
 ## Primary sources
 

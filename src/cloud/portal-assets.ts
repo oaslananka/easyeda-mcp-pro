@@ -17,7 +17,7 @@ a{color:var(--accent);text-decoration:none;transition:color .15s}a:hover{color:v
 .wrap{width:min(100% - 48px,1180px);margin:0 auto}
 .nav{min-height:80px;display:flex;align-items:center;justify-content:space-between;gap:18px;border-bottom:1px solid rgb(var(--edge-rgb)/0.06)}
 .brand{display:inline-flex;align-items:center;gap:12px;font-size:16px;font-weight:700;color:var(--ink);letter-spacing:-.02em}.brand:hover{color:var(--ink)}.brand-name span{color:var(--muted);font-weight:500}
-.mark{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;color:var(--accent);background:rgb(var(--accent-rgb)/.08);border:1px solid rgb(var(--accent-rgb)/0.25);box-shadow:none}
+.mark{width:42px;height:42px;display:grid;place-items:center}.mark img{display:block}
 .nav-right{display:flex;align-items:center;gap:18px}.tag,.step-indicator{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .tag{display:inline-flex;gap:8px;align-items:center;border:1px solid rgb(var(--edge-rgb)/0.08);border-radius:99px;padding:6px 12px;background:rgb(var(--edge-rgb)/0.03)}
 .tag-dot{width:6px;height:6px;background:var(--muted);border-radius:50%;box-shadow:none}
@@ -241,7 +241,6 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 
 /* A professional engineering workspace: quiet surfaces, clear action hierarchy. */
 .nav{min-height:72px;border-color:var(--edge)}
-.mark{border-radius:8px;box-shadow:none}
 .hero{max-width:650px}
 .landing-grid{grid-template-columns:minmax(0,1.3fr) minmax(320px,.7fr)}
 .auth-card{border:1px solid var(--edge);padding:32px}
@@ -318,7 +317,6 @@ body{
 .workspace-shell>.nav{border-bottom-color:rgb(var(--edge-rgb)/.11)}
 .nav{border-bottom-color:rgb(var(--edge-rgb)/.12)}
 .brand-name{letter-spacing:-.035em}
-.mark{background:linear-gradient(150deg,rgb(var(--accent-rgb)/.18),rgb(var(--accent-rgb)/.045));border-color:rgb(var(--accent-rgb)/.27)}
 .nav-link{transition:color .15s ease}
 .nav-link:hover{color:var(--accent)}
 .workspace-head{margin-bottom:30px}

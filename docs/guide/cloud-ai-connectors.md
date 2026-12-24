@@ -2,15 +2,16 @@
 
 > **Status:** The real-editor owner-pilot acceptance in
 > [#850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850) is **closed**.
-> Hosted Cloud is still an Experimental owner-restricted pilot, not general
-> availability; broader public rollout remains HOLD. See
+> Hosted Cloud is open to anyone who signs in with GitHub or Google. It is
+> **Experimental**, with no uptime commitment; read the
+> [terms](hosted-terms.md) and [privacy policy](privacy-and-support.md). See
 > [Canonical Remote Relay status](../REMOTE_RELAY_STATUS.md) for the exact
-> deployed version and separately unverified public-release boundaries.
+> deployed version and what has not been verified yet.
 > Local MCP remains account-free.
 
 ## One MCP endpoint, multiple agent hosts
 
-For an authorized owner-pilot account, point a compatible MCP client at:
+Sign in once at the Cloud site, then point a compatible MCP client at:
 
 `https://easyeda-mcp-pro.oaslananka.dev/mcp`
 
@@ -18,6 +19,27 @@ Hosted Cloud requires HTTPS Streamable HTTP, OAuth 2.1 authorization
 discovery, PKCE, resource-bound access tokens, and a paired EasyEDA Pro
 extension with a real schematic or PCB selected through **Follow active design** or a fixed document selection. The local
 MCP server stays account-free and offline by default.
+
+### Which AI apps can sign in
+
+The Cloud identifies AI apps by their published client metadata document
+(CIMD). It does not offer Dynamic Client Registration, so an app that needs that
+cannot sign in yet. "Sign-in starts" means that on 24 December 2026 the server
+accepted the app's client identity and showed the sign-in page. It does not mean
+that every tool was exercised from that app.
+
+| App                                | State on 24 December 2026                                                                                        | How to add `https://easyeda-mcp-pro.oaslananka.dev/mcp`                                                 |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Claude (web, desktop, mobile)      | Sign-in starts                                                                                                   | **Settings → Connectors → Add custom connector** and paste the URL.                                     |
+| Claude Code                        | Sign-in starts                                                                                                   | `claude mcp add --transport http easyeda <URL>`                                                         |
+| ChatGPT                            | Sign-in starts                                                                                                   | At chatgpt.com/plugins choose **+ → Add custom MCP server**. Workspace policies apply.                  |
+| Codex CLI                          | Not checked. Its documentation lists CIMD support.                                                               | `codex mcp add easyeda --url <URL>`, then `codex mcp login easyeda`                                     |
+| Antigravity (app, CLI, IDE 2.6.0+) | Sign-in starts                                                                                                   | `agy mcp add --type http easyeda <URL>`, or set `serverUrl` in `~/.gemini/config/mcp_config.json`.      |
+| VS Code                            | Sign-in starts                                                                                                   | In `.vscode/mcp.json`: `{"servers":{"easyeda":{"type":"http","url":"<URL>"}}}`                          |
+| Cursor                             | Unverified. The server accepts Cursor's metadata document, but Cursor had not announced CIMD support.            | Use the one-click button in the Cloud workspace. If sign-in fails, use [Local MCP](getting-started.md). |
+| Grok (grok.com, Grok Build)        | Unverified. No sign-in was attempted from Grok.                                                                  | Add the URL as a custom connector.                                                                      |
+| Gemini app                         | Not yet. It asks for Dynamic Client Registration or entered credentials, and is limited to US personal accounts. | Use Antigravity, or [Local MCP](getting-started.md).                                                    |
+| Gemini CLI                         | Not yet. It needs Dynamic Client Registration or a registered client.                                            | Google has replaced it with Antigravity CLI for unpaid users.                                           |
 
 ### Public agent discovery (no design access)
 

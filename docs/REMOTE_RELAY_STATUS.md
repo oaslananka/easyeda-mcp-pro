@@ -6,9 +6,10 @@
 
 `MCP_BRIDGE_BACKEND=remote_relay` is an implemented, explicitly selected runtime path. It is not the default and is not yet advertised as Beta or production-ready. Local bridge mode remains the supported default.
 
-## Current owner-only Hosted Cloud pilot (2026-12-24 UTC, stable 1.32.0)
+## Current Hosted Cloud deployment (2026-12-24 UTC, stable 1.32.0)
 
-**Owner pilot operational; public rollout remains HOLD.** Official stable
+**Open to public sign-up by the operator's decision of 2026-12-24; maturity
+remains Experimental.** Official stable
 [1.32.0](https://github.com/oaslananka/easyeda-mcp-pro/releases/tag/easyeda-mcp-pro-v1.32.0)
 was published by successful
 [workflow 51484590975](https://github.com/oaslananka/easyeda-mcp-pro/actions/runs/51484590975)
@@ -25,8 +26,15 @@ database passed `integrity_check`, the account-status, sign-in provider and
 admin-log tables existed, and anonymous `/mcp`, `/cloud/api/me` and
 `/cloud/api/admin/*` requests returned 401.
 
-The service holds accounts beyond the operator's own although the pilot is
-described as owner-restricted. That needs an operator review.
+The host has since moved to images built from `main`, so the running revision
+can be newer than the release above; the service reports it in the
+`x-easyeda-revision` response header.
+
+Opening sign-up did not close these gates:
+
+- The [historical credential exposure](HOSTED_CLOUD_DEPLOYMENT.md#open-release-gate-historical-credential-exposure)
+  has no recorded proof of credential rotation.
+- Independent-user, ingress and supported-editor acceptance are not evidenced.
 
 Not exercised on this deployment: a signed-in administrator session, suspension
 or deletion of a live account, editor reconnection and an authenticated MCP

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "easyeda": {
+      "type": "http",
+      "url": "https://easyeda-mcp-pro.oaslananka.dev/mcp"
+    }
+  }
+}

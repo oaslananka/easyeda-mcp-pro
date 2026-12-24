@@ -248,6 +248,30 @@ describe('Remote Relay MCP HTTP integration', () => {
     }
   });
 
+  it.each([false, true])(
+    'advertises the project icon to connecting clients (modern protocol: %s)',
+    async (modern) => {
+      const harness = await createHarness(modern);
+      try {
+        const { client, transport } = harness.createClient('icon-check', modern);
+        await client.connect(transport);
+        expect(client.getServerVersion()?.icons).toEqual([
+          expect.objectContaining({
+            src: expect.stringMatching(/^data:image\/svg\+xml,/),
+            mimeType: 'image/svg+xml',
+          }),
+          expect.objectContaining({
+            src: 'https://oaslananka.github.io/easyeda-mcp-pro/logo-512.png',
+            mimeType: 'image/png',
+          }),
+        ]);
+        await client.close();
+      } finally {
+        await harness.close();
+      }
+    },
+  );
+
   it('routes only an approved, allowlisted extension RPC through the actual MCP handler', async () => {
     const harness = await createHarness(false, true);
     cleanup.push(harness.close);

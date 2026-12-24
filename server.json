@@ -2,11 +2,24 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.oaslananka/easyeda-mcp-pro",
   "description": "MCP server for EasyEDA Pro: PCB inspection, BOM, exports, and hardware review.",
+  "icons": [
+    {
+      "src": "https://oaslananka.github.io/easyeda-mcp-pro/logo-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
   "repository": {
     "url": "https://github.com/oaslananka/easyeda-mcp-pro",
     "source": "github"
   },
   "version": "1.32.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://easyeda-mcp-pro.oaslananka.dev/mcp"
+    }
+  ],
   "packages": [
     {
       "registryType": "npm",
