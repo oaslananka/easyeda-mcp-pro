@@ -119,6 +119,87 @@ async function challengeFor(socket: WebSocket): Promise<string> {
   });
 }
 
+/** Pairs a followed PCB editor and relays one approved document.activate. */
+async function relayActivation(store: HostedDeviceResumeStore, override: Record<string, unknown>) {
+  const { gateway, socket } = await openGateway(store);
+  const owner = {
+    userId: 'owner-a',
+    clientId: 'client',
+    hostedConsentEpoch: 'epoch',
+    scopes: ['easyeda.read', 'easyeda.write'] as const,
+  };
+  const first = await register(socket, {
+    pairingCode: gateway.createPairingRequest(owner, true).code,
+  });
+  const invocation = {
+    identity: owner,
+    toolName: 'easyeda_document_activate',
+    riskLevel: 'write' as const,
+    sessionApprovalEligible: true,
+    input: { projectId: 'fixture-project', documentId: 'fixture-schematic' },
+  };
+  const approval = await gateway.authorizeToolInvocation(invocation);
+  if (approval.ok || !approval.approvalId) throw Error('Expected approval');
+  gateway.resolveApprovalFromExtension({
+    sessionId: String(first.sessionId),
+    approvalId: approval.approvalId,
+    result: 'approved',
+  });
+  const authorized = await gateway.authorizeToolInvocation({
+    ...invocation,
+    approvalId: approval.approvalId,
+  });
+  if (!authorized.ok) throw Error('Expected invocation authorization');
+
+  // Answers the next relayed request and returns what the editor received.
+  const answer = (result: Record<string, unknown>) =>
+    new Promise<Record<string, unknown>>((resolve) => {
+      const listener = (raw: RawData) => {
+        const request = JSON.parse(raw.toString());
+        if (request.type !== 'tool_request') return;
+        socket.off('message', listener);
+        socket.send(
+          JSON.stringify({
+            protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
+            type: 'tool_response',
+            messageId: 'response-' + ++sequence,
+            sessionId: first.sessionId,
+            requestMessageId: request.messageId,
+            timestamp: new Date().toISOString(),
+            ok: true,
+            result,
+            durationMs: 1,
+          }),
+        );
+        resolve(request);
+      };
+      socket.on('message', listener);
+    });
+
+  void answer({
+    success: true,
+    status: 'activated',
+    projectId: 'fixture-project',
+    documentId: 'fixture-schematic',
+    type: 'schematic',
+    ...override,
+  });
+  expect(
+    await gateway.routeToolRequest({
+      ...invocation,
+      toolName: 'document.activate',
+      grantId: authorized.grantId,
+    }),
+  ).toMatchObject({ ok: true });
+  const read = () =>
+    gateway.routeToolRequest({
+      identity: owner,
+      toolName: 'schematic.listComponents',
+      riskLevel: 'read',
+    });
+  return { gateway, owner, sessionId: String(first.sessionId), answer, read };
+}
+
 describe('Remembered device proof-of-possession', () => {
   it('recovers a consumed pairing code only with proof of the already enrolled key', async () => {
     const db = new DatabaseSync(':memory:');
@@ -158,95 +239,23 @@ describe('Remembered device proof-of-possession', () => {
   it.each([
     ['the focus it read back', {}, 'fixture-schematic'],
     ['nothing when activation failed', { success: false }, 'fixture-pcb'],
+    ['nothing without a document type', { type: undefined }, 'fixture-pcb'],
     ['nothing for another project', { projectId: 'other-project' }, 'fixture-pcb'],
   ])(
     'follows %s from document.activate before any heartbeat',
     async (_name, override, expected) => {
       const db = new DatabaseSync(':memory:');
       try {
-        const { gateway, socket } = await openGateway(new HostedDeviceResumeStore(db));
-        const owner = {
-          userId: 'owner-a',
-          clientId: 'client',
-          hostedConsentEpoch: 'epoch',
-          scopes: ['easyeda.read', 'easyeda.write'] as const,
-        };
-        const first = await register(socket, {
-          pairingCode: gateway.createPairingRequest(owner, true).code,
-        });
-        const invocation = {
-          identity: owner,
-          toolName: 'easyeda_document_activate',
-          riskLevel: 'write' as const,
-          sessionApprovalEligible: true,
-          input: { projectId: 'fixture-project', documentId: 'fixture-schematic' },
-        };
-        const approval = await gateway.authorizeToolInvocation(invocation);
-        if (approval.ok || !approval.approvalId) throw Error('Expected approval');
-        gateway.resolveApprovalFromExtension({
-          sessionId: String(first.sessionId),
-          approvalId: approval.approvalId,
-          result: 'approved',
-        });
-        const authorized = await gateway.authorizeToolInvocation({
-          ...invocation,
-          approvalId: approval.approvalId,
-        });
-        if (!authorized.ok) throw Error('Expected invocation authorization');
-
-        // Answers the next relayed request and returns what the editor received.
-        const answer = (result: Record<string, unknown>) =>
-          new Promise<Record<string, unknown>>((resolve) => {
-            const listener = (raw: RawData) => {
-              const request = JSON.parse(raw.toString());
-              if (request.type !== 'tool_request') return;
-              socket.off('message', listener);
-              socket.send(
-                JSON.stringify({
-                  protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
-                  type: 'tool_response',
-                  messageId: 'response-' + ++sequence,
-                  sessionId: first.sessionId,
-                  requestMessageId: request.messageId,
-                  timestamp: new Date().toISOString(),
-                  ok: true,
-                  result,
-                  durationMs: 1,
-                }),
-              );
-              resolve(request);
-            };
-            socket.on('message', listener);
-          });
-
-        void answer({
-          success: true,
-          status: 'activated',
-          projectId: 'fixture-project',
-          documentId: 'fixture-schematic',
-          type: 'schematic',
-          ...override,
-        });
-        expect(
-          await gateway.routeToolRequest({
-            ...invocation,
-            toolName: 'document.activate',
-            grantId: authorized.grantId,
-          }),
-        ).toMatchObject({ ok: true });
+        const { gateway, owner, answer, read } = await relayActivation(
+          new HostedDeviceResumeStore(db),
+          override,
+        );
         expect(gateway.getSelectedProject(owner)).toMatchObject({
           documentId: expected,
           followActive: true,
         });
-
         const received = answer({ components: [] });
-        expect(
-          await gateway.routeToolRequest({
-            identity: owner,
-            toolName: 'schematic.listComponents',
-            riskLevel: 'read',
-          }),
-        ).toMatchObject({ ok: true });
+        expect(await read()).toMatchObject({ ok: true });
         expect(await received).toMatchObject({ activeProjectHint: { documentId: expected } });
       } finally {
         await closeOpened();
@@ -254,6 +263,24 @@ describe('Remembered device proof-of-possession', () => {
       }
     },
   );
+
+  it('drops the selection when the activated focus cannot be saved', async () => {
+    const db = new DatabaseSync(':memory:');
+    try {
+      const store = new HostedDeviceResumeStore(db);
+      vi.spyOn(store, 'advanceFollowedDesign').mockImplementation(() => {
+        throw Error('fixture follow DB fault');
+      });
+      const { gateway, owner, sessionId, read } = await relayActivation(store, {});
+      expect(gateway.getSelectedProject(owner)).toBeUndefined();
+      expect(await read()).toMatchObject({ ok: false });
+      // A later heartbeat must not resume following what could not be saved.
+      expect(store.getSelectedDesign(owner.userId, sessionId)).toBeUndefined();
+    } finally {
+      await closeOpened();
+      db.close();
+    }
+  });
 
   it('automatically follows a sole explicitly paired editor and resets consent on focus change', async () => {
     const db = new DatabaseSync(':memory:');

@@ -631,14 +631,12 @@ const WRITE_TOOL_RE = /place|add|create|set|update|write|route|apply|remove|clea
 const EXPORT_TOOL_RE = /export/i;
 
 /** The verified focus in a successful `document.activate` result. */
-function activatedFocus(result: unknown) {
-  if (!result || typeof result !== 'object') return undefined;
-  const { success, projectId, documentId, type } = result as Record<string, unknown>;
-  if (success !== true || typeof projectId !== 'string') return undefined;
-  if (typeof documentId !== 'string' || !documentId) return undefined;
-  if (type !== 'pcb' && type !== 'schematic') return undefined;
-  return { projectId, documentId, documentType: type as 'pcb' | 'schematic' };
-}
+const ActivatedFocusSchema = z.object({
+  success: z.literal(true),
+  projectId: z.string(),
+  documentId: z.string().min(1),
+  type: z.enum(['pcb', 'schematic']),
+});
 
 function defaultToolRiskHeuristic(toolName: string): RemoteRiskLevel | undefined {
   if (DESTRUCTIVE_TOOL_RE.test(toolName)) return 'destructive';
@@ -1600,13 +1598,13 @@ export class RemoteGateway {
    */
   private followActivatedDocument(sessionId: string, result: unknown): void {
     const current = this.router.getSession(sessionId)?.activeProject;
-    const focus = activatedFocus(result);
-    if (!current || !focus || focus.projectId !== current.projectId) return;
+    const focus = ActivatedFocusSchema.safeParse(result).data;
+    if (!focus || focus.projectId !== current?.projectId) return;
     try {
       this.applyActiveProject(sessionId, {
         ...current,
         documentId: focus.documentId,
-        documentType: focus.documentType,
+        documentType: focus.type,
       });
     } catch {
       this.clearSessionSelection(sessionId); // Fail closed; reselect in Cloud.
