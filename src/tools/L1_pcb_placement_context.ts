@@ -77,7 +77,7 @@ const contextOutput = z.object({
       bounds: boundsSchema.optional(),
       width_mm: z.number().optional(),
       height_mm: z.number().optional(),
-      vertices: z.array(z.tuple([z.number(), z.number()])).optional(),
+      vertices: z.array(z.array(z.number()).length(2)).optional(),
     })
     .optional(),
   components: z

@@ -27,7 +27,7 @@ export const esdReturnViaPairSchema = z
     fillId: fields.fillId,
     expectedLayer: fields.expectedLayer,
     transform: fields.transform,
-    vias: z.tuple([viaSelection, viaSelection]),
+    vias: z.array(viaSelection).length(2),
   })
   .refine(
     (d) =>
@@ -107,7 +107,7 @@ export const esdReturnViaEvidenceSchema = z.object({
   pour_primitive_id: z.string(),
   fill_id: z.string(),
   native_layer: z.number(),
-  endpoints: z.tuple([endpointSchema, endpointSchema]),
+  endpoints: z.array(endpointSchema).length(2),
   electrical_continuity_status: z.literal('UNKNOWN'),
   physical_span_status: z.literal('UNKNOWN'),
   engineering_sign_off: z.literal(false),
@@ -222,7 +222,7 @@ function reciprocalAnchor(
 function contourWitness(selected: Selected, i: 0 | 1, ann: Annulus | undefined) {
   const { selection, pair } = selected;
   if (
-    ann?.via_primitive_id !== selection.vias[i].viaPrimitiveId ||
+    ann?.via_primitive_id !== selection.vias[i]?.viaPrimitiveId ||
     !ann ||
     ann.evidence !== 'native_source_linked_via_contour' ||
     ann.status !== 'GEOMETRIC_OVERLAP_CANDIDATE' ||
@@ -243,7 +243,7 @@ function endpoint(
   adj: Adj | undefined,
   ann: Annulus | undefined,
 ): Endpoint {
-  const v = selected.selection.vias[i];
+  const v = selected.selection.vias[i] as z.infer<typeof viaSelection>; // schema requires two
   const base = {
     component: i === 0 ? selected.relation.first : selected.relation.second,
     pin: i === 0 ? selected.pair.firstPin : selected.pair.secondPin,

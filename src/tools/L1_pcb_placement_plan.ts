@@ -222,9 +222,9 @@ const planOutput = z.object({
     .optional(),
   conflicts: z
     .object({
-      overlaps: z.array(z.tuple([z.string(), z.string()])),
+      overlaps: z.array(z.array(z.string()).length(2)),
       outside: z.array(z.string()),
-      too_close: z.array(z.tuple([z.string(), z.string()])),
+      too_close: z.array(z.array(z.string()).length(2)),
     })
     .optional(),
   metrics: z

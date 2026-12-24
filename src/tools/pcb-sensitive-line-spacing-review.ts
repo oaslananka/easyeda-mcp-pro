@@ -52,7 +52,7 @@ export const sensitiveLineSpacingResultSchema = z.object({
   compared_pair_count: z.number().int().nonnegative(),
   closest: z
     .object({
-      primitive_ids: z.tuple([z.string(), z.string()]),
+      primitive_ids: z.array(z.string()).length(2),
       native_layer: z.number().refine(nativeCopperLayerCode),
       observed_edge_gap_mm: z.number().finite(),
     })

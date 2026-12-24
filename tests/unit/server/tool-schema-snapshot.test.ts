@@ -75,6 +75,22 @@ async function listTools(profile: string, dataDir: string): Promise<ListedTool[]
   }
 }
 
+// Some MCP clients accept only one schema object as `items` and reject the
+// whole tool list, not just the one tool, when an array is described as a tuple.
+function tupleArrays(value: unknown, path: string): string[] {
+  if (value === null || typeof value !== 'object') return [];
+  const node = value as Record<string, unknown>;
+  const own =
+    'prefixItems' in node ||
+    typeof node.items === 'boolean' ||
+    (node.type === 'array' && !node.items)
+      ? [path]
+      : [];
+  return own.concat(
+    Object.entries(node).flatMap(([key, child]) => tupleArrays(child, `${path}/${key}`)),
+  );
+}
+
 describe('MCP tool schema snapshot', () => {
   it('pins every profile tool set and tool schema', async () => {
     const dataDir = await mkdtemp(join(tmpdir(), 'easyeda-mcp-tool-snapshot-'));
@@ -84,12 +100,16 @@ describe('MCP tool schema snapshot', () => {
         string,
         { inputSchema: string; outputSchema: string; annotations: string }
       > = {};
+      const tuples = new Set<string>();
       for (const profile of PROFILES) {
         const listed = await listTools(profile, dataDir);
         const names = listed.map((tool) => tool.name).sort();
         expect(new Set(names).size, `${profile} has duplicate tool names`).toBe(names.length);
         profiles[profile] = { count: names.length, tools: digest(names) };
         for (const tool of listed) {
+          for (const path of tupleArrays(tool.inputSchema, `${tool.name}/input`)) tuples.add(path);
+          for (const path of tupleArrays(tool.outputSchema, `${tool.name}/output`))
+            tuples.add(path);
           const entry = {
             inputSchema: digest(tool.inputSchema),
             outputSchema: digest(tool.outputSchema),
@@ -101,6 +121,7 @@ describe('MCP tool schema snapshot', () => {
         }
       }
       expect(profiles.core.count).toBeGreaterThan(0);
+      expect([...tuples].sort(), 'arrays need a single `items` schema').toEqual([]);
       const snapshot = {
         schemaVersion: 1,
         profiles,
