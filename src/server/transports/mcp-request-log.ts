@@ -23,25 +23,21 @@ function rpcMethods(body: unknown): string | undefined {
   return methods.length ? methods.join(',') : undefined;
 }
 
-function header(req: Request, name: string): string | undefined {
-  const value = req.headers[name];
-  return Array.isArray(value) ? value[0] : value;
-}
-
 export function logMcpRequests(logger: InfoLogger) {
   return (req: Request, res: Response, next: NextFunction): void => {
     const startedAt = Date.now();
     res.once('finish', () => {
-      const protocol = header(req, 'mcp-protocol-version');
+      const protocol = req.get('mcp-protocol-version');
       logger.info(
         {
           http: req.method,
           status: res.statusCode,
           rpc: rpcMethods(req.body),
           protocol: protocol && (PROTOCOL_VERSION.test(protocol) ? protocol : 'other'),
-          session: header(req, 'mcp-session-id') !== undefined,
-          bearer: header(req, 'authorization')?.startsWith('Bearer ') ?? false,
-          client: header(req, 'user-agent')
+          session: req.get('mcp-session-id') !== undefined,
+          bearer: req.get('authorization')?.startsWith('Bearer ') ?? false,
+          client: req
+            .get('user-agent')
             ?.replace(/[^\w./ ()+:;-]/g, '')
             .slice(0, 60),
           durationMs: Date.now() - startedAt,
