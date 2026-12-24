@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
+  copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -38,6 +39,9 @@ root = Path(os.environ["FAKE_ROOT"])
 state = json.loads((root / "state.json").read_text())
 args = sys.argv[1:]
 
+def save():
+    (root / "state.json").write_text(json.dumps(state))
+
 def image_id(reference):
     return "sha256:id-" + reference[-64:]
 
@@ -53,8 +57,17 @@ if args[0] == "ps":
     print("\\n".join(state["writers"]))
 elif args[0] == "port":
     print("127.0.0.1:" + state.get("port", "13000"))
+elif args[0] == "pull":
+    reference = args[-1]
+    if "@" not in reference:
+        if "channel" not in state:
+            sys.exit("manifest unknown")
+        print("Digest: sha256:" + state["channel"])
 elif args[:2] == ["image", "inspect"]:
-    print(image_id(args[2]))
+    if "org.opencontainers.image.revision" in args[-1]:
+        print(state.get("revisions", {}).get(args[2], ""))
+    else:
+        print(image_id(args[2]))
 elif args[:2] == ["volume", "inspect"]:
     print(root / "volume")
 elif args[0] == "inspect":
@@ -92,7 +105,8 @@ elif args[0] == "compose":
             sys.exit(1)
         state["image"] = image
         state["env"].update(environment)
-        (root / "state.json").write_text(json.dumps(state))
+        state["writers"] = ["easyeda-cloud-cloud-1"]
+        save()
     else:
         sys.exit("unsupported compose command")
 else:
@@ -105,6 +119,7 @@ const stubs: Record<string, string> = {
   doppler:
     '#!/usr/bin/env bash\necho "$@" >> "$FAKE_ROOT/doppler.log"\nwhile [[ "$1" != -- ]]; do shift; done\nshift\nexec "$@"\n',
   curl: '#!/usr/bin/env bash\necho "${@: -1}" >> "$FAKE_ROOT/curl.log"\n',
+  systemctl: '#!/usr/bin/env bash\necho "$@" >> "$FAKE_ROOT/systemctl.log"\n',
 };
 
 let root: string;
@@ -178,25 +193,28 @@ function expectNothingWritten() {
   expect(readdirSync(deploy).filter((name) => name.startsWith('.env.pre-upgrade-'))).toEqual([]);
 }
 
-describe.skipIf(!enabled)('Hosted Cloud update operator', () => {
-  beforeEach(() => {
-    root = mkdtempSync(join(tmpdir(), 'easyeda-hosted-update-'));
-    deploy = join(root, 'deploy');
-    for (const folder of ['bin', 'deploy', 'volume']) mkdirSync(join(root, folder));
-    for (const [name, body] of Object.entries(stubs)) {
-      writeFileSync(join(root, 'bin', name), body);
-      chmodSync(join(root, 'bin', name), 0o755);
-    }
-    writeFileSync(join(deploy, 'compose.yaml'), 'services: {}\n');
-    const db = new DatabaseSync(join(root, 'volume', 'hosted-cloud.sqlite'));
-    db.exec('CREATE TABLE "hostedDeviceResume" ("deviceId" TEXT PRIMARY KEY,"revokedAt" INTEGER)');
-    db.close();
-    writeState();
-  });
+function prepareHost() {
+  root = mkdtempSync(join(tmpdir(), 'easyeda-hosted-update-'));
+  deploy = join(root, 'deploy');
+  for (const folder of ['bin', 'deploy', 'volume', 'units']) mkdirSync(join(root, folder));
+  for (const [name, body] of Object.entries(stubs)) {
+    writeFileSync(join(root, 'bin', name), body);
+    chmodSync(join(root, 'bin', name), 0o755);
+  }
+  writeFileSync(join(deploy, 'compose.yaml'), 'services: {}\n');
+  const db = new DatabaseSync(join(root, 'volume', 'hosted-cloud.sqlite'));
+  db.exec('CREATE TABLE "hostedDeviceResume" ("deviceId" TEXT PRIMARY KEY,"revokedAt" INTEGER)');
+  db.close();
+  writeState();
+}
 
-  afterEach(() => {
-    rmSync(root, { recursive: true, force: true });
-  });
+function removeHost() {
+  rmSync(root, { recursive: true, force: true });
+}
+
+describe.skipIf(!enabled)('Hosted Cloud update operator', () => {
+  beforeEach(prepareHost);
+  afterEach(removeHost);
 
   it('backs up SQLite and moves the pin to the requested digest', () => {
     writeEnv();
@@ -344,11 +362,187 @@ describe.skipIf(!enabled)('Hosted Cloud update operator', () => {
   });
 });
 
+function git(cwd: string, ...args: string[]) {
+  const result = spawnSync(
+    'git',
+    ['-c', 'user.name=test', '-c', 'user.email=test@example.test', ...args],
+    { cwd, encoding: 'utf8' },
+  );
+  expect(result.status, result.stderr).toBe(0);
+  return result.stdout.trim();
+}
+
+// A host follows the image that the Deploy Cloud workflow published, from a
+// checkout of this repository. `origin` stands in for GitHub.
+describe.skipIf(!enabled)('Hosted Cloud image follower', () => {
+  let origin_: string;
+  let checkout: string;
+  let first: string;
+  let second: string;
+  const channel = 'b'.repeat(64);
+
+  const follow = () => {
+    const result = spawnSync('bash', [join(checkout, 'deploy/cloud/follow.sh'), deploy], {
+      encoding: 'utf8',
+      env: environment(),
+      timeout: 30_000,
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.stdout + result.stderr).not.toContain(secret);
+    return result;
+  };
+  const publish = (overrides: Record<string, unknown> = {}) =>
+    writeState({
+      channel,
+      revisions: { [runningImage]: first, [candidateImage]: second },
+      ...overrides,
+    });
+  const head = () => git(checkout, 'rev-parse', 'HEAD');
+
+  beforeEach(() => {
+    prepareHost();
+    origin_ = join(root, 'origin');
+    checkout = join(root, 'checkout');
+    mkdirSync(join(origin_, 'deploy/cloud'), { recursive: true });
+    mkdirSync(join(origin_, 'scripts'));
+    for (const file of [
+      'deploy/cloud/update.sh',
+      'deploy/cloud/follow.sh',
+      'scripts/hosted-cloud-rollback-preflight.py',
+    ]) {
+      copyFileSync(resolve(file), join(origin_, file));
+      chmodSync(join(origin_, file), 0o755);
+    }
+    git(origin_, 'init', '--quiet', '--initial-branch=main');
+    git(origin_, 'add', '-A');
+    git(origin_, 'commit', '--quiet', '-m', 'first');
+    first = git(origin_, 'rev-parse', 'HEAD');
+    git(root, 'clone', '--quiet', origin_, checkout);
+    git(origin_, 'commit', '--quiet', '--allow-empty', '-m', 'second');
+    second = git(origin_, 'rev-parse', 'HEAD');
+    writeEnv();
+    publish();
+  });
+  afterEach(removeHost);
+
+  it('applies the published image and brings the checkout up to main', () => {
+    const result = follow();
+    expect(result.status, result.stderr).toBe(0);
+    expect(pinned()).toContain(`EASYEDA_IMAGE=${candidateImage}\n`);
+    expect(started()).toEqual([candidateImage]);
+    expect(head()).toBe(second);
+  });
+
+  it('stays silent and leaves the checkout alone when nothing was published', () => {
+    publish({ channel: 'a'.repeat(64) });
+    const result = follow();
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout + result.stderr).toBe('');
+    expect(head()).toBe(first);
+    expectNothingWritten();
+  });
+
+  it('does not retry an image that failed after changing the deployment', () => {
+    publish({ failUp: candidateImage });
+    expect(follow().status).toBe(1);
+    expect(started()).toEqual([candidateImage, runningImage]);
+    const again = follow();
+    expect(again.status).toBe(1);
+    expect(again.stderr).toContain('failed');
+    expect(started()).toEqual([candidateImage, runningImage]);
+  });
+
+  it('retries after a refusal that changed nothing', () => {
+    publish({ writers: ['easyeda-cloud-cloud-1', 'other-cloud'] });
+    expect(follow().status).not.toBe(0);
+    expectNothingWritten();
+    publish();
+    expect(follow().status).toBe(0);
+    expect(started()).toEqual([candidateImage]);
+  });
+
+  it('refuses an image built from a commit that is not on main', () => {
+    publish({ revisions: { [runningImage]: first, [candidateImage]: 'f'.repeat(40) } });
+    const result = follow();
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('main');
+    expectNothingWritten();
+  });
+
+  it('moves to an older commit only after the rollback preflight passes', () => {
+    const older = { [runningImage]: second, [candidateImage]: first };
+    publish({ revisions: older });
+    writeFileSync(join(root, 'volume', 'hosted-cloud.sqlite'), 'not a database');
+    const refused = follow();
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toContain('older');
+    expectNothingWritten();
+
+    rmSync(join(root, 'volume', 'hosted-cloud.sqlite'));
+    const db = new DatabaseSync(join(root, 'volume', 'hosted-cloud.sqlite'));
+    db.exec('CREATE TABLE "hostedDeviceResume" ("deviceId" TEXT PRIMARY KEY,"revokedAt" INTEGER)');
+    db.close();
+    expect(follow().status).toBe(0);
+    expect(started()).toEqual([candidateImage]);
+  });
+});
+
+describe.skipIf(!enabled)('Hosted Cloud host setup', () => {
+  beforeEach(prepareHost);
+  afterEach(removeHost);
+
+  const setup = (...args: string[]) => {
+    const result = spawnSync('bash', [resolve('deploy/cloud/setup.sh'), ...args], {
+      encoding: 'utf8',
+      env: {
+        ...environment(),
+        EASYEDA_DEPLOY_DIR: deploy,
+        EASYEDA_UNIT_DIR: join(root, 'units'),
+      },
+      timeout: 30_000,
+    });
+    expect(result.error).toBeUndefined();
+    expect(result.stdout + result.stderr).not.toContain(secret);
+    return result;
+  };
+
+  it('starts the published image on a new host and schedules the follower', () => {
+    writeState({ writers: [], channel: 'b'.repeat(64) });
+    const result = setup(origin);
+    expect(result.status, result.stderr).toBe(0);
+    expect(pinned()).toContain(`EASYEDA_IMAGE=${candidateImage}\n`);
+    expect(pinned()).toContain(`EASYEDA_PUBLIC_ORIGIN=${origin}\n`);
+    expect(started()).toEqual([candidateImage]);
+    expect(logged('units/easyeda-cloud-follow.service')).toContain('follow.sh');
+    expect(logged('systemctl.log')).toContain('enable --now easyeda-cloud-follow.timer');
+  });
+
+  it('only schedules the follower on a host that already runs the service', () => {
+    writeEnv();
+    const before = pinned();
+    const result = setup();
+    expect(result.status, result.stderr).toBe(0);
+    expect(pinned()).toBe(before);
+    expect(started()).toEqual([]);
+    expect(logged('systemctl.log')).toContain('enable --now easyeda-cloud-follow.timer');
+  });
+
+  it('asks for the public origin when there is no .env yet', () => {
+    writeState({ writers: [], channel: 'b'.repeat(64) });
+    const result = setup();
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('https://');
+    expect(started()).toEqual([]);
+  });
+});
+
 describe('Hosted Cloud host-local deployment state', () => {
   it.each([
     '.env',
     '.env.pre-upgrade-20261223T000000Z',
     '.easyeda-cloud-update.lock',
+    '.easyeda-cloud-follow.lock',
+    '.cloud-follow-failed',
     'backups/hosted-cloud-pre-upgrade-20261223T000000Z.sqlite',
   ])('keeps %s out of Git when the compose directory is inside a checkout', (path) => {
     const result = spawnSync('git', ['check-ignore', '-q', `deploy/cloud/${path}`]);
@@ -361,6 +555,8 @@ describe('Hosted Cloud deployment stays host-neutral', () => {
     'deploy/cloud/README.md',
     'deploy/cloud/compose.yaml',
     'deploy/cloud/update.sh',
+    'deploy/cloud/follow.sh',
+    'deploy/cloud/setup.sh',
     'docs/HOSTED_CLOUD_DEPLOYMENT.md',
   ])('names no hosting provider or particular machine in %s', (path) => {
     const text = readFileSync(resolve(path), 'utf8');

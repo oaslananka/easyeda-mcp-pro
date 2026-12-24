@@ -14,9 +14,13 @@ not proof of complete semantic downgrade compatibility.
 
 The maintained adapter is
 [`deploy/cloud/`](https://github.com/oaslananka/easyeda-mcp-pro/tree/main/deploy/cloud):
-one Docker Compose file, an update script and the steps to install the service
-or move it to another host. No particular provider, machine or secret manager is
+one Docker Compose file, host scripts and the steps to install the service or
+move it to another host. No particular provider, machine or secret manager is
 required. Local MCP remains account-free and does not need this service.
+
+A Cloud change does not need a release: the **Deploy Cloud** workflow publishes
+an image from `main`, and a host set up with `deploy/cloud/setup.sh` pulls and
+applies it. Release evidence and registry publication still belong to releases.
 
 General-public rollout remains HOLD pending separately verified
 independent-user, ingress and supported-editor gates. Which release the pilot
@@ -99,7 +103,7 @@ To enable it with the [Docker Compose adapter](https://github.com/oaslananka/eas
    (the Doppler config by default).
 2. Update the repository checkout on the host, so that
    `deploy/cloud/compose.yaml` passes the variable.
-3. Deploy a release that contains the Admin tab with `deploy/cloud/update.sh`.
+3. Deploy a build that contains the Admin tab.
    If that release already runs, recreate the container with
    `docker compose --env-file .env up -d --no-build --wait` instead, with the
    secrets in the environment or behind `doppler run`.
