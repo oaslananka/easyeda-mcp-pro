@@ -4,6 +4,7 @@ import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CHECKSUM_MANIFEST_NAME, verifyChecksumManifest } from './checksums.mjs';
 import { findPhoneLikeContent } from './marketplace-phone-content.mjs';
+import { hasReleaseHeading } from './release-changelog.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -255,7 +256,7 @@ if (existsSync(packagePath)) {
       pythonExecutable,
       trustedPythonArgs([
         '-c',
-        "import json, sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); files=['README.md','CHANGELOG.md','extension.json','dist/index.js']; print(json.dumps([z.read(f).decode('utf-8') for f in files], ensure_ascii=False))",
+        "import json, sys, zipfile; z=zipfile.ZipFile(sys.argv[1]); files=['README.md','CHANGELOG.md','extension.json','dist/index.js']; print(json.dumps([z.read(f).decode('utf-8') for f in files]))",
         packagePath,
       ]),
       { encoding: 'utf8', maxBuffer: 5 * 1024 * 1024 },
@@ -268,6 +269,12 @@ if (existsSync(packagePath)) {
       contents.some((content) => typeof content !== 'string')
     ) {
       throw new Error('Invalid packaged text inventory');
+    }
+    if (hasReleaseHeading(contents[members.indexOf('CHANGELOG.md')], manifest.version)) {
+      console.log(`OK: packaged changelog names ${manifest.version}`);
+    } else {
+      console.error(`PACKAGED CHANGELOG HAS NO ENTRY FOR VERSION ${manifest.version}`);
+      ok = false;
     }
     const packagePhoneLikeMatches = contents.flatMap((content, index) =>
       findPhoneLikeContent(content, members[index]),

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { writeExtensionArchive } from './archive.mjs';
@@ -10,11 +11,15 @@ const root = join(__dirname, '..');
 const packagePath = join(root, '..', 'easyeda-bridge-extension.eext');
 const manifestPath = join(root, '..', CHECKSUM_MANIFEST_NAME);
 const reproducibleDate = getReproducibleDate({ root });
+// The packaged changelog takes its release entries from the repository changelog.
+process.chdir(root);
+const repositoryChangelog = await readFile('../CHANGELOG.md', 'utf8');
 
 const packageSize = await writeExtensionArchive({
   root,
   packagePath,
   date: reproducibleDate,
+  repositoryChangelog,
 });
 const manifest = await writeChecksumManifest({
   root,

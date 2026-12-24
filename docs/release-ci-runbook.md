@@ -352,7 +352,9 @@ If any asset is missing or the extension identity differs, do not promote the re
 
 The official [Marketplace guide](https://prodocs.easyeda.com/en/api/guide/extensions-marketplace.html)
 describes importing the compiled EEXT through Extension Management, automatic review, and
-display of the packaged README and changelog. No supported Marketplace upload API or GitHub
+display of the packaged README and changelog. The package step writes a dated entry for every release
+into the packaged changelog from the repository `CHANGELOG.md`, and `verify:extension` fails without
+an entry for the manifest version. No supported Marketplace upload API or GitHub
 Action is documented there. Do not use private browser endpoints, captured session credentials,
 or an unverified publisher action as a release gate.
 
@@ -360,7 +362,7 @@ After the official GitHub release is verified:
 
 1. Download its immutable EEXT and verify its SHA-256 against the published release evidence.
 2. Open [EasyEDA Extensions Marketplace](https://jlcext.com) and sign in to the existing publisher account.
-3. In Extension Management, update the existing MCP Pro Bridge namespace with the new EEXT.
+3. In Extension Management, update the existing EasyEDA MCP Pro Bridge namespace with the new EEXT.
    Preserve its UUID; do not create another listing for a rejected version.
 4. Verify that the packaged README displays its two demonstration images and detailed usage.
    The review result is a separate external milestone; a published GitHub release does not mean
