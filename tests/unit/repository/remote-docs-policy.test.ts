@@ -166,7 +166,7 @@ describe('Remote Relay documentation policy', () => {
     expect(guide).toContain('**Experimental**');
     expect(guide).toContain('jlcsearch.tscircuit.com');
     expect(guide).toContain('**Supplier search:** turned off in the Hosted Cloud');
-    expect(guide).toContain('No automatic expiry yet');
+    expect(guide).toContain('Deleted automatically 30 days after they are taken');
     expect(guide).toContain('**Revoke access**');
     expect(guide).toContain('**Remove access**');
     expect(guide).toContain('it is not account deletion');

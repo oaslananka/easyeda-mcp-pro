@@ -26,6 +26,9 @@ main() {
   exec 8> "$deploy_dir/.easyeda-cloud-follow.lock"
   flock -n 8 || exit 0
 
+  # The backups hold account data, so they expire whether or not an image changed.
+  expire_backups "$deploy_dir/backups" || echo "Could not delete expired backups." >&2
+
   local output digest image current
   output="$(sudo -n docker pull "$channel")" || refuse "Cannot pull $channel; has Deploy Cloud run yet?"
   digest="$(sed -n 's/^Digest: //p' <<< "$output")"
@@ -73,6 +76,12 @@ main() {
   fi
   rm -f "$failed"
   echo "Deployed $revision."
+}
+
+# update.sh names its backups; anything else in the folder is the operator's.
+expire_backups() {
+  [[ -d "$1" ]] || return 0
+  sudo -n find "$1" -maxdepth 1 -type f -name 'hosted-cloud-pre-upgrade-*.sqlite*' -mtime +29 -delete
 }
 
 label() {
