@@ -29,9 +29,10 @@ runs, and on which host, is recorded in the dated
   same logical state, and never use `docker compose down -v`.
 - Put HTTPS in front of the loopback port with a reverse proxy or tunnel that
   passes WebSocket upgrades. The ingress is a network path, not authorization:
-  do not add a second login in front of `/`, `/cloud`, `/cloud/api/*`, `/mcp`
-  or the OAuth callbacks. The application owns sign-in, pairing, scopes and
-  approvals.
+  do not add a second login in front of `/`, `/cloud`, `/cloud/api/*`,
+  `/assets/*`, `/mcp` or the OAuth callbacks. The application owns sign-in,
+  pairing, scopes and approvals. An ingress that lists public paths one by one
+  needs every file under `/assets/` too, including the Admin script.
 - Inject secrets at **runtime** only. Never pass them as Docker build arguments;
   if you build an image yourself, check its history and environment for them
   before it takes traffic.
