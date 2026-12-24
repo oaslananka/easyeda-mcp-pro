@@ -62,7 +62,7 @@ export function prepareExtensionPackageContent(name, data, repositoryChangelog) 
   return data;
 }
 
-export async function writeExtensionArchive({ root, packagePath, date }) {
+export async function writeExtensionArchive({ root, packagePath, date, repositoryChangelog }) {
   const output = createWriteStream(packagePath);
   const archive = new ZipArchive({
     zlib: { level: 9 },
@@ -75,11 +75,6 @@ export async function writeExtensionArchive({ root, packagePath, date }) {
     output.once('error', reject);
     archive.once('error', reject);
   });
-
-  const repositoryChangelogPath = join(root, '..', 'CHANGELOG.md');
-  const repositoryChangelog = existsSync(repositoryChangelogPath)
-    ? await readFile(repositoryChangelogPath, 'utf8')
-    : undefined;
 
   for (const path of await collectExtensionPackageFiles(root)) {
     const name = normalizePath(relative(root, path));

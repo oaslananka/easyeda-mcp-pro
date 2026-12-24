@@ -12,6 +12,10 @@ const rootChangelog = [
   '* **cloud:** add a thing ([#1360](https://github.com/o/r/issues/1360)) ([45bf123](https://github.com/o/r/commit/45bf123))',
   '* **ci:** pin image 20261228 ([#1361](https://github.com/o/r/issues/1361))',
   '',
+  '## [1.1.0-rc.1] - 2026-09-29',
+  '',
+  '- Candidate only note',
+  '',
   '## v0.1.0 (2026-05)',
   '',
   '- First release',
@@ -33,6 +37,10 @@ describe('packaged Marketplace changelog', () => {
     expect(packaged).not.toContain('](');
     expect(packaged).not.toContain('45bf123');
     expect(findPhoneLikeContent(packaged, 'CHANGELOG.md')).toEqual([]);
+  });
+
+  it('does not attribute the notes of an unlisted heading to the release above it', () => {
+    expect(packaged).not.toContain('Candidate only note');
   });
 
   it('finds the heading for the manifest version only', () => {

@@ -18,13 +18,16 @@ const MONTHS = [
   'December',
 ];
 
-const RELEASE_HEADING = /^## \[?v?(\d+\.\d+\.\d+)\]?.*\((\d{4})-(\d{2})(?:-(\d{2}))?\)\s*$/;
-
+// A release heading is `## [x.y.z](url) (YYYY-MM-DD)` or `## vx.y.z (YYYY-MM)`.
 // Numeric dates read as phone numbers to the review, so months are spelled out.
-function releaseHeading([, version, year, month, day]) {
-  const date = [day ? Number(day) : undefined, MONTHS[Number(month) - 1], year]
-    .filter(Boolean)
-    .join(' ');
+function releaseHeading(line) {
+  if (!line.startsWith('## ')) return undefined;
+  const title = line.slice(3).replace('[', '').replace(/^v/, '');
+  const version = title.split(/[\] (]/, 1)[0];
+  const [year, month, day] = title.slice(title.lastIndexOf('(') + 1).split(/[-)]/);
+  const monthName = MONTHS[Number(month) - 1];
+  if (version.split('.').length !== 3 || !monthName) return undefined;
+  const date = [Number(day) || undefined, monthName, year].filter(Boolean).join(' ');
   return `## ${version} (released ${date})`;
 }
 
@@ -42,12 +45,15 @@ function releaseNote(line) {
 
 export function buildPackagedChangelog(extensionNotes, repositoryChangelog) {
   const releases = [];
+  let current;
   for (const line of repositoryChangelog.replace(/\r\n/g, '\n').split('\n')) {
-    const heading = RELEASE_HEADING.exec(line);
-    if (heading) releases.push([releaseHeading(heading), '']);
-    else if (releases.length) {
-      const note = releaseNote(line);
-      if (note) releases.at(-1).push(note);
+    if (line.startsWith('## ')) {
+      const heading = releaseHeading(line);
+      current = heading ? [heading, ''] : undefined;
+      if (current) releases.push(current);
+    } else {
+      const note = current && releaseNote(line);
+      if (note) current.push(note);
     }
   }
   const history = releases.map((release) => release.join('\n').trimEnd()).join('\n\n');
