@@ -1,4 +1,5 @@
 import type { RemoteGateway } from '../remote/gateway.js';
+import { forgetOwnerState } from '../tenancy/owner-state.js';
 
 /**
  * Ends every editor association of an account that is being removed, by its
@@ -13,4 +14,6 @@ export function revokeHostedOwner(gateway: RemoteGateway, userId: string): void 
   }
   // Pending pairing codes and live sockets without an association go too.
   gateway.disconnectOwner(userId);
+  // Transactions hold snapshots of this account's designs.
+  forgetOwnerState(userId);
 }

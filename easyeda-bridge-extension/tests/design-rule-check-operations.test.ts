@@ -55,6 +55,49 @@ describe('design rule-check operations', () => {
     expect(callFirst).toHaveBeenCalledWith(['PCB_Drc.check'], true, true, true);
   });
 
+  it('fills the native explanation template with the named objects and distances', async () => {
+    const { operations, callFirst } = createSubject();
+    // Shape read from PCB_Drc.check on EasyEDA Pro 4.1.140.
+    callFirst.mockResolvedValue([
+      {
+        ruleName: 'copperThickness1oz',
+        errorType: 'Clearance Error',
+        obj1: { suffix: '($1N1): e1', typeName: 'Track' },
+        obj2: { suffix: ': e0e20', typeName: 'Slot Region' },
+        explanation: {
+          str: '{obj1} to {obj2} distance is {minDistance}, should be {shouldBe}',
+          param: {
+            obj1: 'Object 1',
+            obj2: 'object 2',
+            minDistance: '10.4mil',
+            shouldBe: '>= 11.8mil',
+          },
+        },
+      },
+    ]);
+
+    const result = await operations.runDrc();
+    expect(result.violations[0]?.description).toBe(
+      'Track($1N1): e1 to Slot Region: e0e20 distance is 10.4mil, should be >= 11.8mil',
+    );
+  });
+
+  it('keeps a template placeholder that the native result gives no value for', async () => {
+    const { operations, callFirst } = createSubject();
+    callFirst.mockResolvedValue([
+      {
+        ruleName: 'Clearance',
+        explanation: {
+          str: '{obj1} is {minDistance} away, {unknown}',
+          param: { obj1: 'Object 1', minDistance: 4 },
+        },
+      },
+    ]);
+
+    const result = await operations.runDrc();
+    expect(result.violations[0]?.description).toBe('Object 1 is 4 away, {unknown}');
+  });
+
   it('does not leak opaque netlist objects when native Import Changes has no explanation', async () => {
     const { operations, callFirst } = createSubject();
     callFirst.mockResolvedValue([

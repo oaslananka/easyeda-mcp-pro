@@ -245,13 +245,21 @@ and ensure only that ingress can reach the backend (including other containers
 and local processes). Verify the immediate IPv4 peer as observed by the
 application; in Docker it may be the host gateway, not the public edge address.
 Set the option to that single exact IPv4 address, never a CIDR or wildcard.
-The ingress must replace `X-Forwarded-For` with exactly one verified client IP
-and discard caller-supplied identity headers. Do not blindly trust a Cloudflare
-header from an unauthenticated peer.
+The last `X-Forwarded-For` entry must be the client address the ingress itself
+verified. It may replace the header or append to it, as a Cloudflare Tunnel
+does; earlier entries are caller-supplied and are ignored. Do not blindly trust a
+Cloudflare header from an unauthenticated peer.
 
-The app checks the immediate peer and the single IP before HTTP authentication
+Until this option is set, every visitor shares the proxy's address and therefore
+one request budget. `/mcp` requests that carry a bearer token are limited per
+token, because AI apps reach the service from a few shared addresses; one address
+may use at most ten times `HTTP_RATE_LIMIT_MAX` a minute.
+
+The app checks the immediate peer and that address before HTTP authentication
 or WebSocket upgrade, uses that identity for rate limiting, and preserves
-IPv6 subnet limiting and direct loopback health probes. With the option empty,
+IPv6 subnet limiting. `/healthz` and `/readyz` also answer without
+`X-Forwarded-For` from loopback and from the trusted peer itself, which is how
+the update script's health check reaches the container. With the option empty,
 existing Local, self-hosted and Hosted behavior is unchanged. The option is
 not an authentication grant and does not relax OAuth or pairing.
 

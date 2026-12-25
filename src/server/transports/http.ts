@@ -1,6 +1,6 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import express, { type Express, type Request, type Response, type NextFunction } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import {
   NodeStreamableHTTPServerTransport,
   toNodeHandler,
@@ -616,6 +616,49 @@ function mountHealthAndOAuthRoutes(app: Express, config: EnvConfig, hostedAuth?:
   if (!hostedAuth) registerHealthRoutes(app);
 }
 
+/**
+ * AI apps reach Hosted `/mcp` from a few shared addresses, so there a bearer
+ * token gets its own budget. The address keeps a higher ceiling for callers
+ * that keep changing made-up tokens. Every other route is counted per address:
+ * a made-up token must not widen the budget of sign-in or account requests.
+ */
+const HOSTED_ADDRESS_CEILING = 10;
+
+function mountRateLimit(app: Express, config: EnvConfig, hosted: boolean): void {
+  const limiter = (limit: number, keyGenerator?: (req: Request) => string) =>
+    rateLimit({
+      windowMs: 60_000,
+      limit,
+      standardHeaders: false,
+      legacyHeaders: true,
+      ...(keyGenerator ? { keyGenerator } : {}),
+      handler: (_req, res, _next, options) => {
+        res.status(429).json({
+          error: 'Too many requests',
+          retryAfterMs:
+            Math.max(0, Number(res.getHeader('X-RateLimit-Reset')) * 1000 - Date.now()) ||
+            options.windowMs,
+        });
+      },
+    });
+  if (!hosted) {
+    app.use(limiter(config.HTTP_RATE_LIMIT_MAX));
+    return;
+  }
+  app.use(limiter(config.HTTP_RATE_LIMIT_MAX * HOSTED_ADDRESS_CEILING));
+  app.use(
+    limiter(config.HTTP_RATE_LIMIT_MAX, (req) => {
+      const token =
+        req.path === '/mcp'
+          ? /^Bearer +(\S+)/i.exec(req.headers.authorization ?? '')?.[1]
+          : undefined;
+      return token
+        ? `token:${createHash('sha256').update(token).digest('base64url')}`
+        : ipKeyGenerator(req.ip ?? '');
+    }),
+  );
+}
+
 export function createHttpTransport(
   config: EnvConfig,
   options: HttpTransportOptions = {},
@@ -675,22 +718,7 @@ export function createHttpTransport(
   // Apply a standard, CodeQL-recognized limiter before *all* hosted OAuth,
   // browser-session and MCP authorization routes. Keep existing 1-minute
   // request budget and legacy X-RateLimit-* response headers.
-  app.use(
-    rateLimit({
-      windowMs: 60_000,
-      limit: config.HTTP_RATE_LIMIT_MAX,
-      standardHeaders: false,
-      legacyHeaders: true,
-      handler: (_req, res, _next, options) => {
-        res.status(429).json({
-          error: 'Too many requests',
-          retryAfterMs:
-            Math.max(0, Number(res.getHeader('X-RateLimit-Reset')) * 1000 - Date.now()) ||
-            options.windowMs,
-        });
-      },
-    }),
-  );
+  mountRateLimit(app, config, Boolean(options.hostedAuth));
 
   // Origin validation and CORS preflight must run before OAuth so browser
   // preflight can complete without a bearer token while still enforcing origin.

@@ -771,6 +771,8 @@ export const CLOUD_JS = String.raw`
         kicker: 'FIRST CONNECTION', title: 'Start using EasyEDA MCP Pro', phase: 'GUIDED SETUP',
       };
     };
+    // The server follows the focused design for official Cloud connections only.
+    const canFollow = (device) => device.mode === 'hosted';
     let primaryPending = false;
     const primaryAction = () => {
       if (deviceStatusUnavailable) return { label: 'Retry editor connection', kind: 'retry-device' };
@@ -782,7 +784,8 @@ export const CLOUD_JS = String.raw`
         if (singleDesign) {
           const project = singleDesign.activeProject;
           const focus = project.documentType === 'pcb' ? 'PCB' : 'schematic';
-          return { label: 'Follow active ' + focus + ' · ' + project.projectName, kind: 'select', device: singleDesign };
+          const follow = canFollow(singleDesign);
+          return { label: (follow ? 'Follow active ' : 'Use ') + focus + ' · ' + project.projectName, kind: 'select', device: singleDesign, follow };
         }
         return { label: 'Choose your design', kind: 'devices' };
       }
@@ -940,7 +943,7 @@ export const CLOUD_JS = String.raw`
         switch (action.kind) {
           case 'pair': focusStep('pairing-setup-summary', 'pairing-setup'); break;
           case 'devices': focusStep('extensions-title'); break;
-          case 'select': await selectDesign(action.device, true); break;
+          case 'select': await selectDesign(action.device, action.follow); break;
           case 'assistant': focusStep('guided-choice-summary', 'guided-choice'); break;
           case 'retry-device':
             try { await refreshExtensions(); } catch(error) { fail(error); }
@@ -1031,6 +1034,10 @@ export const CLOUD_JS = String.raw`
           choose.disabled = hasSelectedDesign && designMatches(selected, s);
         });
         card.appendChild(choose);
+      }
+      if (s.connected && canFollow(s) && s.activeProject?.projectId && s.activeProject?.documentId) {
+        const following = selected?.sessionId === s.sessionId && selected.followActive === true &&
+          designMatches(selected, s);
         const follow = el('button','btn secondary', following ? 'Following active design' : 'Follow active design');
         follow.type = 'button';
         follow.disabled = following;

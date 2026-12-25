@@ -218,6 +218,8 @@ The `ToolRegistry` enforces unique tool names at registration time — duplicate
 **Rate limiting:**
 
 - Per-IP sliding window rate limiter (default 100 requests per minute).
+- Hosted Cloud limits a `/mcp` request that carries a bearer token per token
+  instead, under a per-address ceiling of ten times that budget.
 - Returns `429 Too Many Requests` with `retryAfterMs` and `X-RateLimit-*` headers.
 - Active entries are cleaned up when the store exceeds 1000 entries.
 

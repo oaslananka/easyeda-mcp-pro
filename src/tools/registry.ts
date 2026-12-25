@@ -13,6 +13,7 @@ import { z, ZodError } from 'zod';
 import { withoutSchemaDialect } from './wire-schema.js';
 import { SERVER_VERSION } from '../config/version.js';
 import { getGlobalMetricsCollector, type ObservabilityCategory } from '../observability/index.js';
+import { runAsOwner } from '../tenancy/owner-state.js';
 import { requiredScopeForRisk, type RemoteIdentity } from '../remote/scope.js';
 import { type RemoteRiskLevel } from '../remote/protocol.js';
 import { type RemoteGatewayToolResult } from '../remote/gateway.js';
@@ -623,6 +624,7 @@ async function contextForRemoteRelay(
   const identity = remoteIdentityFromExtra(extra);
   const riskLevel = remoteRiskForTool(tool);
   let grantId: string | undefined;
+  let dispatchRisk = riskLevel;
   let terminalRelayFailure: RemoteRelayRouteError | undefined;
 
   if (riskLevel !== 'read') {
@@ -639,6 +641,9 @@ async function contextForRemoteRelay(
     if (!authorization.ok) throw new RemoteRelayRouteError(authorization);
     sessionId = authorization.sessionId;
     grantId = authorization.grantId;
+    // The gateway may rate a tool above its metadata. Native calls under the
+    // grant, including reads and guards, have to carry that same tier.
+    dispatchRisk = authorization.riskLevel;
   }
 
   // Pin the entire MCP invocation, not just each native sub-operation.
@@ -669,7 +674,7 @@ async function contextForRemoteRelay(
             selectionGuard,
             sessionId,
             toolName: method,
-            riskLevel,
+            riskLevel: dispatchRisk,
             input: params,
             grantId,
             deadlineMs: opts?.timeoutMs,
@@ -940,6 +945,12 @@ function toolFailureResponse(tool: ToolDefinition, context: ToolContext, err: un
   });
 }
 
+/** Behind the relay, everything a tool keeps in memory belongs to the calling account. */
+function runForCaller<T>(context: ToolContext, extra: unknown, run: () => T): T {
+  if (context.config.MCP_BRIDGE_BACKEND !== 'remote_relay') return run();
+  return runAsOwner(remoteIdentityFromExtra(extra)?.userId ?? '', run);
+}
+
 export async function handleRegisteredToolCall(
   tool: ToolDefinition,
   context: ToolContext,
@@ -964,7 +975,9 @@ export async function handleRegisteredToolCall(
     const parsed = tool.inputSchema.parse(domainInputForTool(context, input) ?? {});
     const refusal = tool.preflightRefusal?.(context, parsed);
     if (refusal !== undefined) return formatToolSuccess(tool, refusal);
-    const result = await executeToolWithMetrics(context, tool, raw, extra, parsed);
+    const result = await runForCaller(context, extra, () =>
+      executeToolWithMetrics(context, tool, raw, extra, parsed),
+    );
     return formatToolSuccess(tool, result);
   } catch (err) {
     return toolFailureResponse(tool, context, err);

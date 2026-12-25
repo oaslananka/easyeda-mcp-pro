@@ -16,6 +16,7 @@ import {
   type TransactionalModifyHooks,
   type TransactionalModifyResult,
 } from './model.js';
+import { ownerScoped } from '../tenancy/owner-state.js';
 import { serializedSize, snapshotForHash, stableHash } from './stable.js';
 
 const DEFAULT_TTL_MS = 30 * 60 * 1000;
@@ -820,13 +821,12 @@ export class TransactionManager {
   }
 }
 
-let globalManager = new TransactionManager();
+const managers = ownerScoped(() => new TransactionManager());
 
 export function getGlobalTransactionManager(): TransactionManager {
-  return globalManager;
+  return managers.get();
 }
 
 export function resetGlobalTransactionManagerForTests(): TransactionManager {
-  globalManager = new TransactionManager();
-  return globalManager;
+  return managers.reset();
 }

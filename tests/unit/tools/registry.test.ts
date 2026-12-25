@@ -2239,6 +2239,7 @@ describe('ToolRegistry remote relay backend', () => {
       ok: true as const,
       sessionId: 'sess_2',
       grantId: 'grant_1',
+      riskLevel: 'export' as const,
     }));
     const routeToolRequest = vi.fn(async (input: { toolName: string }) => ({
       ok: true as const,
@@ -2334,6 +2335,90 @@ describe('ToolRegistry remote relay backend', () => {
       userId: 'user-a',
       scopes: ['easyeda.export'],
     });
+  });
+
+  it('keeps every native call of an approved destructive invocation inside its grant', async () => {
+    // The gateway rates this tool destructive by name, while its metadata says write.
+    const gateway = new RemoteGateway();
+    const dispatched: string[] = [];
+    const session = gateway.registerExtension({
+      connectionId: 'delete-fixture',
+      mode: 'self_hosted',
+      extensionVersion: '1.32.0',
+      activeProject: { projectId: 'proj-1', documentId: 'page-1', documentType: 'schematic' },
+      requestApproval: () => undefined,
+      dispatch: async (request) => {
+        dispatched.push(request.toolName);
+        return {
+          protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,
+          type: 'tool_response',
+          messageId: `response-${request.messageId}`,
+          sessionId: request.sessionId,
+          requestMessageId: request.messageId,
+          timestamp: new Date().toISOString(),
+          ok: true,
+          result: {},
+          durationMs: 1,
+        };
+      },
+    });
+    const identity = { userId: 'user-a', scopes: ['easyeda.project_admin'] as const };
+    const pairing = { identity: { ...identity, scopes: [...identity.scopes] } };
+    const code = gateway.createPairingCode({ ...pairing, sessionId: session.sessionId });
+    expect(gateway.completePairing({ ...pairing, code, sessionId: session.sessionId })).toBe(true);
+    const registry = new ToolRegistry();
+    registry.register(
+      createMockTool('easyeda_schematic_delete_primitive', 'core', {
+        risk: 'medium',
+        confirmWrite: true,
+        inputSchema: z.object({ confirmWrite: z.literal(true) }),
+        handler: async (ctx) => {
+          await ctx.bridge.call('system.getStatus', {});
+          await ctx.bridge.call('schematic.deletePrimitive', { primitiveIds: ['text-1'] });
+          return { ok: true };
+        },
+      }),
+    );
+    const { server, handlers } = mockMcpServer();
+    registry.registerAllOnServer(
+      server as any,
+      mockContext({
+        config: {
+          bridgeTimeoutMs: 1000,
+          artifactDir: '.easyeda-mcp-pro/artifacts',
+          bridgeHost: '127.0.0.1',
+          bridgePort: 49620,
+          MCP_BRIDGE_BACKEND: 'remote_relay',
+        },
+        remote: { gateway },
+      }),
+    );
+    const handler = handlers.get('easyeda_schematic_delete_primitive') as (
+      input: unknown,
+      extra: unknown,
+    ) => Promise<any>;
+    const extra = {
+      authInfo: {
+        clientId: 'client-a',
+        scopes: ['easyeda.project_admin'],
+        extra: { sub: 'user-a' },
+      },
+    };
+
+    const pending = await handler({ confirmWrite: true }, extra);
+    const approvalId = /appr_[\w-]+/.exec(JSON.stringify(pending))?.[0] as string;
+    expect(
+      gateway.resolveApprovalFromExtension({
+        sessionId: session.sessionId,
+        approvalId,
+        result: 'approved',
+      }),
+    ).toBe(true);
+    const response = await handler({ confirmWrite: true, remoteApprovalId: approvalId }, extra);
+
+    expect(JSON.stringify(response)).not.toContain('APPROVAL_NOT_APPROVED');
+    expect(response.isError).toBeFalsy();
+    expect(dispatched).toEqual(['system.getStatus', 'schematic.deletePrimitive']);
   });
 
   it('uses the configured Remote Relay session id when request input omits one', async () => {
