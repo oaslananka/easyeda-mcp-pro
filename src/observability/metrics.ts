@@ -1,3 +1,4 @@
+import { ownerScoped } from '../tenancy/owner-state.js';
 import { evaluateLatencyBudget, type ObservabilityCategory } from './budgets.js';
 
 export interface TimedMetricInput {
@@ -175,12 +176,12 @@ export class MetricsCollector {
   }
 }
 
-let globalMetricsCollector = new MetricsCollector();
+const collectors = ownerScoped(() => new MetricsCollector());
 
 export function getGlobalMetricsCollector(): MetricsCollector {
-  return globalMetricsCollector;
+  return collectors.get();
 }
 
 export function resetGlobalMetricsCollector(): void {
-  globalMetricsCollector = new MetricsCollector();
+  collectors.reset();
 }
