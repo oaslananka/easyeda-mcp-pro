@@ -624,6 +624,7 @@ async function contextForRemoteRelay(
   const identity = remoteIdentityFromExtra(extra);
   const riskLevel = remoteRiskForTool(tool);
   let grantId: string | undefined;
+  let dispatchRisk = riskLevel;
   let terminalRelayFailure: RemoteRelayRouteError | undefined;
 
   if (riskLevel !== 'read') {
@@ -640,6 +641,9 @@ async function contextForRemoteRelay(
     if (!authorization.ok) throw new RemoteRelayRouteError(authorization);
     sessionId = authorization.sessionId;
     grantId = authorization.grantId;
+    // The gateway may rate a tool above its metadata. Native calls under the
+    // grant, including reads and guards, have to carry that same tier.
+    dispatchRisk = authorization.riskLevel ?? riskLevel;
   }
 
   // Pin the entire MCP invocation, not just each native sub-operation.
@@ -670,7 +674,7 @@ async function contextForRemoteRelay(
             selectionGuard,
             sessionId,
             toolName: method,
-            riskLevel,
+            riskLevel: dispatchRisk,
             input: params,
             grantId,
             deadlineMs: opts?.timeoutMs,

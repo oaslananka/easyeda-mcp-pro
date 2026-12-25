@@ -100,6 +100,8 @@ export type RemoteGatewayAuthorizationResult =
       ok: true;
       sessionId: string;
       grantId: string;
+      /** The tier the grant was issued at; every dispatch under it must assert it. */
+      riskLevel: RemoteRiskLevel;
     }
   | RemoteGatewayFailure;
 
@@ -1778,7 +1780,7 @@ export class RemoteGateway {
       },
       now,
     );
-    return { ok: true, sessionId: route.session.sessionId, grantId };
+    return { ok: true, sessionId: route.session.sessionId, grantId, riskLevel: effectiveRisk };
   }
 
   revokeInvocationGrant(grantId: string): boolean {
