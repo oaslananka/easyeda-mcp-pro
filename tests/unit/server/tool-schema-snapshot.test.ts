@@ -43,6 +43,18 @@ interface ListedTool {
   annotations?: unknown;
 }
 
+function serverEnv(profile: string, dataDir: string): Record<string, string> {
+  return {
+    ...getDefaultEnvironment(),
+    TRANSPORT: 'stdio',
+    MCP_BRIDGE_BACKEND: 'remote_relay',
+    MCP_V2_EXPERIMENTAL: 'false',
+    TOOL_PROFILE: profile,
+    LOG_LEVEL: 'silent',
+    DATA_DIR: dataDir,
+  };
+}
+
 async function listTools(profile: string, dataDir: string): Promise<ListedTool[]> {
   const client = new Client({ name: 'tool-schema-snapshot', version: '1.0.0' });
   const transport = new StdioClientTransport({
@@ -50,15 +62,7 @@ async function listTools(profile: string, dataDir: string): Promise<ListedTool[]
     args: [tsxCli, 'src/index.ts'],
     cwd: process.cwd(),
     stderr: 'pipe',
-    env: {
-      ...getDefaultEnvironment(),
-      TRANSPORT: 'stdio',
-      MCP_BRIDGE_BACKEND: 'remote_relay',
-      MCP_V2_EXPERIMENTAL: 'false',
-      TOOL_PROFILE: profile,
-      LOG_LEVEL: 'silent',
-      DATA_DIR: dataDir,
-    },
+    env: serverEnv(profile, dataDir),
   });
   try {
     await client.connect(transport);
@@ -88,6 +92,51 @@ function tupleArrays(value: unknown, path: string): string[] {
       : [];
   return own.concat(
     Object.entries(node).flatMap(([key, child]) => tupleArrays(child, `${path}/${key}`)),
+  );
+}
+
+// The SDK client drops `$schema` while listing, so read what the server sends.
+async function listWireTools(profile: string, dataDir: string): Promise<ListedTool[]> {
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [tsxCli, 'src/index.ts'],
+    cwd: process.cwd(),
+    stderr: 'pipe',
+    env: serverEnv(profile, dataDir),
+  });
+  const replies = new Map<unknown, (result: unknown) => void>();
+  transport.onmessage = (message) => {
+    const reply = message as { id?: unknown; result?: unknown };
+    replies.get(reply.id)?.(reply.result);
+  };
+  const request = (id: number, method: string, params: Record<string, unknown>) =>
+    new Promise((done) => {
+      replies.set(id, done);
+      void transport.send({ jsonrpc: '2.0', id, method, params });
+    });
+  try {
+    await transport.start();
+    await request(1, 'initialize', {
+      protocolVersion: '2025-11-25',
+      capabilities: {},
+      clientInfo: { name: 'tool-schema-wire', version: '1.0.0' },
+    });
+    await transport.send({ jsonrpc: '2.0', method: 'notifications/initialized' });
+    const page = (await request(2, 'tools/list', {})) as { tools: ListedTool[] };
+    return page.tools;
+  } finally {
+    await transport.close();
+  }
+}
+
+// A dialect declaration is a string; a tool field that happens to be named
+// `$schema` is described by an object and is not one.
+function declaredDialects(value: unknown, path: string): string[] {
+  if (value === null || typeof value !== 'object') return [];
+  const node = value as Record<string, unknown>;
+  const own = typeof node['$schema'] === 'string' ? [path] : [];
+  return own.concat(
+    Object.entries(node).flatMap(([key, child]) => declaredDialects(child, `${path}/${key}`)),
   );
 }
 
@@ -134,6 +183,23 @@ describe('MCP tool schema snapshot', () => {
       await expect(`${JSON.stringify(snapshot, null, 2)}\n`).toMatchFileSnapshot(
         './__snapshots__/tool-schemas.snapshot.json',
       );
+    } finally {
+      await rm(dataDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
+    }
+  }, 120_000);
+
+  // The Gemini app fails before calling any tool when a schema declares a dialect.
+  // MCP already reads an undeclared schema as JSON Schema 2020-12.
+  it('publishes no schema dialect declaration', async () => {
+    const dataDir = await mkdtemp(join(tmpdir(), 'easyeda-mcp-tool-wire-'));
+    try {
+      const listed = await listWireTools('experimental', dataDir);
+      expect(listed.length).toBeGreaterThan(0);
+      const declared = listed.flatMap((tool) => [
+        ...declaredDialects(tool.inputSchema, `${tool.name}/input`),
+        ...declaredDialects(tool.outputSchema, `${tool.name}/output`),
+      ]);
+      expect(declared).toEqual([]);
     } finally {
       await rm(dataDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
     }

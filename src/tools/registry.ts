@@ -10,6 +10,7 @@ import {
 } from './transaction.js';
 import { type ToolProfile, getEnabledProfiles } from '../config/profiles.js';
 import { z, ZodError } from 'zod';
+import { withoutSchemaDialect } from './wire-schema.js';
 import { SERVER_VERSION } from '../config/version.js';
 import { getGlobalMetricsCollector, type ObservabilityCategory } from '../observability/index.js';
 import { requiredScopeForRisk, type RemoteIdentity } from '../remote/scope.js';
@@ -1062,8 +1063,8 @@ export class ToolRegistry {
         {
           title: tool.title,
           description: tool.description,
-          inputSchema: registeredInputSchema(tool, context),
-          outputSchema: registeredOutputSchema(tool),
+          inputSchema: withoutSchemaDialect(registeredInputSchema(tool, context)),
+          outputSchema: withoutSchemaDialect(registeredOutputSchema(tool)),
           annotations: tool.annotations,
           ...(hostedMetadata
             ? { _meta: { securitySchemes: [{ type: 'oauth2', scopes: hostedOAuthScopes(tool) }] } }
