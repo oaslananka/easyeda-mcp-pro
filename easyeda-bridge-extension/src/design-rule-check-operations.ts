@@ -73,12 +73,32 @@ function firstScalar(values: unknown[]): string {
   return 'unknown';
 }
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
+}
+
+/**
+ * The native explanation is a template ("{obj1} to {obj2} distance is {minDistance}").
+ * Its values sit in `param`, except that `param.obj1`/`obj2` only say "Object 1"; the
+ * finding's own `obj1`/`obj2` name the real objects.
+ */
+function fillExplanation(finding: Record<string, unknown>): unknown {
+  if (!finding.explanation || typeof finding.explanation !== 'object') return finding.explanation;
+  const { str, param } = asRecord(finding.explanation);
+  if (typeof str !== 'string') return str;
+  const values = asRecord(param);
+  return str.replace(/\{(\w+)\}/g, (placeholder, key: string) => {
+    if (key === 'obj1' || key === 'obj2') {
+      const { typeName, suffix } = asRecord(finding[key]);
+      if (typeof typeName === 'string') return `${typeName}${asScalar(suffix) ?? ''}`;
+    }
+    return asScalar(values[key]) ?? placeholder;
+  });
+}
+
 function toViolation(item: unknown): Record<string, unknown> {
   const obj: Record<string, unknown> = item && typeof item === 'object' ? { ...item } : {};
-  const explanation =
-    obj.explanation && typeof obj.explanation === 'object'
-      ? (obj.explanation as Record<string, unknown>).str
-      : obj.explanation;
+  const explanation = fillExplanation(obj);
   const message = [obj.message, obj.msg, obj.description, obj.text, obj.detail, explanation].find(
     (value) => value != null && (typeof value !== 'string' || value.trim().length > 0),
   );
