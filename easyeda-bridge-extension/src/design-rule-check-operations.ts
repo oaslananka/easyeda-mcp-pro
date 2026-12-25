@@ -86,13 +86,16 @@ function fillExplanation(finding: Record<string, unknown>): unknown {
   if (!finding.explanation || typeof finding.explanation !== 'object') return finding.explanation;
   const { str, param } = asRecord(finding.explanation);
   if (typeof str !== 'string') return str;
-  const values = asRecord(param);
+  // Placeholder names come from native text: look them up without touching prototypes.
+  const values = new Map(Object.entries(asRecord(param)));
+  const objects = new Map([
+    ['obj1', finding.obj1],
+    ['obj2', finding.obj2],
+  ]);
   return str.replace(/\{(\w+)\}/g, (placeholder, key: string) => {
-    if (key === 'obj1' || key === 'obj2') {
-      const { typeName, suffix } = asRecord(finding[key]);
-      if (typeof typeName === 'string') return `${typeName}${asScalar(suffix) ?? ''}`;
-    }
-    return asScalar(values[key]) ?? placeholder;
+    const { typeName, suffix } = asRecord(objects.get(key));
+    if (typeof typeName === 'string') return `${typeName}${asScalar(suffix) ?? ''}`;
+    return asScalar(values.get(key)) ?? placeholder;
   });
 }
 

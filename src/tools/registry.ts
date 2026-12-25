@@ -643,7 +643,7 @@ async function contextForRemoteRelay(
     grantId = authorization.grantId;
     // The gateway may rate a tool above its metadata. Native calls under the
     // grant, including reads and guards, have to carry that same tier.
-    dispatchRisk = authorization.riskLevel ?? riskLevel;
+    dispatchRisk = authorization.riskLevel;
   }
 
   // Pin the entire MCP invocation, not just each native sub-operation.

@@ -2239,6 +2239,7 @@ describe('ToolRegistry remote relay backend', () => {
       ok: true as const,
       sessionId: 'sess_2',
       grantId: 'grant_1',
+      riskLevel: 'export' as const,
     }));
     const routeToolRequest = vi.fn(async (input: { toolName: string }) => ({
       ok: true as const,
