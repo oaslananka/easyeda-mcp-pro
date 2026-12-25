@@ -31,11 +31,18 @@ function matchesPeer(peer: string | undefined, trusted: string): boolean {
 
 type IngressResult = { ok: true; ip: string } | { ok: false; status: 400 | 403 };
 
-/** One canonical address supplied by the explicitly trusted immediate proxy. */
+/**
+ * One canonical address supplied by the explicitly trusted immediate proxy: the
+ * last X-Forwarded-For hop, which that ingress added. Earlier entries come from
+ * the caller, as when a request already passed through the caller's own proxy.
+ */
 export function resolveTrustedIngress(request: IncomingMessage, trusted: string): IngressResult {
   if (!matchesPeer(request.socket.remoteAddress, trusted)) return { ok: false, status: 403 };
   const forwarded = request.headers['x-forwarded-for'];
-  const ip = typeof forwarded === 'string' ? normalizeIp(forwarded) : undefined;
+  const ip =
+    typeof forwarded === 'string'
+      ? normalizeIp(forwarded.slice(forwarded.lastIndexOf(',') + 1).trim())
+      : undefined;
   return ip ? { ok: true, ip } : { ok: false, status: 400 };
 }
 

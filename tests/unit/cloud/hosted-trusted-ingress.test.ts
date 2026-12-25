@@ -78,17 +78,65 @@ describe('Hosted trusted ingress', () => {
     }
   }
 
-  it('keeps separate client budgets while rejecting missing and multi-hop identities', async () => {
+  it('keeps separate client budgets while rejecting a missing or unusable identity', async () => {
     await withServer('127.0.0.1', async (base) => {
       const call = (ip?: string) =>
         fetch(base + '/mcp', { headers: ip ? { 'x-forwarded-for': ip } : {} });
       expect((await call()).status).toBe(400);
-      expect((await call('192.0.2.2, 192.0.2.3')).status).toBe(400);
+      expect((await call('192.0.2.2, unknown')).status).toBe(400);
       expect((await call('192.0.2.2')).status).toBe(401);
       expect((await call('192.0.2.2')).status).toBe(401);
       expect((await call('192.0.2.2')).status).toBe(429);
       expect((await call('192.0.2.3')).status).toBe(401);
       expect((await fetch(base + '/healthz')).status).toBe(200);
+    });
+  });
+
+  it('counts the hop the trusted proxy appended, not the entries a caller sent', async () => {
+    await withServer('127.0.0.1', async (base) => {
+      const call = (ip: string) => fetch(base + '/mcp', { headers: { 'x-forwarded-for': ip } });
+      expect((await call('198.51.100.1, 192.0.2.2')).status).toBe(401);
+      expect((await call('198.51.100.2, 192.0.2.2')).status).toBe(401);
+      expect((await call('198.51.100.3, 192.0.2.2')).status).toBe(429);
+    });
+  });
+
+  it('gives each bearer token its own budget behind one shared address', async () => {
+    await withServer('127.0.0.1', async (base) => {
+      const call = (token: string) =>
+        fetch(base + '/mcp', {
+          headers: { 'x-forwarded-for': '192.0.2.2', authorization: `Bearer ${token}` },
+        });
+      expect((await call('first')).status).toBe(401);
+      expect((await call('first')).status).toBe(401);
+      expect((await call('first')).status).toBe(429);
+      expect((await call('second')).status).toBe(401);
+    });
+  });
+
+  it('gives a bearer token no budget of its own outside /mcp', async () => {
+    await withServer('127.0.0.1', async (base) => {
+      const call = (token: string) =>
+        fetch(base + '/api/auth/jwks', {
+          headers: { 'x-forwarded-for': '192.0.2.2', authorization: `Bearer ${token}` },
+        });
+      expect((await call('first')).status).not.toBe(429);
+      expect((await call('second')).status).not.toBe(429);
+      expect((await call('third')).status).toBe(429);
+    });
+  });
+
+  it('caps one address that keeps changing its token', async () => {
+    await withServer('127.0.0.1', async (base) => {
+      const statuses: number[] = [];
+      for (let attempt = 0; attempt < 21; attempt++) {
+        const response = await fetch(base + '/mcp', {
+          headers: { 'x-forwarded-for': '192.0.2.2', authorization: `Bearer made-up-${attempt}` },
+        });
+        statuses.push(response.status);
+      }
+      expect(statuses.slice(0, 20)).not.toContain(429);
+      expect(statuses[20]).toBe(429);
     });
   });
 
@@ -119,7 +167,7 @@ describe('Hosted trusted ingress', () => {
   it('applies the same admission identity to WebSocket upgrades', async () => {
     await withServer('127.0.0.1', async (base) => {
       expect(await upgrade(base)).toBe(400);
-      expect(await upgrade(base, '192.0.2.2, 192.0.2.3')).toBe(400);
+      expect(await upgrade(base, '192.0.2.2, unknown')).toBe(400);
       expect(await upgrade(base, '192.0.2.2')).toBe(101);
       expect(await upgrade(base, '192.0.2.2')).toBe(101);
       expect(await upgrade(base, '192.0.2.2')).toBe(429);
