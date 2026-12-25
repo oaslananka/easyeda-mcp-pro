@@ -7,6 +7,7 @@ import {
 } from '@modelcontextprotocol/ext-apps/server';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
+import { withoutSchemaDialect } from '../tools/wire-schema.js';
 
 export const REVIEW_URI = 'ui://easyeda/read-only-project-review';
 const VIEW_ASSET = fileURLToPath(new URL('../../dist/apps/project-review.html', import.meta.url));
@@ -40,14 +41,16 @@ export function registerReadonlyAppIfEnabled(
       title: 'Read-only PCB/BOM/ERC review panel',
       description:
         'Open a sandboxed, read-only EasyEDA project review UI; projectId is only echoed. Reports are fetched via existing approved tools.',
-      inputSchema: z.object({
-        projectId: z
-          .string()
-          .min(1)
-          .max(128)
-          .refine((s) => s.trim() === s),
-      }),
-      outputSchema: z.object({ projectId: z.string() }),
+      inputSchema: withoutSchemaDialect(
+        z.object({
+          projectId: z
+            .string()
+            .min(1)
+            .max(128)
+            .refine((s) => s.trim() === s),
+        }),
+      ),
+      outputSchema: withoutSchemaDialect(z.object({ projectId: z.string() })),
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
