@@ -46,12 +46,17 @@ export function resolveTrustedIngress(request: IncomingMessage, trusted: string)
   return ip ? { ok: true, ip } : { ok: false, status: 400 };
 }
 
-function isDirectHealthProbe(request: IncomingMessage): boolean {
+/**
+ * A health check without a forwarded client, from the container itself or from
+ * the trusted peer: a host reaches a published container port from the Docker
+ * gateway, which is also where its ingress comes from.
+ */
+function isDirectHealthProbe(request: IncomingMessage, trusted: string): boolean {
   const peer = normalizeIp(request.socket.remoteAddress ?? '');
   return (
     request.method === 'GET' &&
     (request.url === '/healthz' || request.url === '/readyz') &&
-    (peer === '127.0.0.1' || peer === '::1') &&
+    (peer === '127.0.0.1' || peer === '::1' || peer === trusted) &&
     request.headers['x-forwarded-for'] === undefined
   );
 }
@@ -66,7 +71,7 @@ export function mountTrustedIngress(
   const canonical = new URL(auth.origin);
   app.set('trust proxy', (ip: string, hop: number) => hop === 0 && matchesPeer(ip, trusted));
   app.use((req, res, next) => {
-    if (isDirectHealthProbe(req)) {
+    if (isDirectHealthProbe(req, trusted)) {
       next();
       return;
     }

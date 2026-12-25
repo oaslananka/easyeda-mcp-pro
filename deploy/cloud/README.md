@@ -257,7 +257,9 @@ may use at most ten times `HTTP_RATE_LIMIT_MAX` a minute.
 
 The app checks the immediate peer and that address before HTTP authentication
 or WebSocket upgrade, uses that identity for rate limiting, and preserves
-IPv6 subnet limiting and direct loopback health probes. With the option empty,
+IPv6 subnet limiting. `/healthz` and `/readyz` also answer without
+`X-Forwarded-For` from loopback and from the trusted peer itself, which is how
+the update script's health check reaches the container. With the option empty,
 existing Local, self-hosted and Hosted behavior is unchanged. The option is
 not an authentication grant and does not relax OAuth or pairing.
 

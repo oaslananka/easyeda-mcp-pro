@@ -7,6 +7,7 @@ import { EnvSchema, detectUnknownEnvVars } from '../../../src/config/env.js';
 import { createHostedAuth } from '../../../src/cloud/hosted-auth.js';
 import { parseHostedCloudSettings } from '../../../src/cloud/runtime.js';
 import { createHttpTransport } from '../../../src/server/transports/http.js';
+import { mountTrustedIngress } from '../../../src/cloud/trusted-ingress.js';
 
 const origin = 'http://127.0.0.1:3997';
 const config = EnvSchema.parse({
@@ -77,6 +78,26 @@ describe('Hosted trusted ingress', () => {
       database.close();
     }
   }
+
+  it("answers the host's own health check behind a Docker gateway ingress", () => {
+    // A published port reaches the container from the gateway, not from loopback.
+    let ingress: ((req: unknown, res: unknown, next: () => void) => void) | undefined;
+    mountTrustedIngress(
+      { set: () => undefined, use: (handler: typeof ingress) => (ingress = handler) } as never,
+      { trustedProxyIp: '172.18.0.1', origin },
+    );
+    const run = (url: string, peer: string) => {
+      let outcome = 0;
+      const res = { status: (code: number) => ({ json: () => (outcome = code) }) };
+      const req = { method: 'GET', url, headers: {}, socket: { remoteAddress: peer } };
+      ingress?.(req, res, () => (outcome = 200));
+      return outcome;
+    };
+    expect(run('/healthz', '::ffff:172.18.0.1')).toBe(200);
+    expect(run('/readyz', '172.18.0.1')).toBe(200);
+    expect(run('/mcp', '172.18.0.1')).toBe(400);
+    expect(run('/healthz', '172.18.0.9')).toBe(403);
+  });
 
   it('keeps separate client budgets while rejecting a missing or unusable identity', async () => {
     await withServer('127.0.0.1', async (base) => {
