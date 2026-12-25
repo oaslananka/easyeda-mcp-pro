@@ -1349,6 +1349,48 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
   });
 
+  it('does not offer to follow a Custom Cloud (self-hosted relay) editor', async () => {
+    const device = {
+      sessionId: 'sess_custom',
+      connected: true,
+      extensionVersion: '1.33.0',
+      mode: 'self_hosted',
+      activeProject: {
+        projectId: 'project-one',
+        documentId: 'page-one',
+        projectName: 'ESP32 sensor',
+        documentType: 'schematic',
+      },
+    };
+    let selection: unknown = null;
+    const requests: unknown[] = [];
+    const result = await runWorkspace(async (url, options) => {
+      const ok = (data: unknown) => ({ ok: true, status: 200, json: async () => data });
+      if (url === '/cloud/api/me') return ok({ user: { name: 'Fixture owner' } });
+      if (url === '/cloud/api/extensions') return ok({ sessions: [device], selection });
+      if (url === '/cloud/api/clients') return ok({ clients: [] });
+      if (url === '/cloud/api/usage')
+        return ok({ total: 0, succeeded: 0, failed: 0, lastCallAt: null });
+      if (url === '/cloud/api/selection' && options?.method === 'PUT') {
+        const intent = JSON.parse(options.body ?? '{}');
+        requests.push(intent);
+        selection = intent;
+        return ok({ selection });
+      }
+      throw new Error('Unexpected request ' + url);
+    });
+    const primary = result.elements.get('guided-primary-action');
+    expect(primary.textContent).toBe('Use schematic · ESP32 sensor');
+    await primary.dispatch('click');
+    expect(requests).toEqual([
+      { sessionId: 'sess_custom', projectId: 'project-one', documentId: 'page-one' },
+    ]);
+    const card = result.elements.get('extensions');
+    expect(
+      JSON.stringify(card, (key, value) => (key === 'parent' ? undefined : value)),
+    ).not.toMatch(/Follow(ing)? active/);
+  });
+
   it('selects a single named focused design from the primary action only after an explicit click', async () => {
     const device = {
       sessionId: 'sess_one',

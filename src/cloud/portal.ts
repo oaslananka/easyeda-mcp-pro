@@ -86,7 +86,7 @@ ${ICON_LINK_HTML}
 ${state === 'account' ? workspaceNavigation(isAdmin) : ''}
 <main id="cloud-root" tabindex="-1" data-page="${state}">${body}<p class="muted" id="notice" role="status" aria-live="polite"></p></main>
 <footer><span>EasyEDA MCP Pro Cloud · Preview</span><span>Your designs stay in your editor. <a href="https://github.com/oaslananka/easyeda-mcp-pro">Use Local MCP without an account ↗</a></span></footer></div>
-<script defer src="/assets/easyeda-cloud.js?v=${jsVersion}"></script>${isAdmin ? `<script defer src="/assets/easyeda-cloud-admin.js?v=${adminJsVersion}"></script>` : ''}</body></html>`;
+<script data-cfasync="false" defer src="/assets/easyeda-cloud.js?v=${jsVersion}"></script>${isAdmin ? `<script data-cfasync="false" defer src="/assets/easyeda-cloud-admin.js?v=${adminJsVersion}"></script>` : ''}</body></html>`;
 }
 
 const signInError = (suspended: boolean): string =>
