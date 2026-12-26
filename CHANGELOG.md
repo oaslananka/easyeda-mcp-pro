@@ -1,5 +1,38 @@
 # Changelog
 
+## [1.34.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.33.0...easyeda-mcp-pro-v1.34.0) (2026-12-26)
+
+
+### Features
+
+* **cloud:** add Gemini to the AI app choices ([#1385](https://github.com/oaslananka/easyeda-mcp-pro/issues/1385)) ([1444149](https://github.com/oaslananka/easyeda-mcp-pro/commit/14441491f1180e2a6fe94f6bc6e931b60d04e303))
+* **cloud:** connect hosted plans to a billing service ([#1379](https://github.com/oaslananka/easyeda-mcp-pro/issues/1379)) ([c68b53c](https://github.com/oaslananka/easyeda-mcp-pro/commit/c68b53c180c27f2de5093a3becef92c326b20269))
+* **cloud:** let new accounts try a recorded sample board ([#1377](https://github.com/oaslananka/easyeda-mcp-pro/issues/1377)) ([f7c9ffe](https://github.com/oaslananka/easyeda-mcp-pro/commit/f7c9ffe7d90de31311f0373816ee239a0e08fd8f))
+* **cloud:** let the Gemini app leave the project ID out ([#1384](https://github.com/oaslananka/easyeda-mcp-pro/issues/1384)) ([078e1da](https://github.com/oaslananka/easyeda-mcp-pro/commit/078e1dafff1e6235b1b6378af91f0d0bf1913db5))
+* **cloud:** list 18 design checks for the Gemini app ([#1383](https://github.com/oaslananka/easyeda-mcp-pro/issues/1383)) ([43120cb](https://github.com/oaslananka/easyeda-mcp-pro/commit/43120cbee06e7c22a5f897b99cb0dd98a048c4b5))
+* **cloud:** log the type and outcome of each MCP request ([#1366](https://github.com/oaslananka/easyeda-mcp-pro/issues/1366)) ([a27c8ae](https://github.com/oaslananka/easyeda-mcp-pro/commit/a27c8ae1ec22af397f1b07eb55729368408f2b58))
+* **cloud:** make setup and permissions simple for everyday users ([#1380](https://github.com/oaslananka/easyeda-mcp-pro/issues/1380)) ([e2d75cc](https://github.com/oaslananka/easyeda-mcp-pro/commit/e2d75cc16d9dc842c04c3a3db2860ec9f41e755c))
+* **cloud:** show a sample report on the public page ([#1378](https://github.com/oaslananka/easyeda-mcp-pro/issues/1378)) ([6eca5b1](https://github.com/oaslananka/easyeda-mcp-pro/commit/6eca5b1c2f6cb05a6f46120d06c196138ac44253))
+* **erc:** warn about I2C lines without a pull-up resistor ([#1374](https://github.com/oaslananka/easyeda-mcp-pro/issues/1374)) ([e8f1547](https://github.com/oaslananka/easyeda-mcp-pro/commit/e8f15474b46ab610b88904479f8818c57009c6e3))
+
+
+### Bug Fixes
+
+* **bom:** keep parts of other schematics out of the BOM and ERC ([#1375](https://github.com/oaslananka/easyeda-mcp-pro/issues/1375)) ([ee627a2](https://github.com/oaslananka/easyeda-mcp-pro/commit/ee627a28c1ec0e588d54c818828e4b00a2233d89))
+* **cloud:** answer the host health check when a trusted ingress is set ([4f680fa](https://github.com/oaslananka/easyeda-mcp-pro/commit/4f680fa2fedd46e4fa659ddada1b8edd26641d9e))
+* **cloud:** ask for a new code when an editor was not remembered ([#1381](https://github.com/oaslananka/easyeda-mcp-pro/issues/1381)) ([48b332d](https://github.com/oaslananka/easyeda-mcp-pro/commit/48b332d5f0e736d30aae769d2360be86a5e6fb78))
+* **cloud:** keep in-memory tool state separate per account ([#1371](https://github.com/oaslananka/easyeda-mcp-pro/issues/1371)) ([4f680fa](https://github.com/oaslananka/easyeda-mcp-pro/commit/4f680fa2fedd46e4fa659ddada1b8edd26641d9e))
+* **cloud:** limit AI app requests per token behind shared addresses ([4f680fa](https://github.com/oaslananka/easyeda-mcp-pro/commit/4f680fa2fedd46e4fa659ddada1b8edd26641d9e))
+* **cloud:** load the portal script unmodified and offer follow mode only where it works ([4f680fa](https://github.com/oaslananka/easyeda-mcp-pro/commit/4f680fa2fedd46e4fa659ddada1b8edd26641d9e))
+* **cloud:** retry the consent choice after a dropped connection ([#1382](https://github.com/oaslananka/easyeda-mcp-pro/issues/1382)) ([f9757b2](https://github.com/oaslananka/easyeda-mcp-pro/commit/f9757b2856e27fa0a6a1b42e8965b26d9f885ce7))
+* **cloud:** serve requests whose MCP session a restart forgot ([#1367](https://github.com/oaslananka/easyeda-mcp-pro/issues/1367)) ([afcb3db](https://github.com/oaslananka/easyeda-mcp-pro/commit/afcb3db18789e19483107fea6e4e593efc8d167e))
+* **erc:** recognize signed supply names and shared buses ([#1373](https://github.com/oaslananka/easyeda-mcp-pro/issues/1373)) ([37e2629](https://github.com/oaslananka/easyeda-mcp-pro/commit/37e2629f08ef226563ea4dda09bbe3d6ee736797))
+* **export:** render a 3D preview for boards with larger 3D models ([#1376](https://github.com/oaslananka/easyeda-mcp-pro/issues/1376)) ([3067ff6](https://github.com/oaslananka/easyeda-mcp-pro/commit/3067ff6fe9df4ea937df874cb557b12f528b0760))
+* **extension:** name the objects and values in DRC violation messages ([4f680fa](https://github.com/oaslananka/easyeda-mcp-pro/commit/4f680fa2fedd46e4fa659ddada1b8edd26641d9e))
+* **remote:** dispatch approved calls at the risk tier of their grant ([4f680fa](https://github.com/oaslananka/easyeda-mcp-pro/commit/4f680fa2fedd46e4fa659ddada1b8edd26641d9e))
+* **tools:** publish pair fields as arrays instead of tuples ([#1364](https://github.com/oaslananka/easyeda-mcp-pro/issues/1364)) ([be41083](https://github.com/oaslananka/easyeda-mcp-pro/commit/be41083c588fb24a60c2d16f6b29605e00b97000))
+* **tools:** publish tool schemas without a $schema dialect ([#1370](https://github.com/oaslananka/easyeda-mcp-pro/issues/1370)) ([973669a](https://github.com/oaslananka/easyeda-mcp-pro/commit/973669a9487df44deb66f0357fcd32b6283e5fbe))
+
 ## [1.33.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.32.0...easyeda-mcp-pro-v1.33.0) (2026-12-24)
 
 
