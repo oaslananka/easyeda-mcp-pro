@@ -59,6 +59,8 @@ export const NetValidationCode = {
   NetMissingDecoupling: 'NET_MISSING_DECOUPLING',
   /** A pin expected voltage is incompatible with the connected net voltage. */
   NetVoltageMismatch: 'NET_VOLTAGE_MISMATCH',
+  /** An I2C line between two or more parts has no pull-up resistor. */
+  NetMissingPullUp: 'NET_MISSING_PULL_UP',
 
   // ── General ──────────────────────────────────────────────────────────
 

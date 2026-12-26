@@ -109,9 +109,10 @@ describe('sample board recording', () => {
     );
   });
 
-  it('i2c-sda-no-pullup: found only when the caller declares the pull-up rule', async () => {
-    const silent = await run('schematic', 'easyeda_semantic_erc_auto');
-    expect(codes(silent['warnings']).filter((text) => text.includes('SDA'))).toEqual([]);
+  it('i2c-sda-no-pullup: semantic ERC names SDA and not SCL, and a declared rule agrees', async () => {
+    const erc = await run('schematic', 'easyeda_semantic_erc_auto');
+    const pullUps = codes(erc['warnings']).filter((text) => text.startsWith('NET_MISSING_PULL_UP'));
+    expect(pullUps).toEqual([expect.stringContaining('"I2C_SDA" connects U2, U3')]);
 
     const review = async (pin: string): Promise<unknown> =>
       (
@@ -176,11 +177,12 @@ describe('sample board recording', () => {
     expect(erc).toMatchObject({ passed: true, errors: [] });
   });
 
-  it('warns only about EN and the known false findings of the manifest', async () => {
+  it('warns only about the planted faults and the known false findings of the manifest', async () => {
     const erc = await run('schematic', 'easyeda_semantic_erc_auto');
     const found = (erc['warnings'] as Row[]).map((w) => `${w['code']} ${w['net_name']}`);
     const known = manifest.knownFalseFindings.map((f) => `${f.code} ${f.net}`);
-    expect(found.sort()).toEqual(['NET_FLOATING_INPUT EN', ...known].sort());
+    const planted = ['NET_FLOATING_INPUT EN', 'NET_MISSING_PULL_UP I2C_SDA'];
+    expect(found.sort()).toEqual([...planted, ...known].sort());
   });
 
   it('matches a declared 3V3 net although normalization reports it as +3V3', async () => {

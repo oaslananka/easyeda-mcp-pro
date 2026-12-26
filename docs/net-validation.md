@@ -5,7 +5,7 @@ Semantic validation for EasyEDA Pro net/wire names and topology.
 ## Overview
 
 The net validation module inspects a schematic's net list and validates it
-against 17 structural, naming-convention, and semantic ERC rules. It operates on a decoupled
+against 18 structural, naming-convention, and semantic ERC rules. It operates on a decoupled
 input type (`NetValidationEntry[]`) that can be fed from CircuitIR, the EasyEDA
 bridge, or test fixtures.
 
@@ -140,7 +140,8 @@ and tab of a regulator, count as one source.
 
 **Severity:** warning
 **Detects:** Signal nets that only connect passive pins and therefore have no
-observable driver or receiver context.
+observable driver or receiver context. Skipped with `pinTypesInferred: true`, which
+`easyeda_semantic_erc_auto` sets because there "passive" may only mean "unknown".
 
 ### 15. Required Power/Ground Pin (`NET_UNPOWERED_DEVICE`)
 
@@ -160,6 +161,14 @@ rail has no detected capacitor bridging that rail to a ground net.
 **Detects:** Pin metadata expected voltage conflicting with the connected net
 voltage. Net voltage may be supplied directly or inferred from names like `3V3`
 and `5V`.
+
+### 18. Missing I2C Pull-Up (`NET_MISSING_PULL_UP`)
+
+**Severity:** warning
+**Detects:** An SDA or SCL line that connects two or more parts and has no resistor
+to anything but ground. The line is recognized by its net name or a pin name. A
+resistor to another signal net counts, because it may be a series resistor with the
+pull-up behind it. Pull-ups inside a module are not visible to this rule.
 
 ## Semantic Pin Model
 
@@ -205,6 +214,7 @@ intentional no-connect allowance.
 | `NET_UNPOWERED_DEVICE`          | error    | 15     |
 | `NET_MISSING_DECOUPLING`        | warning  | 16     |
 | `NET_VOLTAGE_MISMATCH`          | error    | 17     |
+| `NET_MISSING_PULL_UP`           | warning  | 18     |
 
 ## Usage
 
@@ -362,7 +372,7 @@ Reserved names (`GND`, `VCC`, `VDD`, etc.) are exempt from convention checks.
 
 ### `validateNets(input: NetValidationInput): NetValidationResult`
 
-Run all 17 validation rules. Returns errors and warnings.
+Run all 18 validation rules. Returns errors and warnings.
 
 ### `validateNetsOrThrow(input: NetValidationInput): NetValidationResult`
 
@@ -380,7 +390,7 @@ Same as `validateNets` but throws the first error on failure.
 src/net-validation/
 ├── errors.ts       — Error codes, issue interface, factory helpers
 ├── schema.ts       — Input types, naming convention patterns, domain maps
-├── validation.ts   — 17 validation rules, entry points
+├── validation.ts   — 18 validation rules, entry points
 ├── fixtures.ts     — Sample net data for tests
 └── index.ts        — Barrel exports
 

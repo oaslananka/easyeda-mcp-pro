@@ -269,4 +269,9 @@ export interface NetValidationInput {
   devices?: DeviceValidationEntry[];
   /** Optional interface list for cross-sheet checks. */
   interfaces?: InterfaceValidationEntry[];
+  /**
+   * Pin types were guessed from names, so "passive" may only mean "unknown".
+   * Skips the passive-only rule, which needs declared types.
+   */
+  pinTypesInferred?: boolean;
 }

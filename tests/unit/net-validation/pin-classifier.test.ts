@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   classifyNetType,
   classifyPinElectricalType,
+  hasUsefulNativePinTypes,
 } from '../../../src/net-validation/pin-classifier.js';
 
 describe('classifyNetType', () => {
@@ -53,6 +54,19 @@ describe('classifyPinElectricalType', () => {
   it('classifies no-connect and bidirectional hints', () => {
     expect(classifyPinElectricalType('NC', undefined)).toBe('no_connect');
     expect(classifyPinElectricalType('SDA', undefined)).toBe('bidirectional');
+  });
+
+  it.each(['SCL', 'GPIO4', 'TXD', 'RXD0', 'TX', 'RX1'])(
+    'does not guess a direction for %s, whose role depends on the part',
+    (name) => {
+      expect(classifyPinElectricalType(name, undefined)).toBe('bidirectional');
+    },
+  );
+
+  it('ignores native types that are the same on every pin', () => {
+    expect(hasUsefulNativePinTypes(['IN', 'IN'])).toBe(false);
+    expect(hasUsefulNativePinTypes([undefined, 'Undefined'])).toBe(true);
+    expect(hasUsefulNativePinTypes(['IN', 'OUT', 'IN'])).toBe(true);
   });
 
   it('falls back to native pinType only when the name gives no signal', () => {
