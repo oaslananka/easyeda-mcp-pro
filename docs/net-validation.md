@@ -72,7 +72,8 @@ Device pin "U1:1" is connected to 2 different nets: NET_A, NET_B
 
 **Severity:** error + warning
 **Detects:** No net with `type=power` exists. Also warns when required
-power net names (`VIN`, `3V3`) are missing.
+power net names (`VIN`, `3V3`) are missing. A leading `+` is ignored, `VBUS`, `VUSB`
+or `VBAT` satisfies `VIN`, and `3.3V` satisfies `3V3`.
 
 ### 5. Missing Ground Net (`NET_MISSING_GROUND`)
 
@@ -118,7 +119,9 @@ or nets classified in both high-voltage **and** digital/clock domains
 **Severity:** error
 **Detects:** Two or more actively-driven outputs tied to the same signal net.
 Open-drain / tri-state buses should be modeled explicitly instead of as
-push-pull outputs.
+push-pull outputs. `bidirectional` pins do not count, because on a shared bus such
+as I2C only one of them drives at a time. Pins of one component with the same pin
+name count as one output.
 
 ### 12. Floating Input (`NET_FLOATING_INPUT`)
 
@@ -130,7 +133,8 @@ pull-down resistor path to power/ground.
 
 **Severity:** error
 **Detects:** Multiple `power_source` / `power_output` pins connected to the
-same rail.
+same rail. Pins of one component with the same pin name, such as the `VOUT` pin
+and tab of a regulator, count as one source.
 
 ### 14. Passive-Only Signal (`NET_PASSIVE_ONLY`)
 
@@ -342,15 +346,15 @@ function mapToValidationEntries(nets: Net[]): NetValidationEntry[] {
 The naming convention engine classifies net names into domains using
 `NET_DOMAIN_PATTERNS`:
 
-| Domain       | Example names             | Pattern highlights               |
-| ------------ | ------------------------- | -------------------------------- |
-| Power        | `3V3`, `VCC`, `VIN`, `5V` | Digit+V, V prefix, PWR           |
-| Ground       | `GND`, `AGND`, `PGND`     | GND, VSS, GROUND                 |
-| Analog       | `SENSE`, `FB`, `VREF`     | SENSE, FB, COMP, OSC             |
-| Digital      | `I2C_SCL`, `UART_TXD`     | Protocol prefixes, shouting case |
-| Clock        | `CLK_32K`, `MCO`, `XTAL`  | CLK, MCO, OSC, PWM               |
-| Control      | `nRST`, `EN`, `SHDN`      | nRST prefix, EN, OE, WAKE        |
-| High-Voltage | `HV_BULK`, `AC_L`, `L`    | HV*, AC*, L, N, MAINS            |
+| Domain       | Example names            | Pattern highlights               |
+| ------------ | ------------------------ | -------------------------------- |
+| Power        | `+3V3`, `VCC`, `VBUS`    | Digit+V, V prefix, PWR           |
+| Ground       | `GND`, `AGND`, `PGND`    | GND, VSS, GROUND                 |
+| Analog       | `SENSE`, `FB`, `VREF`    | SENSE, FB, COMP, OSC             |
+| Digital      | `I2C_SCL`, `UART_TXD`    | Protocol prefixes, shouting case |
+| Clock        | `CLK_32K`, `MCO`, `XTAL` | CLK, MCO, OSC, PWM               |
+| Control      | `nRST`, `EN`, `SHDN`     | nRST prefix, EN, OE, WAKE        |
+| High-Voltage | `HV_BULK`, `AC_L`, `L`   | HV*, AC*, L, N, MAINS            |
 
 Reserved names (`GND`, `VCC`, `VDD`, etc.) are exempt from convention checks.
 

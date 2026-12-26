@@ -23,6 +23,7 @@ const manifest = JSON.parse(load('manifest.json')) as {
   projectId: string;
   board: { components: number; nets: number };
   plantedFaults: Array<{ id: string }>;
+  knownFalseFindings: Array<{ code: string; net: string }>;
 };
 const projectId = manifest.projectId;
 
@@ -170,12 +171,42 @@ describe('sample board recording', () => {
     for (const f of close) expect([f['net'], f['other_net']]).toEqual(['UART_TX', 'UART_RX']);
   });
 
-  it('keeps the known false findings visible until the rules are fixed', async () => {
+  it('reports no error for the USB supply, the 3V3 rail and the I2C bus', async () => {
     const erc = await run('schematic', 'easyeda_semantic_erc_auto');
-    expect(codes(erc['errors'])).toEqual([
-      expect.stringMatching(/^NET_MISSING_POWER: No power net found/),
-      expect.stringMatching(/^NET_OUTPUT_CONTENTION: .*I2C_SDA/),
-    ]);
+    expect(erc).toMatchObject({ passed: true, errors: [] });
+  });
+
+  it('warns only about EN and the known false findings of the manifest', async () => {
+    const erc = await run('schematic', 'easyeda_semantic_erc_auto');
+    const found = (erc['warnings'] as Row[]).map((w) => `${w['code']} ${w['net_name']}`);
+    const known = manifest.knownFalseFindings.map((f) => `${f.code} ${f.net}`);
+    expect(found.sort()).toEqual(['NET_FLOATING_INPUT EN', ...known].sort());
+  });
+
+  it('matches a declared 3V3 net although normalization reports it as +3V3', async () => {
+    const review = async (expectedNet: string): Promise<unknown> =>
+      (
+        await run('schematic', 'easyeda_semantic_erc_auto', {
+          datasheetConstraints: [
+            {
+              kind: 'pin_voltage',
+              componentRef: 'U3',
+              pin: '2',
+              expectedNet,
+              maxVoltageV: 5.5,
+              reference: {
+                partNumber: 'AHT20',
+                package: 'SMD-6',
+                revision: 'test',
+                source: 'placeholder for this test',
+                section: 'test',
+              },
+            },
+          ],
+        })
+      )['datasheet_review'];
+    expect(await review('3V3')).toMatchObject({ findings: [{ status: 'UNKNOWN' }] });
+    expect(await review('VBUS')).toMatchObject({ findings: [{ status: 'WARNING' }] });
   });
 
   it('refuses reads for a document that is not in focus', async () => {

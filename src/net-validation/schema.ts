@@ -44,8 +44,9 @@ export enum NetDomain {
  */
 export const NET_DOMAIN_PATTERNS: Record<Exclude<NetDomain, NetDomain.Other>, RegExp[]> = {
   [NetDomain.Power]: [
-    /^[0-9]+V[0-9]*/, // 3V3, 5V, 12V, 1V8
+    /^[+-]?[0-9]+(\.[0-9]+)?V[0-9]*/, // 3V3, +3V3, 3.3V, 5V, -12V
     /^V(CC|DD|EE|SS|IN|OUT|BAT|REF|PP|DRV)/i, // VCC, VDD, VIN, VOUT, VBAT
+    /^V(BUS|USB|SYS)[0-9]*$/i, // supply itself, not VBUS_DET or VBUS_SENSE
     /_V(CC|DD|EE|SS|IN|OUT)\b/i, // AVCC, DVDD
     /PWR/i,
     /POWER/i,
@@ -122,6 +123,20 @@ export const RESERVED_NET_NAMES = new Set([
  * (case-insensitive matching).
  */
 export const REQUIRED_POWER_NETS = new Set(['VIN', '3V3']);
+
+/** Other names that satisfy a {@link REQUIRED_POWER_NETS} entry. */
+export const REQUIRED_POWER_NET_ALIASES: Record<string, readonly string[]> = {
+  VIN: ['VBUS', 'VUSB', 'VBAT'],
+  '3V3': ['3.3V'],
+};
+
+/**
+ * Drop the optional "+" of a numeric rail. Schematic normalization reports a
+ * net drawn as "3V3" as "+3V3", so both spellings must compare equal.
+ */
+export function withoutRailSign(name: string): string {
+  return name.replace(/^\+(?=[0-9])/, '');
+}
 
 /**
  * Minimum set of ground nets that a complete design should contain.

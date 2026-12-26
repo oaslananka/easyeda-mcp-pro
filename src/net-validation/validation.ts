@@ -24,9 +24,11 @@ import {
   NET_DOMAIN_PATTERNS,
   NET_TYPE_EXPECTED_DOMAIN,
   REQUIRED_GROUND_NETS,
+  REQUIRED_POWER_NET_ALIASES,
   REQUIRED_POWER_NETS,
   RESERVED_NET_NAMES,
   NetDomain,
+  withoutRailSign,
 } from './schema.js';
 import type {
   DeviceValidationEntry,
@@ -116,6 +118,27 @@ function isActiveDriver(type: PinElectricalType | undefined): boolean {
   );
 }
 
+/** Pins that always drive. A bidirectional pin may be listening, as on an I2C bus. */
+function isPushPullDriver(type: PinElectricalType | undefined): boolean {
+  return type === 'output' || isPowerSource(type);
+}
+
+/**
+ * Keep one node per component and pin name, so that a part with one output on
+ * several pads (a SOT-223 regulator's VOUT pin and tab) counts as one source.
+ */
+function distinctSources(nodes: ResolvedSemanticNode[]): ResolvedSemanticNode[] {
+  const sources = new Map<string, ResolvedSemanticNode>();
+  for (const node of nodes) {
+    const key = JSON.stringify([
+      normalizeKey(node.displayRef),
+      normalizeKey(node.pinName ?? node.pin),
+    ]);
+    if (!sources.has(key)) sources.set(key, node);
+  }
+  return [...sources.values()];
+}
+
 function isPowerSource(type: PinElectricalType | undefined): boolean {
   return type === 'power_source' || type === 'power_output';
 }
@@ -130,6 +153,8 @@ function isNoConnect(type: PinElectricalType | undefined): boolean {
 
 function inferVoltageFromNetName(name: string): number | undefined {
   const upper = name.toUpperCase();
+  const decimal = upper.match(/(^|[^0-9.])([0-9]+\.[0-9]+)V/);
+  if (decimal) return Number(decimal[2]);
   const match = upper.match(/(^|[^0-9])([0-9]+)V([0-9]*)/);
   if (match) {
     const whole = Number(match[2]);
@@ -347,8 +372,10 @@ function checkMissingPowerNet(input: NetValidationInput): NetValidationIssue[] {
   }
 
   // Also check for required specific power net names
+  const names = new Set(input.nets.map((n) => withoutRailSign(n.name.toUpperCase())));
   for (const required of REQUIRED_POWER_NETS) {
-    const found = input.nets.some((n) => n.name.toUpperCase() === required.toUpperCase());
+    const accepted = [required, ...(REQUIRED_POWER_NET_ALIASES[required] ?? [])];
+    const found = accepted.some((name) => names.has(name.toUpperCase()));
     if (!found) {
       issues.push(
         netWarning(
@@ -683,7 +710,9 @@ function checkOutputContention(input: NetValidationInput): NetValidationIssue[] 
     const semanticNodes = resolveSemanticNodes(input, net).filter(
       (node) => !isNoConnect(node.electricalType),
     );
-    const activeDrivers = semanticNodes.filter((node) => isActiveDriver(node.electricalType));
+    const activeDrivers = distinctSources(
+      semanticNodes.filter((node) => isPushPullDriver(node.electricalType)),
+    );
 
     if (net.type === 'signal' && activeDrivers.length > 1) {
       issues.push(
@@ -767,8 +796,8 @@ function checkPowerConflicts(input: NetValidationInput): NetValidationIssue[] {
 
   for (const net of input.nets) {
     if (net.type !== 'power') continue;
-    const powerSources = resolveSemanticNodes(input, net).filter((node) =>
-      isPowerSource(node.electricalType),
+    const powerSources = distinctSources(
+      resolveSemanticNodes(input, net).filter((node) => isPowerSource(node.electricalType)),
     );
     if (powerSources.length > 1) {
       issues.push(
