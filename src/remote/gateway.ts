@@ -983,6 +983,34 @@ export class RemoteGateway {
     return this.selectedProjectArgumentFailure(route.session, input.toolInput) ?? route;
   }
 
+  /**
+   * The project a call uses when the client names none: exactly the one the
+   * account selected. Dispatch still checks the ID against that selection.
+   */
+  openProject(input: {
+    identity?: RemoteIdentity;
+    sessionId?: string;
+    toolName: string;
+  }): { ok: true; projectId: string } | RemoteGatewayFailure {
+    const scopeFailure = this.dispatchScopeFailure(input, 'read');
+    if (scopeFailure) return scopeFailure;
+    const { identity, sessionId } = input;
+    if (!identity) return gatewayError(401, 'IDENTITY_MISSING', 'Remote identity is required.');
+    if (this.sampleBoard && this.usesSampleBoard(identity)) {
+      return { ok: true, projectId: this.sampleBoard.projectId };
+    }
+    const route = this.resolveConnection({ identity, sessionId, riskLevel: 'read' });
+    if (!route.ok) return route;
+    const projectId = route.session.activeProject?.projectId;
+    return projectId
+      ? { ok: true, projectId }
+      : gatewayError(
+          409,
+          'PROJECT_INACTIVE',
+          'No EasyEDA project is open. Open one and try again.',
+        );
+  }
+
   private resolveEffectiveRisk(toolName: string, assertedRisk?: RemoteRiskLevel): RemoteRiskLevel {
     if (toolName === EXTENSION_RPC_METHOD || toolName === EXTENSION_RPC_TOOL) return 'destructive';
     const intrinsic = this.toolRiskResolver?.(toolName) ?? defaultToolRiskHeuristic(toolName);

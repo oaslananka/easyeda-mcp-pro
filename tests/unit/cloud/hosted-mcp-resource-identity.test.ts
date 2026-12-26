@@ -289,7 +289,8 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
             requestInit: { headers: { Authorization: `Bearer ${geminiToken}` } },
           }),
         );
-        const geminiTools = (await gemini.listTools()).tools.map((tool) => tool.name);
+        const geminiList = (await gemini.listTools()).tools;
+        const geminiTools = geminiList.map((tool) => tool.name);
         expect(geminiTools).toContain('easyeda_schematic_components');
         expect(geminiTools).not.toContain('easyeda_schematic_add_text');
         expect(geminiTools).not.toContain('easyeda_readonly_project_review_app');
@@ -299,6 +300,46 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
         expect(forgottenList).not.toContain('easyeda_schematic_add_text');
         // The app's name alone changes nothing: this token belongs to another client.
         expect(tools.length).toBeGreaterThan(geminiTools.length);
+
+        // Only the short list may leave the project ID out; it then means the
+        // selected project, and naming another one is still refused.
+        const requiredBy = (list: typeof tools) =>
+          list.find((tool) => tool.name === 'easyeda_schematic_components')?.inputSchema.required ??
+          [];
+        expect(requiredBy(tools)).toContain('projectId');
+        expect(requiredBy(geminiList)).not.toContain('projectId');
+        const before = dispatched.length;
+        const openProject = await gemini.callTool({
+          name: 'easyeda_schematic_components',
+          arguments: {},
+        });
+        expect(openProject.isError).not.toBe(true);
+        const sent = dispatched.splice(before);
+        expect(sent.length).toBeGreaterThan(0);
+        expect(JSON.stringify(sent)).toContain('disposable-project');
+        const otherProject = await gemini.callTool({
+          name: 'easyeda_schematic_components',
+          arguments: { projectId: 'other-native-project' },
+        });
+        expect(otherProject.structuredContent).toMatchObject({
+          details: { remoteCode: 'PROJECT_INACTIVE' },
+        });
+        const strangerToken = await signedFor(
+          'other-oauth-owner',
+          'easyeda.read',
+          'at+jwt',
+          '5m',
+          'https://accountlinking.google.com/clientidmetadata/user_bound_provider/t',
+        );
+        const strangerCall = await staleRequest(
+          'tools/call',
+          { name: 'easyeda_schematic_components', arguments: {} },
+          strangerToken,
+        );
+        const strangerText = await strangerCall.text();
+        expect(strangerText).toContain('ERR_REMOTE_RELAY');
+        expect(strangerText).not.toContain('disposable-project');
+        expect(dispatched).toHaveLength(before);
 
         if (!modern) {
           // An attacker who learns a valid MCP session id must not reuse it with
