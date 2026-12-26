@@ -20,3 +20,7 @@ proje-ymlenmesi/
 
 # Unmodified-format third-party MIT code with reviewed security patch.
 vendor/picomatch/
+
+# Recorded EasyEDA responses, kept on one line as captured
+tests/fixtures/sample-board/schematic.json
+tests/fixtures/sample-board/pcb.json
