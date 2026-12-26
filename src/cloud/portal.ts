@@ -10,6 +10,7 @@ import { BRAND_MARK_HTML, ICON_LINK_HTML } from './portal-icon.js';
 import { mountHostedAgentDiscovery, requestsPublicMarkdown } from './agent-discovery.js';
 import type { RemoteGateway } from '../remote/gateway.js';
 import { SERVER_VERSION } from '../config/version.js';
+import { SAMPLE_REPORT_HTML } from './sample-report.js';
 
 // Each browser gets the current assets even when its previous Cloud version
 // is cached. Derive the URL from content, not the package version.
@@ -123,6 +124,7 @@ const signIn = (): string =>
 </div>
 <div class="auth-card-foot"><span class="privacy-icon" aria-hidden="true"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5 6.5 12 13 4.5"/></svg></span><span>No new password. Your editor stays under your control. Authorized design data is shared with your connected assistant. By continuing you accept the <a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-terms.html" target="_blank" rel="noopener noreferrer">terms</a> and the <a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html" target="_blank" rel="noopener noreferrer">privacy policy</a>.</span></div>
 </section></div>
+${SAMPLE_REPORT_HTML}
 <section class="local-route" aria-labelledby="local-route-title">
 <div><p class="section-kicker">LOCAL MCP · DEFAULT</p><h2 id="local-route-title">Prefer no account or cloud connection?</h2>
 <p>Use Local MCP to inspect your EasyEDA Pro design on your own computer. No Cloud account, editor pairing or hosted subscription is needed. Your AI app connects directly to the local server; keep the Cloud option only when remote access fits your workflow. <a href="/glossary.md">Learn the terminology</a>.</p>
