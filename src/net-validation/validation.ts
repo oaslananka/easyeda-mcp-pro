@@ -372,11 +372,14 @@ function checkMissingPowerNet(input: NetValidationInput): NetValidationIssue[] {
   }
 
   // Also check for required specific power net names
-  const names = new Set(input.nets.map((n) => withoutRailSign(n.name.toUpperCase())));
+  const names = new Set(
+    input.nets.map((n) => {
+      const name = withoutRailSign(n.name.toUpperCase());
+      return REQUIRED_POWER_NET_ALIASES.get(name) ?? name;
+    }),
+  );
   for (const required of REQUIRED_POWER_NETS) {
-    const accepted = [required, ...(REQUIRED_POWER_NET_ALIASES[required] ?? [])];
-    const found = accepted.some((name) => names.has(name.toUpperCase()));
-    if (!found) {
+    if (!names.has(required)) {
       issues.push(
         netWarning(
           NetValidationCode.NetMissingPower,

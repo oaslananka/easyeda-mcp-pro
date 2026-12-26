@@ -44,7 +44,8 @@ export enum NetDomain {
  */
 export const NET_DOMAIN_PATTERNS: Record<Exclude<NetDomain, NetDomain.Other>, RegExp[]> = {
   [NetDomain.Power]: [
-    /^[+-]?[0-9]+(\.[0-9]+)?V[0-9]*/, // 3V3, +3V3, 3.3V, 5V, -12V
+    /^[+-]?[0-9]+V[0-9]*/, // 3V3, +3V3, 5V, -12V
+    /^[+-]?[0-9]+\.[0-9]+V/, // 3.3V, +1.8V
     /^V(CC|DD|EE|SS|IN|OUT|BAT|REF|PP|DRV)/i, // VCC, VDD, VIN, VOUT, VBAT
     /^V(BUS|USB|SYS)[0-9]*$/i, // supply itself, not VBUS_DET or VBUS_SENSE
     /_V(CC|DD|EE|SS|IN|OUT)\b/i, // AVCC, DVDD
@@ -124,11 +125,13 @@ export const RESERVED_NET_NAMES = new Set([
  */
 export const REQUIRED_POWER_NETS = new Set(['VIN', '3V3']);
 
-/** Other names that satisfy a {@link REQUIRED_POWER_NETS} entry. */
-export const REQUIRED_POWER_NET_ALIASES: Record<string, readonly string[]> = {
-  VIN: ['VBUS', 'VUSB', 'VBAT'],
-  '3V3': ['3.3V'],
-};
+/** Other supply names, each with the {@link REQUIRED_POWER_NETS} entry it satisfies. */
+export const REQUIRED_POWER_NET_ALIASES: ReadonlyMap<string, string> = new Map([
+  ['VBUS', 'VIN'],
+  ['VUSB', 'VIN'],
+  ['VBAT', 'VIN'],
+  ['3.3V', '3V3'],
+]);
 
 /**
  * Drop the optional "+" of a numeric rail. Schematic normalization reports a
