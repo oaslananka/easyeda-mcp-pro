@@ -22,6 +22,7 @@ import {
   RelayMessageSchema,
   type RegisterSessionMessage,
 } from './protocol.js';
+import { projectAllowanceMessage, type RemoteProjectAllowance } from './project-allowance.js';
 import { SAMPLE_BOARD_SESSION_ID, type RemoteSampleBoard } from './sample-board.js';
 import { type RemoteIdentity, checkRemoteScope } from './scope.js';
 import {
@@ -66,7 +67,8 @@ export type RemoteGatewayErrorCode =
   | 'REMOTE_EXTENSION_ERROR'
   | 'REMOTE_TOOL_UNSUPPORTED'
   | 'REMOTE_EXTENSION_TIMEOUT'
-  | 'SAMPLE_BOARD_READ_ONLY';
+  | 'SAMPLE_BOARD_READ_ONLY'
+  | 'PLAN_LIMIT_REACHED';
 
 // Only these dispatcher refusals are proven to precede public RPC invocation.
 const ExtensionRpcRefusalCodeSchema = z.enum([
@@ -191,6 +193,8 @@ export interface RemoteDeviceResumeStore {
 export interface RemoteGatewayOptions {
   /** Hosted only: a recorded design for accounts that choose to try it. */
   sampleBoard?: RemoteSampleBoard;
+  /** Hosted only, and only with a billing service. */
+  projectAllowance?: RemoteProjectAllowance;
   router?: RemoteSessionRouter;
   resumeStore?: RemoteDeviceResumeStore;
   approvals?: ApprovalStore;
@@ -677,6 +681,7 @@ export class RemoteGateway {
   private readonly blockedSelectionOwners = new Set<string>();
   private readonly resumeStore?: RemoteDeviceResumeStore;
   private readonly sampleBoard?: RemoteSampleBoard;
+  private readonly projectAllowance?: RemoteProjectAllowance;
   private readonly now: () => Date;
   private readonly makeId: () => string;
   private readonly hashInput: (value: unknown) => string;
@@ -700,6 +705,7 @@ export class RemoteGateway {
   constructor(options: RemoteGatewayOptions = {}) {
     this.resumeStore = options.resumeStore;
     this.sampleBoard = options.sampleBoard;
+    this.projectAllowance = options.projectAllowance;
     this.now = options.now ?? (() => new Date());
     this.makeId = options.makeId ?? (() => randomUUID());
     this.hashInput = options.hashInput ?? defaultHashInput;
@@ -1742,12 +1748,7 @@ export class RemoteGateway {
     const identity = input.identity;
     if (!identity) return gatewayError(401, 'IDENTITY_MISSING', 'Remote identity is required.');
 
-    const route = this.resolveProjectBoundConnection({
-      identity,
-      riskLevel: effectiveRisk,
-      sessionId: input.sessionId,
-      toolInput: input.input,
-    });
+    const route = await this.resolveInvocationRoute(input, identity, effectiveRisk);
     if (!route.ok) return route;
 
     const actionLabel = approvalActionLabel(input.toolName, input.input);
@@ -1809,6 +1810,36 @@ export class RemoteGateway {
       now,
     );
     return { ok: true, sessionId: route.session.sessionId, grantId, riskLevel: effectiveRisk };
+  }
+
+  /** Nobody is asked to approve a call that the plan has no room for. */
+  private async resolveInvocationRoute(
+    input: ToolInvocationRequest,
+    identity: RemoteIdentity,
+    riskLevel: RemoteRiskLevel,
+  ): Promise<ResolvedRemoteConnection> {
+    const route = this.resolveProjectBoundConnection({
+      identity,
+      riskLevel,
+      sessionId: input.sessionId,
+      toolInput: input.input,
+    });
+    if (!route.ok) return route;
+    return (await this.projectAllowanceFailure('check', identity, route.session)) ?? route;
+  }
+
+  private async projectAllowanceFailure(
+    step: 'check' | 'use',
+    identity: RemoteIdentity,
+    session: ExtensionSession,
+  ): Promise<RemoteGatewayFailure | undefined> {
+    const projectId = session.activeProject?.projectId;
+    if (!this.projectAllowance || !projectId) return undefined;
+    const refusal =
+      step === 'use'
+        ? await this.projectAllowance.use(identity.userId, projectId)
+        : await this.projectAllowance.check(identity.userId, projectId);
+    return refusal && gatewayError(403, 'PLAN_LIMIT_REACHED', projectAllowanceMessage(refusal));
   }
 
   sampleBoardAvailable(): boolean {
@@ -1988,6 +2019,17 @@ export class RemoteGateway {
     return undefined;
   }
 
+  /** A project is counted last, so a call that was not approved never uses up the plan. */
+  private async admitNativeDispatch(
+    ...args: Parameters<RemoteGateway['authorizeNativeDispatch']>
+  ): Promise<RemoteGatewayFailure | undefined> {
+    const [, identity, route] = args;
+    return (
+      (await this.authorizeNativeDispatch(...args)) ??
+      (await this.projectAllowanceFailure('use', identity, route.session))
+    );
+  }
+
   private async authorizeNativeDispatch(
     input: NativeRouteInput,
     identity: RemoteIdentity,
@@ -2084,7 +2126,7 @@ export class RemoteGateway {
     const now = this.now();
     const inputHash = this.hashInput(input.input);
     const activeProjectHint = route.session.activeProject;
-    const approvalFailure = await this.authorizeNativeDispatch(
+    const admissionFailure = await this.admitNativeDispatch(
       input,
       identity,
       route,
@@ -2092,7 +2134,7 @@ export class RemoteGateway {
       now,
       inputHash,
     );
-    if (approvalFailure) return approvalFailure;
+    if (admissionFailure) return admissionFailure;
 
     const request: ToolRequestMessage = {
       protocolVersion: REMOTE_RELAY_PROTOCOL_VERSION,

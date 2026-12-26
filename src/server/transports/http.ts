@@ -25,6 +25,7 @@ import { mountHostedAuth } from '../../cloud/http-adapter.js';
 import { mountTrustedIngress } from '../../cloud/trusted-ingress.js';
 import { mountHostedPortal } from '../../cloud/portal.js';
 import type { HostedAuth } from '../../cloud/hosted-auth.js';
+import type { HostedProjectAllowance } from '../../cloud/project-usage.js';
 import type { HostedUsageStore } from '../../cloud/usage.js';
 import type { HostedAdminConfig } from '../../cloud/admin-access.js';
 import { mountOpenAiDomainChallenge } from './openai-domain-challenge.js';
@@ -47,6 +48,8 @@ export interface HttpTransportOptions {
   hostedUsage?: HostedUsageStore;
   /** Owner-only account routes; meaningful only with hostedAuth. */
   hostedAdmin?: HostedAdminConfig;
+  /** Plan and payment routes; absent without a billing service. */
+  hostedAllowance?: HostedProjectAllowance;
   /** Optional exact OpenAI-issued domain challenge. Hosted Cloud only; never synthesize it. */
   openAiDomainChallengeToken?: string;
   /** Commit the Hosted Cloud image was built from, to confirm a deployment. */
@@ -735,7 +738,14 @@ export function createHttpTransport(
 
   app.use(express.json({ limit: '1mb' }));
   if (options.hostedAuth) {
-    mountHostedPortal(app, options.hostedAuth, gateway, options.hostedUsage, options.hostedAdmin);
+    mountHostedPortal(
+      app,
+      options.hostedAuth,
+      gateway,
+      options.hostedUsage,
+      options.hostedAdmin,
+      options.hostedAllowance,
+    );
   }
   app.use(parseRemoteJsonBody);
   app.use(validateMcpProtocolVersion(config));

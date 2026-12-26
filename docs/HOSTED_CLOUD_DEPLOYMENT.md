@@ -114,6 +114,30 @@ An older server ignores suspension. The read-only rollback preflight therefore
 refuses an automatic image rollback while any account is suspended. Restore or
 delete suspended accounts deliberately before a planned downgrade.
 
+## Optional billing service (not enabled by default)
+
+`BILLING_SERVICE_URL` and `BILLING_SERVICE_TOKEN` connect a hosted installation
+to a billing service. Billing is on only when both are set. Self-hosted
+installations leave them empty; they then have no plans, no limits, no payment
+pages and make no calls to such a service.
+
+- Add both to the secret source the deployment reads. The address must be HTTPS.
+  The token is a secret: keep it out of logs, issues and the repository.
+- The service receives the internal account ID, and nothing about designs or
+  tools. It answers with the plan that applies. Prices and limits are managed
+  there and are not part of this repository.
+- A plan limits how many different EasyEDA projects AI apps can work on per UTC
+  month. The server counts a project when it sends the first request to the
+  editor. A lower limit or an ended plan stops only additional projects.
+- If the service does not answer, the last known plan applies for up to 72 hours,
+  and after that no limit.
+- Deleting an account does not cancel a plan. The workspace says so to an owner
+  with an active plan.
+
+Publish updated [terms](guide/hosted-terms.md) and
+[privacy information](guide/privacy-and-support.md) before you turn this on for a
+public service.
+
 ## Optional trusted ingress (not enabled by default)
 
 The Compose adapter supports a deployment-private `CLOUD_TRUSTED_PROXY_IP`

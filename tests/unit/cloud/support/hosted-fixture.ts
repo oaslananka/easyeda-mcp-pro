@@ -6,6 +6,7 @@ import { HostedDeviceResumeStore } from '../../../../src/cloud/device-resume.js'
 import { createHostedAuth } from '../../../../src/cloud/hosted-auth.js';
 import { installHostedOwnerErasure } from '../../../../src/cloud/owner-erasure.js';
 import { HostedSampleBoardStore } from '../../../../src/cloud/sample-editor.js';
+import { HostedProjectUsageStore } from '../../../../src/cloud/project-usage.js';
 import { HostedUsageStore } from '../../../../src/cloud/usage.js';
 
 export const origin = 'http://127.0.0.1:3997';
@@ -29,6 +30,7 @@ export async function setupHosted(baseURL = origin) {
   const devices = new HostedDeviceResumeStore(db);
   const accounts = new HostedAccountStore(db);
   new HostedSampleBoardStore(db);
+  new HostedProjectUsageStore(db);
   installHostedOwnerErasure(db);
   return { db, auth, usage, devices, accounts };
 }

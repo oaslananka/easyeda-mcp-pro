@@ -68,6 +68,7 @@ Prefer hashes, counts, sizes, and structured status codes.
 | `REMOTE_TOOL_UNSUPPORTED`   | Extension rejected the requested method as unsupported.    |
 | `REMOTE_EXTENSION_TIMEOUT`  | Extension did not answer before the request deadline.      |
 | `SAMPLE_BOARD_READ_ONLY`    | A change or export was requested on the sample board.      |
+| `PLAN_LIMIT_REACHED`        | The plan has no room for another project this month.       |
 | `REMOTE_EXTENSION_ERROR`    | Extension or relay failed for a non-timeout reason.        |
 | `RELAY_VERSION_UNSUPPORTED` | Relay protocol version mismatch.                           |
 

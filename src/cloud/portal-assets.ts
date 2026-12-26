@@ -120,6 +120,12 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .usage-stat strong{display:block;font-size:28px;line-height:1.1;letter-spacing:-.04em;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:800}
 .usage-stat span{display:block;color:var(--muted);font-size:12px;margin-top:6px}
 .usage-panel .muted{margin:12px 0 0}
+.plan-box{padding:18px;margin-bottom:24px;background:var(--surface-muted);border:1px solid var(--edge);border-radius:12px}
+.plan-actions{display:flex;flex-wrap:wrap;gap:8px}
+.plan-used{margin:12px 0 0}
+.plan-used strong{font-size:28px;font-weight:760;color:var(--ink);font-variant-numeric:tabular-nums}
+.plan-box progress{display:block;width:100%;height:8px;accent-color:#0084ff;margin:10px 0}
+.plan-confirming{margin:12px 0 0;font-size:14px}
 .clients-panel{margin-top:20px}
 .clients-panel .empty{padding:16px}
 .account-actions{display:flex;justify-content:flex-end;margin-top:24px}
@@ -635,7 +641,7 @@ export const CLOUD_JS = String.raw`
       ['extensions-title', ['Editors', 'Your editors', 'Connect your editor, choose a design and start working with your AI assistant.']],
       ['guided-choice', ['AI setup', 'Connect an AI app', 'Use your preferred MCP assistant with one secure connection.']],
       ['clients-title', ['Connected AI apps', 'Connected AI apps', 'Review and revoke the permissions granted to each assistant.']],
-      ['usage-title', ['Usage', 'Your usage', 'See monthly Hosted MCP calls and lifetime editor activity.']],
+      ['usage-title', ['Usage', 'Your usage', 'See this month and your lifetime editor activity.']],
       ['account-title', ['Account', 'Account & privacy', 'Control sign-in, permissions and Cloud account deletion.']],
     ]);
     // Present only in the owner's page; everyone else falls back to Editors.
@@ -1230,6 +1236,81 @@ export const CLOUD_JS = String.raw`
       }
       return data;
     };
+    // Stays false without a billing service; the sidebar then shows tool calls.
+    let hasPlan = false;
+    let planTimer;
+    const utcDay = (value) => {
+      const day = new Date(value);
+      return Number.isNaN(day.getTime()) ? '' : day.toLocaleDateString(undefined, { timeZone:'UTC' });
+    };
+    const isPlan = (plan) => Boolean(plan) && (plan.tier === 'free' || plan.tier === 'pro') &&
+      Number.isSafeInteger(plan.used) && plan.used >= 0 && Number.isSafeInteger(plan.limit) && plan.limit > 0;
+    const planDetail = (plan) => {
+      const parts = ['A project counts once a month, when an AI app first works on it.'];
+      if (plan.used >= plan.limit)
+        parts.push('No room for another project; the ones already used keep working.');
+      parts.push('The count starts again on ' + utcDay(plan.resetsAt) + ' (UTC).');
+      if (Number.isSafeInteger(plan.upgradeLimit))
+        parts.push('An upgrade raises the limit to ' + plan.upgradeLimit.toLocaleString() + ' projects a month.');
+      if (plan.cancelled && plan.expiresAt)
+        parts.push('Your plan is cancelled and stays active until ' + utcDay(plan.expiresAt) + '.');
+      return parts.join(' ');
+    };
+    const setMeter = (id, value, max) => {
+      const meter = get(id);
+      if (!meter) return;
+      meter.max = max;
+      meter.value = Math.min(value, max);
+    };
+    const showPlan = (plan) => {
+      const used = plan.used.toLocaleString() + ' of ' + plan.limit.toLocaleString();
+      setText('plan-name', plan.tier === 'pro' ? 'Pro' : 'Free');
+      setText('plan-used', used);
+      setMeter('plan-meter', plan.used, plan.limit);
+      setText('plan-detail', planDetail(plan));
+      get('plan-upgrade').hidden = !Number.isSafeInteger(plan.upgradeLimit);
+      get('plan-manage').hidden = plan.tier !== 'pro';
+      get('plan-confirming').hidden = plan.confirming !== true;
+      get('account-delete-plan').hidden = plan.tier !== 'pro' || plan.cancelled === true;
+      setText('usage-monthly-status', 'Hosted MCP calls only. Your plan does not limit tool calls.');
+      setText('usage-monthly-reference', ' tool calls');
+      setText('monthly-title', 'Projects this month');
+      setText('monthly-percent', plan.tier === 'pro' ? 'Pro' : 'Free');
+      setText('monthly-count', used + ' projects');
+      setText('monthly-reset', 'Resets ' + utcDay(plan.resetsAt) + ' UTC');
+      setMeter('monthly-meter', plan.used, plan.limit);
+      get('monthly-meter')?.setAttribute?.('aria-label', 'Projects used this month');
+    };
+    const loadPlan = async () => {
+      if (planTimer) clearTimeout(planTimer);
+      planTimer = undefined;
+      try {
+        const { plan } = await request('/cloud/api/plan');
+        hasPlan = isPlan(plan);
+        get('plan-box').hidden = !hasPlan;
+        if (!hasPlan) return;
+        showPlan(plan);
+        // A payment is confirmed within seconds; ask again soon while this page is in view.
+        if (plan.confirming === true && !document.hidden) planTimer = setTimeout(loadPlan, 5000);
+      } catch {
+        // Keep the last plan on screen; the next refresh asks again.
+      }
+    };
+    const openPaymentPage = (id, page) => {
+      const button = get(id);
+      button.addEventListener('click', async () => {
+        if (button.disabled) return;
+        button.disabled = true;
+        setText('notice', 'Opening the payment page…');
+        try {
+          const { url } = await post('/cloud/api/billing/' + page, {});
+          window.location.assign(url);
+        } catch (error) {
+          fail(error);
+          button.disabled = false;
+        }
+      });
+    };
     let usagePending = false;
     const loadUsage = async () => {
       // A manual refresh and scheduled refresh must not race or duplicate API calls.
@@ -1249,17 +1330,14 @@ export const CLOUD_JS = String.raw`
         if (month && Number.isSafeInteger(month.total) && month.total >= 0 &&
           Number.isSafeInteger(month.referenceAllowance) && month.referenceAllowance > 0 &&
           month.enforcement === false) {
-          setText('monthly-count', month.total.toLocaleString() + ' of ' + month.referenceAllowance.toLocaleString() + ' reference calls');
-          setText('monthly-percent', Math.round(month.total / month.referenceAllowance * 100) + '%');
           setText('usage-monthly-total', month.total.toLocaleString());
-          const meter = get('monthly-meter');
-          if (meter) {
-            meter.max = month.referenceAllowance;
-            meter.value = Math.min(month.total, month.referenceAllowance);
+          if (!hasPlan) {
+            setText('monthly-count', month.total.toLocaleString() + ' of ' + month.referenceAllowance.toLocaleString() + ' reference calls');
+            setText('monthly-percent', Math.round(month.total / month.referenceAllowance * 100) + '%');
+            setMeter('monthly-meter', month.total, month.referenceAllowance);
+            const reset = utcDay(month.resetsAt);
+            if (reset) setText('monthly-reset', 'Resets ' + reset + ' UTC · No limit enforced');
           }
-          const reset = new Date(month.resetsAt);
-          if (!Number.isNaN(reset.getTime()))
-            setText('monthly-reset', 'Resets ' + reset.toLocaleDateString(undefined, { timeZone:'UTC' }) + ' UTC · No limit enforced');
         }
 
         const last = typeof data.lastCallAt === 'string' ? new Date(data.lastCallAt) : null;
@@ -1358,7 +1436,11 @@ export const CLOUD_JS = String.raw`
         const me = await request('/cloud/api/me');
         ownerSignedIn = true;
         setText('account-name',me.user.name || me.user.email || 'Your account');
-        const initialLoad = await Promise.allSettled([refreshExtensions(), loadClients(), loadUsage()]);
+        // The plan decides what the sidebar shows, so usage must not draw over it.
+        const loadPlanAndUsage = async () => { await loadPlan(); await loadUsage(); };
+        openPaymentPage('plan-upgrade', 'checkout');
+        openPaymentPage('plan-manage', 'portal');
+        const initialLoad = await Promise.allSettled([refreshExtensions(), loadClients(), loadPlanAndUsage()]);
         if (initialLoad[0].status === 'rejected') fail(initialLoad[0].reason);
         if (initialLoad[1].status === 'rejected') fail(initialLoad[1].reason);
         // The native editor can switch documents while this Cloud tab is
@@ -1383,18 +1465,22 @@ export const CLOUD_JS = String.raw`
             // Fail-closed status and manual device Refresh remain available.
           });
         };
-        const refreshOnReturn = () => refreshVisibleWorkspace(true);
+        const refreshOnReturn = () => {
+          refreshVisibleWorkspace(true);
+          if (!document.hidden) void loadPlan();
+        };
         document.addEventListener('visibilitychange', refreshOnReturn);
         window.addEventListener('focus', refreshOnReturn);
         // No polling in background tabs or after leaving the workspace.
         const usageTimer = setInterval(() => {
           if (!document.hidden) {
-            void loadUsage();
+            void loadPlanAndUsage();
             refreshVisibleWorkspace();
           }
         }, 30000);
         window.addEventListener('pagehide', () => {
           clearInterval(usageTimer);
+          if (planTimer) clearTimeout(planTimer);
           document.removeEventListener('visibilitychange', refreshOnReturn);
           window.removeEventListener('focus', refreshOnReturn);
         }, { once: true });
@@ -1514,7 +1600,7 @@ export const CLOUD_JS = String.raw`
         get('refresh-usage').addEventListener('click', async () => {
           const button = get('refresh-usage');
           button.disabled = true;
-          try { await loadUsage(); }
+          try { await loadPlanAndUsage(); }
           finally { button.disabled = false; }
         });
         get('refresh-extensions').addEventListener('click', async () => {

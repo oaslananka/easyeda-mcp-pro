@@ -33,6 +33,7 @@ export function installHostedOwnerErasure(database: DatabaseSync): void {
       DELETE FROM "cloudClientConsentRevision" WHERE "userId" = OLD."id";
       DELETE FROM "hosted_mcp_usage" WHERE "user_id" = OLD."id";
       DELETE FROM "hosted_mcp_call_usage_monthly" WHERE "user_id" = OLD."id";
+      DELETE FROM "hosted_project_usage_monthly" WHERE "user_id" = OLD."id";
       DELETE FROM "hostedAccountStatus" WHERE "userId" = OLD."id";
       DELETE FROM "hostedSessionProvider" WHERE "userId" = OLD."id";
       DELETE FROM "verification" WHERE "identifier" = OLD."email";
