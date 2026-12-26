@@ -529,7 +529,9 @@ export const CLOUD_JS = String.raw`
     try {
       response = await fetch(url, { credentials: 'same-origin', ...options });
     } catch {
-      throw new Error('Cannot reach EasyEDA Cloud. Check your connection and any separate access sign-in, then refresh.');
+      const error = new Error('Cannot reach EasyEDA Cloud. Check your connection and any separate access sign-in, then refresh.');
+      error.unreachable = true;
+      throw error;
     }
     const result = await response.json().catch(() => null);
     if (!response.ok) {
@@ -625,10 +627,16 @@ export const CLOUD_JS = String.raw`
               method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({active:true}),
             });
           }
-          const result = await post('/api/auth/oauth2/consent', {
+          const sendChoice = () => post('/api/auth/oauth2/consent', {
             accept: accepted,
             oauth_query: query,
             ...(accepted ? { scope: selected.join(' ') } : {}),
+          });
+          // A dropped connection must not strand the owner between two apps. Repeating
+          // the same signed choice is safe: at worst an unused one-time code expires.
+          const result = await sendChoice().catch((error) => {
+            if (error?.unreachable !== true) throw error;
+            return sendChoice();
           });
           showLocation(result);
         } catch (error) {

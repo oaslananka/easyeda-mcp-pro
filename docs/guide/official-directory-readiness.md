@@ -268,11 +268,12 @@ not for submission. The plugin name, repository and path are permanent.
 
 ## Other directories
 
-| Directory        | State                                                                                                                                                                              |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| MCP Registry     | `server.json` lists the Hosted server under `remotes`; it is published with the next release.                                                                                      |
-| Antigravity      | Package in `integrations/antigravity-plugin`. It installs without a listing; Marketplace listing goes through Google's [partner intake form](https://forms.gle/2EX5RFYPoJe1UgxR9). |
-| Gemini app, Grok | No third-party submission route was found in the documentation read on 2026-12-24.                                                                                                 |
+| Directory    | State                                                                                                                                                                                                                                                                                                                                                  |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| MCP Registry | `server.json` lists the Hosted server under `remotes`; it is published with the next release.                                                                                                                                                                                                                                                          |
+| Antigravity  | Package in `integrations/antigravity-plugin`. It installs without a listing; Marketplace listing goes through Google's [partner intake form](https://forms.gle/2EX5RFYPoJe1UgxR9).                                                                                                                                                                     |
+| Gemini app   | Apps are submitted in the [Google Connected Console](https://developers.google.com/connected-apps/gpc) (documentation read on 2026-12-26). Not ready: tool calls from Gemini are not confirmed, and Google says servers that expose dozens of tools are [flagged during review](https://developers.google.com/connected-apps/mcp/server-optimization). |
+| Grok         | No third-party submission route was found in the documentation read on 2026-12-24.                                                                                                                                                                                                                                                                     |
 
 ## Primary sources
 

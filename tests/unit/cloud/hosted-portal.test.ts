@@ -2944,6 +2944,65 @@ describe('Hosted Cloud browser portal', () => {
     expect(requests).toEqual(expected);
   });
 
+  it.each([
+    ['a dropped connection once', 1, 'unreachable', 2, ''],
+    ['a lasting outage', 9, 'unreachable', 2, 'Cannot reach EasyEDA Cloud'],
+    ['a refusal by the server', 9, 'refused', 1, 'Consent expired.'],
+  ])('repeats the consent choice after %s', async (_name, failures, kind, attempts, message) => {
+    let sent = 0;
+    const redirects: string[] = [];
+    let click: (() => Promise<void>) | undefined;
+    const button = {
+      dataset: { consent: 'allow' },
+      disabled: false,
+      focus() {},
+      addEventListener: (_event: string, listener: () => Promise<void>) => {
+        click = listener;
+      },
+    };
+    const notice = { textContent: '', classList: { add() {}, remove() {} } };
+    runInNewContext(CLOUD_JS, {
+      document: {
+        body: {},
+        activeElement: button,
+        getElementById: (id: string) =>
+          id === 'cloud-root' ? { dataset: { page: 'consent' } } : id === 'notice' ? notice : null,
+        querySelectorAll: (selector: string) =>
+          selector === '[data-consent]'
+            ? [button]
+            : selector.endsWith(':checked')
+              ? [{ value: 'easyeda.read' }]
+              : [],
+      },
+      window: {
+        location: {
+          search: '?client_id=fixture',
+          assign: (url: string) => redirects.push(url),
+        },
+      },
+      fetch: async () => {
+        sent += 1;
+        if (sent > failures)
+          return {
+            ok: true,
+            status: 200,
+            json: async () => ({ redirect: true, url: 'https://client.example/callback' }),
+          };
+        if (kind === 'unreachable') throw new TypeError('Failed to fetch');
+        return { ok: false, status: 400, json: async () => ({ message: 'Consent expired.' }) };
+      },
+    });
+    await click?.();
+    expect(sent).toBe(attempts);
+    if (message) {
+      expect(notice.textContent).toContain(message);
+      expect(redirects).toEqual([]);
+      expect(button.disabled).toBe(false);
+    } else {
+      expect(redirects).toEqual(['https://client.example/callback']);
+    }
+  });
+
   it('changes the sample board only for the signed-in owner on this origin', async () => {
     await withPortal(
       async (base, gateway) => {
