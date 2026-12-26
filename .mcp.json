@@ -2,7 +2,9 @@
   "mcpServers": {
     "easyeda-mcp-pro": {
       "command": "npx",
-      "args": ["easyeda-mcp-pro"],
+      "args": [
+        "easyeda-mcp-pro@1.34.0"
+      ],
       "env": {
         "TRANSPORT": "stdio",
         "TOOL_PROFILE": "core",

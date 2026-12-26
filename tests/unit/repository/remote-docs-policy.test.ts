@@ -52,17 +52,17 @@ describe('Remote Relay documentation policy', () => {
 
     expect(status).not.toContain('not-yet-released');
     const latest = status
-      .split('## Current Hosted Cloud deployment (2026-12-24 UTC, stable 1.32.0)')[1]
+      .split('## Current Hosted Cloud deployment (2026-12-26 UTC, stable 1.34.0)')[1]
       ?.split('\n## ')[0];
     // Sign-up is public by operator decision; what is still unproven must stay visible.
     expect(latest?.replace(/\s+/g, ' ')).toContain('maturity remains Experimental');
     expect(latest).toContain('historical credential exposure');
     expect(latest?.replace(/\s+/g, ' ')).toContain('was remediated on 2026-12-24');
     expect(latest?.replace(/\s+/g, ' ')).toContain('acceptance are still not evidenced');
-    expect(latest).toContain('51484590975');
-    expect(latest).toContain('ed619e78fe85a2aaac600ae29ae9b0a102238637');
+    expect(latest).toContain('51997051064');
+    expect(latest).toContain('ec3761ccd751384d1fa759a84b7d76402c8f63f3');
     expect(latest).toContain(
-      'sha256:a8b44e1756ff895301d0821e69e8d9d17318674d3f31afab868f0e13fc75bdbf',
+      'sha256:f79ba6cdf2413f6c7f5425c40a196f0af858b4f2500542c5d6d9ce5cbc8aa45d',
     );
     expect(latest?.replace(/\s+/g, ' ')).toContain('Not exercised on this deployment');
     // Past deployments are not kept in the repository.

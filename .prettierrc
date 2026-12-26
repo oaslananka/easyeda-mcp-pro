@@ -11,6 +11,12 @@
       "options": {
         "printWidth": 60
       }
+    },
+    {
+      "files": ".mcp.json",
+      "options": {
+        "printWidth": 30
+      }
     }
   ]
 }

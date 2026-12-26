@@ -1,9 +1,23 @@
 # Official ChatGPT and Claude directory readiness
 
-Reviewed against the platform documentation on 2026-12-26. This is a release
-checklist, not a claim of directory approval. The operator opened Hosted Cloud
+Reviewed against the platform documentation on 2026-12-27. This is a release
+checklist, not a claim of certification. The operator opened Hosted Cloud
 sign-up on 2026-12-24; the release and provider-review gates below are not
 closed by that decision.
+
+## Directory status (2026-12-27)
+
+| Directory | Submission    | State in the provider portal                                                                                                      |
+| --------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Claude    | MCP connector | Published. An edit to the listing goes through review before it replaces the live text.                                           |
+| Claude    | Plugin bundle | Published from commit `973669a`. Newer commits pass the security scan but are refused automatically, see below.                   |
+| ChatGPT   | Plugin        | Not submitted. The unofficial-connector rule below is the main open question, so the integration rights have to be settled first. |
+
+For the newest refused commit, `ec3761c`, the Claude portal gives one blocking
+reason: another plugin linked to the same organization or repository was refused
+recently. It lists no blocking finding about this plugin's own content. The published version stays available. Clear the
+other plugin first and then publish a new version, or appeal the decision once in the
+portal.
 
 ## Shared production contract
 
@@ -119,7 +133,7 @@ demo plugins. It is a way to look at the checks before an editor is connected.
 | Reviewer account                           | Missing. Prepare an isolated, populated, disposable review tenant and reachable editor fixture using a legitimate reviewer sign-in flow; no personal owner credentials, MFA bypass, shared production access, or cross-tenant access. Test externally and keep credentials out of Git.                                                                                                                                                                  |
 | Tool metadata and examples                 | Run the platform scans for all exposed tools; verify effects and annotations. Execute and record each test case below against the review fixture.                                                                                                                                                                                                                                                                                                       |
 | MCP Apps media                             | Capture actual widget output, not the Cloud landing page. Claude requires 3–5 PNG carousel images at least 1000px wide with corresponding prompts.                                                                                                                                                                                                                                                                                                      |
-| External review                            | Not submitted or approved by these directories. Publish only after successful review and the separate public-rollout decision.                                                                                                                                                                                                                                                                                                                          |
+| External review                            | Claude: the connector and the plugin bundle are published, see [Directory status](#directory-status-2026-12-27). ChatGPT: not submitted.                                                                                                                                                                                                                                                                                                                |
 
 ## Privacy lifecycle acceptance
 
@@ -263,8 +277,8 @@ EasyEDA:
 This is a second submission, paired with the connector: repository
 `oaslananka/easyeda-mcp-pro`, plugin path `integrations/claude-plugin`. It holds
 four skills and references the same URL, so people who add both see one set of
-tools. The plugin at the repository root starts an unpinned `npx` package and is
-not for submission. The plugin name, repository and path are permanent.
+tools. The plugin at the repository root starts the released package with `npx`
+and is not for submission. The plugin name, repository and path are permanent.
 
 ## Other directories
 

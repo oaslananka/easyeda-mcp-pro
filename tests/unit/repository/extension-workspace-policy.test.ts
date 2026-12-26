@@ -56,6 +56,12 @@ describe('private extension workspace policy', () => {
     expect(readText('easyeda-bridge-extension/vitest.config.ts')).toContain("provider: 'v8'");
   });
 
+  it('pins the project MCP server to the released package version', () => {
+    expect(readJson('.mcp.json').mcpServers['easyeda-mcp-pro'].args).toEqual([
+      `easyeda-mcp-pro@${readJson('package.json').version}`,
+    ]);
+  });
+
   it('keeps release automation scoped to product-version surfaces, not the private package', () => {
     const releaseConfig = readJson('release-please-config.json');
     const extraFiles = releaseConfig.packages['.']['extra-files'] as Array<
@@ -71,6 +77,7 @@ describe('private extension workspace policy', () => {
         'easyeda-bridge-extension/src/index.ts:',
         'src/config/version.ts:',
         '.claude-plugin/plugin.json:$.version',
+        ".mcp.json:$.mcpServers['easyeda-mcp-pro'].args[0]",
         'server.json:$.version',
         'server.json:$.packages[0].version',
       ]),
