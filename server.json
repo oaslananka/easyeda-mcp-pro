@@ -15,7 +15,7 @@
     "url": "https://github.com/oaslananka/easyeda-mcp-pro",
     "source": "github"
   },
-  "version": "1.34.0",
+  "version": "1.34.1",
   "remotes": [
     {
       "type": "streamable-http",
@@ -26,7 +26,7 @@
     {
       "registryType": "npm",
       "identifier": "easyeda-mcp-pro",
-      "version": "1.34.0",
+      "version": "1.34.1",
       "transport": {
         "type": "stdio"
       },
