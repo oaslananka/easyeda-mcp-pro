@@ -1094,14 +1094,17 @@ export class ToolRegistry {
    *    - confirmWrite gate  (rejects calls that omit the required acknowledgment)
    *    - structured error codes
    *    - bridge‑disconnected friendly error interception
+   *  `only` shortens the list for one client; it is not an authorization check.
    */
   registerAllOnServer(
     server: McpServer,
     context: ToolContext,
     observeResult?: (extra: unknown, succeeded: boolean) => void,
+    only?: ReadonlySet<string>,
   ): void {
     const hostedMetadata = hostedOAuthMetadataUrl(context);
     for (const tool of this.getEnabledTools()) {
+      if (only && !only.has(tool.name)) continue;
       server.registerTool(
         tool.name,
         {

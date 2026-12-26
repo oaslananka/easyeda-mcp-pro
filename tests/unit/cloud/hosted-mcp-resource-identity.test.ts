@@ -270,6 +270,36 @@ describe('Hosted Cloud resource-owner identity through real MCP HTTP', () => {
         expect(await staleCall.text()).toContain('PROJECT_INACTIVE');
         expect((await staleRequest('tools/list', {})).status).toBe(401);
 
+        // Gemini fails with long tool lists, so its verified client gets a short
+        // one, on a new connection and on a session a restart forgot.
+        const geminiToken = await signedFor(
+          owner.userId,
+          'easyeda.read',
+          'at+jwt',
+          '5m',
+          'https://accountlinking.google.com/clientidmetadata/user_bound_provider/t',
+        );
+        const gemini = new Client(
+          { name: 'gemini', version: '1.0.0' },
+          modern ? { versionNegotiation: { mode: { pin: '2026-07-28' } } } : undefined,
+        );
+        clients.push(gemini);
+        await gemini.connect(
+          new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), {
+            requestInit: { headers: { Authorization: `Bearer ${geminiToken}` } },
+          }),
+        );
+        const geminiTools = (await gemini.listTools()).tools.map((tool) => tool.name);
+        expect(geminiTools).toContain('easyeda_schematic_components');
+        expect(geminiTools).not.toContain('easyeda_schematic_add_text');
+        expect(geminiTools).not.toContain('easyeda_readonly_project_review_app');
+        expect(geminiTools.length).toBeLessThanOrEqual(20);
+        const forgottenList = await (await staleRequest('tools/list', {}, geminiToken)).text();
+        expect(forgottenList).toContain('easyeda_schematic_components');
+        expect(forgottenList).not.toContain('easyeda_schematic_add_text');
+        // The app's name alone changes nothing: this token belongs to another client.
+        expect(tools.length).toBeGreaterThan(geminiTools.length);
+
         if (!modern) {
           // An attacker who learns a valid MCP session id must not reuse it with
           // their own correctly signed access token to borrow the owner's session.
