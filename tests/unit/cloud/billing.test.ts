@@ -198,8 +198,10 @@ describe('projects per month', () => {
 
   it('uses the Pro limit, and keeps used projects working above a lowered one', async () => {
     const { allowance, state } = billing(pro(3));
-    for (const project of ['one', 'two', 'three'])
+    for (const project of ['one', 'two', 'three']) {
+      expect(await allowance.check('owner', project)).toBeUndefined();
       expect(await allowance.use('owner', project)).toBeUndefined();
+    }
     state.entitlement = free(1, 3);
     state.now += 2 * MINUTE;
     expect(await allowance.use('owner', 'three')).toBeUndefined();
