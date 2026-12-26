@@ -134,6 +134,43 @@ function registeredInputSchema(tool: ToolDefinition, context: ToolContext): z.Zo
   return z.intersection(tool.inputSchema, z.object(REMOTE_RELAY_CONTROL_SHAPE));
 }
 
+/** True when the tool cannot run without a project ID. */
+function requiresProjectId(tool: ToolDefinition): boolean {
+  if (!(tool.inputSchema instanceof z.ZodObject)) return false;
+  const projectId = tool.inputSchema.shape.projectId as z.ZodType | undefined;
+  return projectId !== undefined && !projectId.safeParse(undefined).success;
+}
+
+/** The registered input schema, with the project ID no longer required. */
+function openProjectInputSchema(tool: ToolDefinition, context: ToolContext): z.ZodType {
+  const schema = registeredInputSchema(tool, context);
+  if (!requiresProjectId(tool) || !(schema instanceof z.ZodObject)) return schema;
+  return schema.safeExtend({
+    projectId: (schema.shape.projectId as z.ZodType)
+      .optional()
+      .describe('EasyEDA project ID. Leave it out to use the open project.'),
+  });
+}
+
+/** Fills in the project the account has open when the client named none. */
+function withOpenProject(
+  tool: ToolDefinition,
+  context: ToolContext,
+  input: unknown,
+  extra: unknown,
+): unknown {
+  const raw = rawRecord(input);
+  const gateway = context.remote?.gateway;
+  if (!gateway || raw.projectId !== undefined || !requiresProjectId(tool)) return input;
+  const open = gateway.openProject({
+    identity: remoteIdentityFromExtra(extra),
+    sessionId: typeof raw.remoteSessionId === 'string' ? raw.remoteSessionId : undefined,
+    toolName: tool.name,
+  });
+  if (!open.ok) throw new RemoteRelayRouteError(open);
+  return { ...raw, projectId: open.projectId };
+}
+
 type RemoteGatewayFailure = Extract<RemoteGatewayToolResult, { ok: false }>;
 
 export class RemoteRelayRouteError extends Error {
@@ -982,6 +1019,22 @@ export async function handleRegisteredToolCall(
   };
 }
 
+/** A call from a client whose short tool list lets it leave the project ID out. */
+async function handleShortListToolCall(
+  tool: ToolDefinition,
+  context: ToolContext,
+  input: unknown,
+  extra: unknown,
+) {
+  let completeInput: unknown;
+  try {
+    completeInput = withOpenProject(tool, context, input, extra);
+  } catch (err) {
+    return toolFailureResponse(tool, context, err);
+  }
+  return handleRegisteredToolCall(tool, context, completeInput, extra);
+}
+
 async function runRegisteredToolCall(
   tool: ToolDefinition,
   context: ToolContext,
@@ -1095,6 +1148,7 @@ export class ToolRegistry {
    *    - structured error codes
    *    - bridge‑disconnected friendly error interception
    *  `only` shortens the list for one client; it is not an authorization check.
+   *  That client may also leave out the project ID to mean the open project.
    */
   registerAllOnServer(
     server: McpServer,
@@ -1103,6 +1157,8 @@ export class ToolRegistry {
     only?: ReadonlySet<string>,
   ): void {
     const hostedMetadata = hostedOAuthMetadataUrl(context);
+    const inputSchemaFor = only ? openProjectInputSchema : registeredInputSchema;
+    const handleCall = only ? handleShortListToolCall : handleRegisteredToolCall;
     for (const tool of this.getEnabledTools()) {
       if (only && !only.has(tool.name)) continue;
       server.registerTool(
@@ -1110,7 +1166,7 @@ export class ToolRegistry {
         {
           title: tool.title,
           description: tool.description,
-          inputSchema: withoutSchemaDialect(registeredInputSchema(tool, context)),
+          inputSchema: withoutSchemaDialect(inputSchemaFor(tool, context)),
           outputSchema: withoutSchemaDialect(registeredOutputSchema(tool)),
           annotations: tool.annotations,
           ...(hostedMetadata
@@ -1118,7 +1174,7 @@ export class ToolRegistry {
             : {}),
         },
         async (input: unknown, ctx: unknown) => {
-          const result = await handleRegisteredToolCall(tool, context, input, ctx);
+          const result = await handleCall(tool, context, input, ctx);
           observeResult?.(ctx, !('isError' in result && result.isError));
           return result;
         },

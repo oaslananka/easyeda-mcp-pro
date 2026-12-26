@@ -1,8 +1,11 @@
+import type { McpServer } from '@modelcontextprotocol/server';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 import { hostedClientTools } from '../../../src/cloud/client-tools.js';
 import { EnvSchema } from '../../../src/config/env.js';
 import { registerBuiltinTools } from '../../../src/tools/register.js';
 import { ToolRegistry } from '../../../src/tools/registry.js';
+import type { ToolContext } from '../../../src/tools/types.js';
 
 const GEMINI_CLIENT = 'https://accountlinking.google.com/clientidmetadata/user_bound_provider/t';
 
@@ -21,6 +24,30 @@ describe('tool list of a signed-in AI app', () => {
       expect(enabled.get(name)?.confirmWrite, name).toBe(false);
       expect(enabled.get(name)?.sideEffect, name).not.toBe('design-mutation');
     }
+  });
+
+  it('lets only the short list leave the project ID out', () => {
+    const config = EnvSchema.parse({ NODE_ENV: 'test' });
+    const registry = new ToolRegistry();
+    registry.setProfile('core');
+    registerBuiltinTools(registry, config);
+    const needProject = (only?: ReadonlySet<string>) => {
+      const names: string[] = [];
+      const registerTool = (name: string, { inputSchema }: { inputSchema: z.ZodType }) => {
+        const { required } = z.toJSONSchema(inputSchema, { io: 'input' });
+        if (required?.includes('projectId')) names.push(name);
+      };
+      registry.registerAllOnServer(
+        { registerTool } as unknown as McpServer,
+        { config: { ...config, MCP_BRIDGE_BACKEND: 'remote_relay' } } as unknown as ToolContext,
+        undefined,
+        only,
+      );
+      return names;
+    };
+
+    expect(needProject(hostedClientTools(GEMINI_CLIENT))).toEqual([]);
+    expect(needProject()).toContain('easyeda_board_dimensions');
   });
 
   it.each([

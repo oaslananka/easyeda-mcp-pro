@@ -115,6 +115,25 @@ function linkEditor(gateway: RemoteGateway, userId = 'owner') {
   };
 }
 
+describe('project used when a client names none', () => {
+  it('is the selected design, or the sample board while that is chosen', () => {
+    const { gateway } = cloud();
+    const open = (identity = reader('owner')) =>
+      gateway.openProject({ identity, toolName: 'easyeda_board_dimensions' });
+
+    expect(open()).toMatchObject({ ok: false });
+    const editor = linkEditor(gateway);
+    expect(open()).toMatchObject({ ok: false, code: 'PROJECT_INACTIVE' });
+    expect(editor.select()).toBe(true);
+    expect(open()).toEqual({ ok: true, projectId: 'own-project' });
+    expect(open(reader('stranger'))).toMatchObject({ ok: false });
+    expect(open({ userId: 'owner', scopes: [] })).toMatchObject({ code: 'SCOPE_MISSING' });
+
+    gateway.chooseSampleBoard(reader('owner'), true);
+    expect(open()).toEqual({ ok: true, projectId: PROJECT });
+  });
+});
+
 describe('sample board: what a new account sees with Read access only', () => {
   it('finds all six planted faults', async () => {
     const { run } = trial();
