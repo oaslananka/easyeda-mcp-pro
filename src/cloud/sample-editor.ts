@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import { fileURLToPath } from 'node:url';
 import type { RemoteSampleBoard, SampleBoardResponse } from '../remote/sample-board.js';
 
 type Row = Record<string, unknown>;
@@ -24,7 +26,7 @@ interface SampleRecording {
   answers: Map<string, Answer[]>;
 }
 
-const DATA = new URL('./sample-board/', import.meta.url);
+const DATA = join(dirname(fileURLToPath(import.meta.url)), 'sample-board');
 
 /** Lists are recorded completely, so a page is cut from the full list. */
 const LISTS: ReadonlyMap<string, { items: string; maxPage: number }> = new Map([
@@ -74,14 +76,15 @@ function answerKey(method: string, params: unknown): string {
   return `${method} ${JSON.stringify(canonical(rest))}`;
 }
 
-function readJson(name: string): Row {
-  return JSON.parse(readFileSync(new URL(name, DATA), 'utf8')) as Row;
-}
-
-function withFiles(result: unknown): unknown {
+/** Recorded captures are separate files; a response refers to one with `$file`. */
+function withImage(result: unknown): unknown {
   const file = row(row(result).base64).$file;
-  if (typeof file !== 'string') return result;
-  return { ...row(result), base64: readFileSync(new URL(file, DATA)).toString('base64') };
+  if (file === undefined) return result;
+  const image =
+    file === 'images/pcb.png'
+      ? readFileSync(join(DATA, 'images', 'pcb.png'))
+      : readFileSync(join(DATA, 'images', 'schematic.png'));
+  return { ...row(result), base64: image.toString('base64') };
 }
 
 function addAnswer(
@@ -97,7 +100,7 @@ function addAnswer(
   if (!existing) {
     const { targetDocument: _target, ...rest } = row(result);
     const plain = Array.isArray(result) || row(result) !== result ? result : rest;
-    known.push({ document, result: withFiles(plain) });
+    known.push({ document, result: withImage(plain) });
     return;
   }
   if (!list) return;
@@ -108,10 +111,14 @@ function addAnswer(
 }
 
 function loadRecording(): SampleRecording {
-  const manifest = readJson('manifest.json');
+  const manifest = JSON.parse(readFileSync(join(DATA, 'manifest.json'), 'utf8')) as Row;
+  const files: Array<[DocumentType, string]> = [
+    ['schematic', readFileSync(join(DATA, 'schematic.json'), 'utf8')],
+    ['pcb', readFileSync(join(DATA, 'pcb.json'), 'utf8')],
+  ];
   const answers: SampleRecording['answers'] = new Map();
-  for (const document of ['schematic', 'pcb'] as const) {
-    for (const entry of readJson(`${document}.json`).responses as Recorded[]) {
+  for (const [document, text] of files) {
+    for (const entry of (JSON.parse(text) as { responses: Recorded[] }).responses) {
       if (entry.ok) addAnswer(answers, document, entry);
     }
   }
@@ -239,8 +246,9 @@ export class SampleEditor implements RemoteSampleBoard {
   }
 
   private evidence(documentType: DocumentType): Row {
+    const { schematic, pcb } = this.recording.documents;
     return {
-      ...this.recording.documents[documentType],
+      ...(documentType === 'pcb' ? pcb : schematic),
       documentType,
       projectUuid: this.projectId,
     };
@@ -248,13 +256,14 @@ export class SampleEditor implements RemoteSampleBoard {
 
   private activate(userId: string, documentId: unknown): SampleBoardResponse {
     const { documents } = this.recording;
-    const type = (['schematic', 'pcb'] as const).find((key) => documents[key].uuid === documentId);
-    if (!type) {
+    const isPcb = documentId === documents.pcb.uuid;
+    if (!isPcb && documentId !== documents.schematic.uuid) {
       return {
         ok: false,
         message: `The sample board has two documents: ${documents.schematic.uuid} (schematic) and ${documents.pcb.uuid} (PCB).`,
       };
     }
+    const type: DocumentType = isPcb ? 'pcb' : 'schematic';
     this.focus.set(userId, type);
     return {
       ok: true,
