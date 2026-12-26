@@ -57,8 +57,10 @@ describe('private extension workspace policy', () => {
   });
 
   it('pins the project MCP server to the released package version', () => {
+    // The alias keeps npx from matching this checkout, which has the same name and version.
     expect(readJson('.mcp.json').mcpServers['easyeda-mcp-pro'].args).toEqual([
-      `easyeda-mcp-pro@${readJson('package.json').version}`,
+      `--package=easyeda@npm:easyeda-mcp-pro@${readJson('package.json').version}`,
+      'easyeda-mcp-pro',
     ]);
   });
 

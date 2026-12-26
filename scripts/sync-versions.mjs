@@ -59,7 +59,8 @@ if (fs.existsSync(claudePluginJsonPath)) {
 const mcpJsonPath = path.join(root, '.mcp.json');
 if (fs.existsSync(mcpJsonPath)) {
   const mcpJson = JSON.parse(fs.readFileSync(mcpJsonPath, 'utf8'));
-  mcpJson.mcpServers['easyeda-mcp-pro'].args[0] = `easyeda-mcp-pro@${version}`;
+  mcpJson.mcpServers['easyeda-mcp-pro'].args[0] =
+    `--package=easyeda@npm:easyeda-mcp-pro@${version}`;
   fs.writeFileSync(mcpJsonPath, JSON.stringify(mcpJson, null, 2) + '\n');
   syncedJsonFiles.push(mcpJsonPath);
   console.log(`- Synced: ${mcpJsonPath}`);
