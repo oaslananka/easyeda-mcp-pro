@@ -1,8 +1,111 @@
 {
   "schemaVersion": 1,
-  "lastReviewed": "2026-12-24",
+  "lastReviewed": "2026-12-26",
   "reviewPolicyDays": 90,
   "records": [
+    {
+      "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-26-91e5973-release-1340-readonly",
+      "reviewBy": "2027-03-26",
+      "capabilities": [
+        {
+          "id": "release-1340-native-install",
+          "name": "Exact candidate installed and cold-restarted",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Imported through the isolated native Extensions Manager, which listed 1.34.0 as enabled before and after a cold restart; the bridge then reported 1.34.0 and connected over loopback.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-26-easyeda-4.1.128-91e5973-release-1340-readonly.json"
+          ]
+        },
+        {
+          "id": "release-1340-native-readonly",
+          "name": "Six native read-only checks on 1.34.0",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "System status, API inventory, schematic nets, schematic components, BOM, and ERC passed with write opt-in disabled.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-26-easyeda-4.1.128-91e5973-release-1340-readonly.json"
+          ]
+        },
+        {
+          "id": "release-1340-pcb-drc-preview",
+          "name": "PCB design-rule check and 3D preview",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "On the focused PCB, the design-rule check returned structured findings and the 3D preview with component models rendered from the native export.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-26-easyeda-4.1.128-91e5973-release-1340-readonly.json"
+          ]
+        },
+        {
+          "id": "release-1340-fixture-integrity",
+          "name": "Disposable project integrity after closing",
+          "evidenceLevel": "live",
+          "status": "passed",
+          "summary": "Five project files matched their pre-smoke SHA-256 digests after the editor was stopped.",
+          "evidence": [
+            "https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-26-easyeda-4.1.128-91e5973-release-1340-readonly.json"
+          ]
+        }
+      ],
+      "status": "live-validated",
+      "validatedAt": "2026-12-26T18:56:38.081Z",
+      "easyedaPro": {
+        "version": "4.1.128.eafc08c8",
+        "versionProvenance": "Build string read from the unchanged isolated installation's files; bridge smoke reported 4.1.128.",
+        "electronVersion": "not independently recorded",
+        "chromiumVersion": "not independently recorded",
+        "electronVersionProvenance": "Electron version not independently measured for this run.",
+        "chromiumVersionProvenance": "Chromium version not independently measured for this run."
+      },
+      "environment": {
+        "operatingSystem": "Ubuntu 26.04.1 LTS",
+        "architecture": "x86_64",
+        "kernel": "7.0.0-56-generic",
+        "nodeVersion": "26.15.1"
+      },
+      "server": {
+        "validationPackageVersion": "1.34.0",
+        "releaseContainingFixes": "1.34.0",
+        "commit": "91e59733374d9064632788609606887c929e181b",
+        "compatibilitySnapshot": {
+          "algorithm": "git-tree-sha1",
+          "paths": {
+            "easyeda-bridge-extension/src": "5d1331cbbebfba2b3a8c0a3e40431a489f6ebda3",
+            "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+            "src/remote": "c005067cc2ada7074923be174fe3b35c71cd01b1",
+            "src/server/transports": "f6f3f767f709bea3794d70e3fa6fc7237dc59557",
+            "src/tools": "c9479e98b2be507a985328b651110cf681974f5a",
+            "src/transactions": "bb24a91393974e8becb3ff39ee1ff063e6536dbc"
+          }
+        }
+      },
+      "extension": {
+        "installedPackageVersion": "1.34.0",
+        "loaderReportedVersion": "1.34.0",
+        "bridgeContractVersion": "1.0.0",
+        "methodRegistryHash": "4ae75b786795fddb",
+        "activeDispatcher": "baked",
+        "dispatcherBuildId": "d8445x991cxd9de",
+        "hotSwapCompiled": false,
+        "hotSwapEnabled": false,
+        "packageSha256": "f64d4ce4d9d4327fd71c06688ddc703e62ee1c011f9ef213889a3cb828c78c11",
+        "packageSizeBytes": 366833
+      },
+      "fixture": {
+        "project": "Vendor Quick Start copied into an isolated temporary editor profile and converted to a disposable native folder project before baseline.",
+        "schematic": "Schematic / P1",
+        "disposable": true,
+        "readOnly": true
+      },
+      "knownLimitations": [
+        "Validated one Linux native desktop editor and one disposable project, not hosted sessions or other platforms. The Cloud changes in this release were not exercised here.",
+        "Writes, file exports, PCB placement planning, and hot-swap were not exercised. The fixture is the disposable project used for the 1.33.0 record.",
+        "The design-rule check returned only a netlist mismatch, so filled object names in clearance messages were not observed. A project with several boards was not used, so BOM scoping was not observed.",
+        "The 3D preview without component models was refused by the server because the mesh exceeded the preview budget; that fallback did not produce an image on this board.",
+        "The editor offered an update to EasyEDA Pro 4.1.140, which was not tested."
+      ]
+    },
     {
       "id": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-24-0da9a9d-release-1330-readonly",
       "reviewBy": "2027-03-24",
