@@ -1294,6 +1294,19 @@ describe('Hosted Cloud browser recovery', () => {
     );
     expect(result.elements.get('copy-client-config').textContent).toBe('Copy command');
 
+    // The Gemini app signs in as "Google"; that name must count as Gemini.
+    await result.elements.get('client-gemini').dispatch('click');
+    expect(result.elements.get('client-instructions-title').textContent).toBe('Add to Gemini');
+    expect(result.elements.get('open-client').href).toBe(
+      'https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Feasyeda-mcp-pro.oaslananka.dev%2Fmcp',
+    );
+    clients = [{ id: 'gemini-client', name: 'Google', scopes: ['easyeda.read'] }];
+    await result.elements.get('refresh-clients').dispatch('click');
+    expect(result.elements.get('guided-title').textContent).toBe('Ask about your design');
+    expect(result.elements.get('guided-hint').textContent).toContain(
+      'An app named Google is connected.',
+    );
+
     clients = [{ id: 'qa-client', name: 'MCP Inspector', scopes: ['easyeda.read'] }];
     await result.elements.get('refresh-clients').dispatch('click');
     expect(result.elements.get('progress-access').dataset.state).toBe('current');
@@ -2790,7 +2803,15 @@ describe('Hosted Cloud browser portal', () => {
       expect(CLOUD_CSS).toContain('--canvas:#0d1117;');
       expect(CLOUD_CSS).not.toContain('prefers-color-scheme');
       expect(signedHtml).toContain('id="refresh-clients"');
-      for (const client of ['chatgpt', 'claude', 'antigravity', 'cursor', 'codex', 'other']) {
+      for (const client of [
+        'chatgpt',
+        'claude',
+        'gemini',
+        'antigravity',
+        'cursor',
+        'codex',
+        'other',
+      ]) {
         expect(signedHtml).toContain('id="client-' + client + '"');
       }
       expect(signedHtml).toContain('aria-label="Connection progress"');

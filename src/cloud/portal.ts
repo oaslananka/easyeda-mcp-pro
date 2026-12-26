@@ -197,7 +197,8 @@ const account = (isAdmin = false): string =>
 <div class="client-chooser" role="group" aria-label="Choose your AI app">
 <button type="button" id="client-chatgpt" class="client-choice" aria-pressed="true">ChatGPT</button>
 <button type="button" id="client-claude" class="client-choice" aria-pressed="false">Claude</button>
-<button type="button" id="client-antigravity" class="client-choice" aria-pressed="false">Antigravity (Gemini)</button>
+<button type="button" id="client-gemini" class="client-choice" aria-pressed="false">Gemini</button>
+<button type="button" id="client-antigravity" class="client-choice" aria-pressed="false">Antigravity</button>
 <button type="button" id="client-cursor" class="client-choice" aria-pressed="false">Cursor</button>
 <button type="button" id="client-codex" class="client-choice" aria-pressed="false">Codex</button>
 <button type="button" id="client-other" class="client-choice" aria-pressed="false">Another app</button>
