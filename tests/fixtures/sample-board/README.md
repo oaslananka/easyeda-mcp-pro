@@ -18,7 +18,8 @@ This is a deliberately faulty design. Do not manufacture it.
   those refusals are recorded too. Do not merge the two files.
 - Account data was replaced: the project id, the team id and the account name in the project name.
   Nothing else was edited. Repeated identical calls were stored once.
-- `board.preview3d` is recorded as an error because the native OBJ export was not available.
+- `board.preview3d` is recorded as an error because the OBJ export with component models (1.2 MB) was
+  over the 700 KB limit that the extension had at that time.
 - Supplier lookups are not part of the recording: they do not go through the bridge.
 
 `tests/unit/tools/sample-board-recording.test.ts` replays the recordings through the real tools and

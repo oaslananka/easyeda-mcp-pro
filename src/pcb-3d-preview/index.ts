@@ -1,3 +1,4 @@
+export { PreviewBudgetError } from './budget.js';
 import { readNativeObjArchive } from './archive.js';
 import { parseNativeMesh } from './mesh.js';
 import { renderMesh, type PreviewView } from './render.js';

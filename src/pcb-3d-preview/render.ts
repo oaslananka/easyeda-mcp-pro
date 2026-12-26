@@ -1,3 +1,4 @@
+import { overBudget } from './budget.js';
 import { crc32, deflateSync } from 'node:zlib';
 import type { Mesh, Vec3 } from './mesh.js';
 
@@ -82,8 +83,7 @@ function rasterize(raster: Raster, a: Vec3, b: Vec3, c: Vec3, color: Vec3): void
   const top = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])));
   const bottom = Math.min(HEIGHT - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
   raster.work += (right - left + 1) * (bottom - top + 1);
-  if (raster.work > MAX_PIXEL_WORK)
-    throw new Error('Native mesh exceeds the preview render budget.');
+  if (raster.work > MAX_PIXEL_WORK) overBudget('mesh');
   const rgb = shade(a, b, c, color);
   for (let y = top; y <= bottom; y++) {
     for (let x = left; x <= right; x++) {

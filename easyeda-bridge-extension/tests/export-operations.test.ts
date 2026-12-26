@@ -356,7 +356,7 @@ describe('PCB geometry preview export', () => {
     const operations = createExportOperations({
       callFirst,
       normalizeBinaryResult: normalize,
-      createBridgeError: (_code, message) => new Error(message),
+      createBridgeError: (code, message) => Object.assign(new Error(message), { code }),
       readProjectScoped: async (_id, read) => read(),
     });
     return { callFirst, operations };
@@ -367,6 +367,7 @@ describe('PCB geometry preview export', () => {
     await expect(operations.preview3d(params)).resolves.toMatchObject({
       projectId: 'project-1',
       pcbId: 'pcb-1',
+      componentModels: true,
       autoGenerateModels: false,
       base64: 'emlw',
       byteLength: 3,
@@ -377,6 +378,22 @@ describe('PCB geometry preview export', () => {
       'board-3d-preview',
       'obj',
       ['Component Model'],
+      'Parts',
+      false,
+    );
+  });
+
+  it('exports the board without component models on request', async () => {
+    const { operations, callFirst } = previewOperations();
+    await expect(
+      operations.preview3d({ ...params, componentModels: false }),
+    ).resolves.toMatchObject({ componentModels: false, autoGenerateModels: false });
+    expect(callFirst).toHaveBeenNthCalledWith(
+      2,
+      ['PCB_ManufactureData.get3DFile'],
+      'board-3d-preview',
+      'obj',
+      ['Silkscreen', 'Wire In Signal Layer'],
       'Parts',
       false,
     );
@@ -393,11 +410,57 @@ describe('PCB geometry preview export', () => {
     await expect(operations.preview3d(params)).rejects.toThrow(/focus/i);
   });
 
-  it.each([undefined, {}, new Blob([]), new Blob([new Uint8Array(700 * 1024 + 1)])])(
-    'rejects unavailable or over-budget native bytes',
-    async (result) => {
-      const { operations } = previewOperations(identity, identity, result ?? null);
-      await expect(operations.preview3d(params)).rejects.toThrow(/export/i);
+  it.each([undefined, {}, new Blob([])])('rejects unavailable native bytes', async (result) => {
+    const { operations } = previewOperations(identity, identity, result ?? null);
+    await expect(operations.preview3d(params)).rejects.toMatchObject({
+      code: 'EXPORT_NOT_AVAILABLE',
+    });
+  });
+
+  it('reports an export over the limit as too large, not as unavailable', async () => {
+    const limit = 3 * 1024 * 1024;
+    const accepted = previewOperations(identity, identity, new Blob([new Uint8Array(limit)]));
+    await expect(accepted.operations.preview3d(params)).resolves.toMatchObject({
+      byteLength: limit,
+    });
+    const rejected = previewOperations(identity, identity, new Blob([new Uint8Array(limit + 1)]));
+    await expect(
+      rejected.operations.preview3d({ ...params, componentModels: false }),
+    ).rejects.toMatchObject({
+      code: 'PAYLOAD_TOO_LARGE',
+      message: expect.stringContaining(String(limit + 1)),
+    });
+  });
+
+  it.each(['native size limit', 'transport limit'])(
+    'exports again without component models over the %s',
+    async (reason) => {
+      const big = new Blob([new Uint8Array(3 * 1024 * 1024 + 1)]);
+      const full = new Blob(['full']);
+      const board = new Blob(['board']);
+      const callFirst = vi.fn(async (paths: readonly string[], ...args: unknown[]) => {
+        if (!paths[0].endsWith('get3DFile')) return identity;
+        if ((args[2] as string[])[0] !== 'Component Model') return board;
+        return reason === 'native size limit' ? big : full;
+      });
+      const operations = createExportOperations({
+        callFirst,
+        normalizeBinaryResult: async (value, name) => {
+          if (value === full) {
+            throw Object.assign(new Error('over budget'), { code: 'PAYLOAD_TOO_LARGE' });
+          }
+          return normalize(value, name);
+        },
+        createBridgeError: (code, message) => Object.assign(new Error(message), { code }),
+        readProjectScoped: async (_id, read) => read(),
+      });
+      await expect(operations.preview3d(params)).resolves.toMatchObject({
+        componentModels: false,
+        byteLength: board.size,
+      });
+      expect(callFirst.mock.calls.filter(([paths]) => paths[0].endsWith('get3DFile'))).toHaveLength(
+        2,
+      );
     },
   );
 });
