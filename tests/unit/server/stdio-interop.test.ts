@@ -1,5 +1,7 @@
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtemp, rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Client } from '@modelcontextprotocol/client';
@@ -48,6 +50,30 @@ async function freeLoopbackPortCandidates(count = 3): Promise<number[]> {
   return [...ports];
 }
 
+function disconnectedLocalEnvironment(
+  modernEnabled: boolean,
+  ports: readonly number[],
+  directory: string,
+): Record<string, string> {
+  return {
+    ...getDefaultEnvironment(),
+    TRANSPORT: 'stdio',
+    MCP_BRIDGE_BACKEND: 'local_bridge',
+    MCP_V2_EXPERIMENTAL: String(modernEnabled),
+    BRIDGE_PORT: String(ports[0]),
+    BRIDGE_PORT_SCAN: ports.join(','),
+    BRIDGE_WAIT_FOR_EDA_MS: '0',
+    TOOL_PROFILE: 'core',
+    LOG_LEVEL: 'silent',
+    DATA_DIR: directory,
+    JLCSEARCH_ENABLED: 'false',
+    KEYLESS_SOURCING_ENABLED: 'false',
+    JLCPCB_MODE: 'disabled',
+    MOUSER_ENABLED: 'false',
+    DIGIKEY_ENABLED: 'false',
+  };
+}
+
 function disconnectedLocalTransport(
   modernEnabled: boolean,
   ports: readonly number[],
@@ -58,24 +84,20 @@ function disconnectedLocalTransport(
     args: [tsxCli, 'src/index.ts'],
     cwd: process.cwd(),
     stderr: 'pipe',
-    env: {
-      ...getDefaultEnvironment(),
-      TRANSPORT: 'stdio',
-      MCP_BRIDGE_BACKEND: 'local_bridge',
-      MCP_V2_EXPERIMENTAL: String(modernEnabled),
-      BRIDGE_PORT: String(ports[0]),
-      BRIDGE_PORT_SCAN: ports.join(','),
-      BRIDGE_WAIT_FOR_EDA_MS: '0',
-      TOOL_PROFILE: 'core',
-      LOG_LEVEL: 'silent',
-      DATA_DIR: directory,
-      JLCSEARCH_ENABLED: 'false',
-      KEYLESS_SOURCING_ENABLED: 'false',
-      JLCPCB_MODE: 'disabled',
-      MOUSER_ENABLED: 'false',
-      DIGIKEY_ENABLED: 'false',
-    },
+    env: disconnectedLocalEnvironment(modernEnabled, ports, directory),
   });
+}
+
+async function isListening(port: number): Promise<boolean> {
+  const socket = connect(port, '127.0.0.1');
+  try {
+    await once(socket, 'connect');
+    return true;
+  } catch {
+    return false;
+  } finally {
+    socket.destroy();
+  }
 }
 
 describe('stdio protocol interop', () => {
@@ -131,6 +153,46 @@ describe('stdio protocol interop', () => {
       await rm(directory, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
     }
   }, 45_000);
+
+  it.each([false, true])(
+    'exits and frees the bridge port when the client closes its input (modern=%s)',
+    async (modernEnabled) => {
+      const directory = await mkdtemp(join(tmpdir(), 'easyeda-mcp-stdio-disconnect-'));
+      const ports = await freeLoopbackPortCandidates();
+      // Not the SDK transport: its close() also sends signals, which would hide a server that stays.
+      const child = spawn(process.execPath, ['--import', 'tsx', 'src/index.ts'], {
+        cwd: process.cwd(),
+        env: disconnectedLocalEnvironment(modernEnabled, ports, directory),
+        stdio: ['pipe', 'pipe', 'pipe'],
+      });
+      const exited = once(child, 'exit');
+      try {
+        let stderr = '';
+        await new Promise<void>((accept, reject) => {
+          child.once('exit', () => reject(new Error(`Server exited early: ${stderr}`)));
+          child.stderr.on('data', (chunk: Buffer) => {
+            stderr += chunk.toString();
+            if (stderr.includes('ready on stdio transport')) accept();
+          });
+        });
+        await expect
+          .poll(async () => (await Promise.all(ports.map(isListening))).includes(true), {
+            timeout: 10_000,
+          })
+          .toBe(true);
+
+        child.stdin.end();
+
+        await expect(exited).resolves.toEqual([0, null]);
+        await expect(Promise.all(ports.map(isListening))).resolves.not.toContain(true);
+      } finally {
+        child.kill('SIGKILL');
+        await exited;
+        await rm(directory, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
+      }
+    },
+    45_000,
+  );
 
   it.each([false, true])(
     'does not invent PCB findings or approval without a local editor (modern=%s)',
