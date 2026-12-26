@@ -1,0 +1,74 @@
+{
+  "name": "sensor-node",
+  "recordedAt": "2026-12-26",
+  "easyedaVersion": "4.1.140",
+  "extensionVersion": "1.32.0",
+  "projectId": "5a3b1e0c4d2f4b6a8c7d9e0f1a2b3c4d",
+  "schematicPageUuid": "249a08d732cb4af0",
+  "pcbUuid": "75f1e98406a282a6",
+  "board": { "components": 22, "nets": 17, "layers": 2, "widthMm": 62, "heightMm": 36 },
+  "plantedFaults": [
+    {
+      "id": "usb-cc2-open",
+      "where": "J1 pin B5 (CC2)",
+      "fault": "No 5.1k pull-down, so a USB-C to USB-C source may not supply power.",
+      "detection": "default",
+      "tool": "easyeda_erc_run",
+      "evidence": "inferred_floating_pins contains J1 B5"
+    },
+    {
+      "id": "esp32-en-floating",
+      "where": "U2 pin 2 (EN)",
+      "fault": "EN has no pull-up resistor.",
+      "detection": "default",
+      "tool": "easyeda_semantic_erc_auto",
+      "evidence": "NET_FLOATING_INPUT on EN"
+    },
+    {
+      "id": "i2c-sda-no-pullup",
+      "where": "I2C_SDA",
+      "fault": "SCL has a pull-up (R5) but SDA has none.",
+      "detection": "caller-declared-rule",
+      "tool": "easyeda_semantic_erc_auto",
+      "evidence": "Reported only when datasheetConstraints declares a required pull on U3 pin 4"
+    },
+    {
+      "id": "r7-no-part-number",
+      "where": "R7",
+      "fault": "The resistor has no LCSC part number.",
+      "detection": "default",
+      "tool": "easyeda_bom_validate",
+      "evidence": "missing_lcsc is exactly [R7]"
+    },
+    {
+      "id": "vbus-narrow-trace",
+      "where": "VBUS trunk between J1 and U1",
+      "fault": "Two segments are 6 mil wide while the rest of VBUS is 17 mil or more. Native DRC allows it.",
+      "detection": "caller-supplied-limit",
+      "tool": "easyeda_pcb_route_geometry_review",
+      "evidence": "TRACE_WIDTH_BELOW_CONTEXT_MINIMUM on VBUS with minWidthMm 0.25"
+    },
+    {
+      "id": "uart-clearance",
+      "where": "UART_TX next to UART_RX",
+      "fault": "The gap is 2.9 mil and the board rule asks for 4 mil.",
+      "detection": "default",
+      "tool": "easyeda_drc_run",
+      "evidence": "3 clearance errors with one cause; there were 0 errors before the fault was planted"
+    }
+  ],
+  "knownFalseFindings": [
+    {
+      "tool": "easyeda_semantic_erc_auto",
+      "code": "NET_OUTPUT_CONTENTION",
+      "net": "I2C_SDA",
+      "why": "A normal I2C bus: both SDA pins are open drain but are classified as drivers."
+    },
+    {
+      "tool": "easyeda_semantic_erc_auto",
+      "code": "NET_MISSING_POWER",
+      "net": "3V3",
+      "why": "The 3V3 net exists, but the check reports that there is no power net."
+    }
+  ]
+}
