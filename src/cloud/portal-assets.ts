@@ -341,6 +341,13 @@ body{
 .journey{border-top:1px solid rgb(var(--edge-rgb)/.08)}
 .journey-step{border-top:none;border-bottom:1px solid rgb(var(--edge-rgb)/.10)}
 .trust-section{margin-top:40px}
+.sample-report{margin-top:40px}.sample-report h2{font-size:22px;letter-spacing:-.02em;margin:0 0 8px}
+.sample-report-intro,.sample-report-note{color:var(--muted);font-size:14px;line-height:1.65;max-width:760px;margin:0 0 18px}.sample-report-note{font-size:13px;margin:16px 0 0}
+.sample-report-grid{display:grid;gap:18px}.sample-report img{display:block;width:100%;max-width:640px;height:auto;border-radius:12px;border:1px solid rgb(var(--edge-rgb)/.1)}
+.sample-report ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.sample-report li{border:1px solid rgb(var(--edge-rgb)/.08);border-radius:12px;padding:14px 16px;background:var(--surface-muted);font-size:13px}
+.sample-report li strong{display:block;font-size:14px;color:var(--ink)}.sample-report li p{margin:6px 0 8px;color:var(--muted);line-height:1.55}
+.sample-report-where{display:block;margin-top:3px;color:var(--accent);font-size:12px}.sample-report code{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 .trust-section .trust-strip{margin-top:12px}
 .auth-card{border-radius:20px;box-shadow:0 18px 45px rgb(0 0 0/.18)}
 .btn{transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}

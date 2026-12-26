@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HostedDeviceResumeStore } from '../../../src/cloud/device-resume.js';
 import { HostedSampleBoardStore, SampleEditor } from '../../../src/cloud/sample-editor.js';
+import { SAMPLE_FINDINGS, SAMPLE_REPORT_HTML } from '../../../src/cloud/sample-report.js';
 import {
   createHostedToolObserver,
   createHostedUsageAuditLog,
@@ -234,6 +236,18 @@ describe('sample board: what a new account sees with Read access only', () => {
     const [first] = read();
     if (first) first.net = 'CHANGED';
     expect(read()[0]?.net).toBe('I2C_SDA');
+  });
+});
+
+describe('sample board: public report', () => {
+  it('lists exactly the planted faults with the tool that finds them', () => {
+    const manifest = JSON.parse(readFileSync('src/cloud/sample-board/manifest.json', 'utf8')) as {
+      plantedFaults: Array<{ id: string; tool: string }>;
+    };
+    const pairs = (items: ReadonlyArray<{ id: string; tool: string }>) =>
+      items.map(({ id, tool }) => `${id} ${tool}`).sort();
+    expect(pairs(SAMPLE_FINDINGS)).toEqual(pairs(manifest.plantedFaults));
+    for (const { title } of SAMPLE_FINDINGS) expect(SAMPLE_REPORT_HTML).toContain(title);
   });
 });
 
