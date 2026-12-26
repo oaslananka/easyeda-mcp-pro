@@ -26,7 +26,9 @@ No EasyEDA at hand? You can [try it with a sample board](#try-it-without-install
    **MCP Bridge → Connect EasyEDA MCP Pro Cloud**.
 4. Press **Show my code** in the workspace and type the code into EasyEDA.
 
-You do this once. EasyEDA reconnects by itself the next time you open it.
+5. EasyEDA asks whether to remember this device. Choose **Remember device** on your own computer;
+   then EasyEDA reconnects by itself the next time you open it. With **This session only** you need
+   a new code each time.
 
 ## 2. Add your AI app
 
@@ -89,7 +91,7 @@ AI apps make mistakes. Check every change and every file before you order a boar
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | The app is connected but cannot see your design | EasyEDA is a separate connection. Open EasyEDA Pro and your design, then look at **Home** in the workspace. |
 | "EasyEDA is not connected yet"                  | Do step 1.                                                                                                  |
-| "EasyEDA is not open"                           | Open EasyEDA Pro. It reconnects by itself, without a new code.                                              |
+| "EasyEDA is not open"                           | Open EasyEDA Pro. A remembered device reconnects by itself; otherwise enter a new code.                     |
 | "No design is selected"                         | Open a schematic or PCB and choose it in the workspace.                                                     |
 | The app says it may not change the design       | You chose **Only check**. Remove the app under **Connected AI apps** and connect it again.                  |
 | A deletion waits                                | Look at the EasyEDA window. It is asking you.                                                               |

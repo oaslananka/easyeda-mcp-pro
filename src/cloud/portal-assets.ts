@@ -772,12 +772,15 @@ export const CLOUD_JS = String.raw`
       },
     };
     let selectedClient = 'chatgpt';
+    let clientChosen = false;
     let deviceLoaded = false;
     let clientsLoaded = false;
     let deviceStatusUnavailable = false;
     let clientStatusUnavailable = false;
     let hasOnlineDevice = false;
+    // Remembered editors return by themselves; the others may need a new code.
     let hasPreviousPairings = false;
+    let needsNewCode = false;
     let hasSelectedDesign = false;
     let selectedDocumentType = null;
     let singleDesign = null;
@@ -832,6 +835,9 @@ export const CLOUD_JS = String.raw`
       };
       if (hasPreviousPairings) return {
         kicker: 'RECONNECT', title: 'Open EasyEDA', phase: 'OFFLINE',
+      };
+      if (needsNewCode) return {
+        kicker: 'RECONNECT', title: 'Connect EasyEDA again', phase: 'STEP 1 OF 4',
       };
       return {
         kicker: 'WELCOME', title: 'Connect your EasyEDA', phase: 'STEP 1 OF 4',
@@ -970,6 +976,8 @@ export const CLOUD_JS = String.raw`
           : 'Next: add EasyEDA to your AI app. It will see the sample board.') :
         !hasOnlineDevice && hasPreviousPairings ?
           'Your editor is connected to this account but not open right now. Open EasyEDA with your design; it reconnects by itself. You do not need a new code.' :
+        !hasOnlineDevice && needsNewCode ?
+          'EasyEDA was connected for one session only. Get a new code below and choose Remember device in EasyEDA; next time it reconnects by itself.' :
         !hasOnlineDevice ? 'Next: install the small EasyEDA extension once, then enter a code. It takes a few minutes.' :
         !hasSelectedDesign ? (singleDesign
           ? 'Press the button above to use the design you have open.'
@@ -1009,7 +1017,7 @@ export const CLOUD_JS = String.raw`
     };
     Object.keys(clientOptions).forEach((key) => {
       const button = get('client-' + key);
-      if (button) button.addEventListener('click', () => selectClient(key));
+      if (button) button.addEventListener('click', () => { clientChosen = true; selectClient(key); });
     });
     const copyGuided = async (value, message) => {
       try {
@@ -1113,12 +1121,12 @@ export const CLOUD_JS = String.raw`
         s.connected ? 'Connected' : isExpired ? 'Session expired' : 'Not open');
       info.appendChild(state);
       if (isExpired) info.appendChild(el('p','',
-        'Open EasyEDA to reconnect. If that does not help, connect it again with a new code.'));
+        'This editor was not remembered. Connect it again with a new code.'));
       if (reference) {
         info.appendChild(el('p','connection-reference','Reference ' + reference));
         info.appendChild(el('p','', s.connected
           ? 'EasyEDA shows the same reference under Cloud Connection Status.'
-          : 'It gets a new reference when it reconnects.'));
+          : 'It gets a new reference when it connects again.'));
       }
       card.appendChild(info);
       if (s.connected && s.activeProject?.projectId && s.activeProject?.documentId) {
@@ -1215,6 +1223,7 @@ export const CLOUD_JS = String.raw`
         deviceLoaded = false;
         hasOnlineDevice = false;
         hasPreviousPairings = false;
+        needsNewCode = false;
         hasSelectedDesign = false;
         selectedDocumentType = null;
         singleDesign = null;
@@ -1240,7 +1249,8 @@ export const CLOUD_JS = String.raw`
       const selectedOnline = Boolean(selectedOnlineSession);
       deviceLoaded = true;
       hasOnlineDevice = online.length > 0;
-      hasPreviousPairings = offline.length > 0;
+      hasPreviousPairings = offline.some((session) => session.rememberedDevice === true);
+      needsNewCode = offline.length > 0 && !hasPreviousPairings;
       hasSelectedDesign = selectedOnline;
       selectedDocumentType = selectedOnlineSession?.activeProject?.documentType ?? null;
       updateGuided();
@@ -1253,7 +1263,9 @@ export const CLOUD_JS = String.raw`
         return data;
       }
       if (!online.length && offline.length > 1) {
-        list.appendChild(el('div', 'empty', 'EasyEDA is not open. Open it and it reconnects by itself.'));
+        list.appendChild(el('div', 'empty', hasPreviousPairings
+          ? 'EasyEDA is not open. Open it and it reconnects by itself.'
+          : 'EasyEDA is not connected. Connect it again with a new code.'));
       }
       online.forEach((session) => list.appendChild(addSession(session)));
       if (offline.length && (online.length || offline.length > 1)) {
@@ -1399,6 +1411,11 @@ export const CLOUD_JS = String.raw`
         readClientNames = readableClients.map((consent) =>
           typeof consent.name === 'string' && consent.name.trim() ?
             consent.name.trim().slice(0, 64) : 'Unnamed app');
+        // Until the owner picks an app here, show the one that is already connected.
+        const connectedClient = clientChosen || selectedClientHasReadAccess() ? undefined :
+          Object.keys(clientOptions).find((key) =>
+            readClientNames.some((name) => name.toLowerCase().includes(key)));
+        if (connectedClient) selectClient(connectedClient);
         updateGuided();
         dest.replaceChildren();
         if (!consents.length) { dest.appendChild(el('div','empty','No AI app is connected yet. Open Add to AI app to add one.')); return; }

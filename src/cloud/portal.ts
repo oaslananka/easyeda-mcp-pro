@@ -189,7 +189,7 @@ const account = (isAdmin = false): string =>
 <button class="btn pair-button" id="generate-pairing" type="button">Show my code</button>
 <div class="pairing-actions"><p id="pairing-code" class="code" aria-live="polite" aria-label="One-time code"></p>
 <button class="btn subtle small" id="copy-pairing" type="button" aria-describedby="pairing-hint" disabled hidden>Copy code</button></div>
-<p class="muted" id="pairing-hint">The code works once, for 10 minutes. EasyEDA reconnects by itself after that.</p>
+<p class="muted" id="pairing-hint">The code works once, for 10 minutes. Choose <strong>Remember device</strong> when EasyEDA asks; then it reconnects by itself.</p>
 </details>
 </section></div>
 <section class="panel connections-panel" data-workspace-view="guided-choice" aria-labelledby="connections-title"><div id="guided-choice" class="guided-choice">

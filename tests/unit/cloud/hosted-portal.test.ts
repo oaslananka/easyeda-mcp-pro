@@ -1327,7 +1327,7 @@ describe('Hosted Cloud browser recovery', () => {
 
     // Returning owners who are temporarily offline need reconnect guidance,
     // not an incorrect "first connection" or "selected" confirmation.
-    sessions = [{ ...sessions[0], connected: false }];
+    sessions = [{ ...sessions[0], connected: false, rememberedDevice: true }];
     selection = null;
     await result.elements.get('refresh-extensions').dispatch('click');
     expect(result.elements.get('guided-title').textContent).toBe('Open EasyEDA');
@@ -1338,6 +1338,17 @@ describe('Hosted Cloud browser recovery', () => {
     await primary.dispatch('click');
     expect(result.elements.get('extensions-title').scrolled).toBe(true);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
+
+    // An editor connected for one session cannot return without a new code.
+    sessions = [{ ...sessions[0], rememberedDevice: false }];
+    await result.elements.get('refresh-extensions').dispatch('click');
+    expect(result.elements.get('guided-title').textContent).toBe('Connect EasyEDA again');
+    expect(result.elements.get('guided-hint').textContent).toContain('new code');
+    expect(result.elements.get('guided-hint').textContent).toContain('Remember device');
+    expect(result.elements.get('guided-device-status').textContent).toBe('Not connected');
+    expect(primary.textContent).toBe('Connect EasyEDA');
+    expect(result.elements.get('pairing-setup').open).toBe(true);
+    expectCurrentStep('device');
   });
 
   it('lets a new account use the sample board and says it is not their design', async () => {
@@ -1902,7 +1913,7 @@ describe('Hosted Cloud browser recovery', () => {
       ).toBe(false);
       if (!rememberedDevice) {
         expect(card.children[0].children[3].textContent).toContain(
-          'connect it again with a new code',
+          'Connect it again with a new code',
         );
       } else {
         expect(
@@ -2168,6 +2179,7 @@ describe('Hosted Cloud browser recovery', () => {
             sessions: ['old-a', 'old-b'].map((sessionId) => ({
               sessionId,
               connected: false,
+              rememberedDevice: true,
               mode: 'hosted',
               extensionVersion: '1.15.6',
             })),
@@ -2175,7 +2187,13 @@ describe('Hosted Cloud browser recovery', () => {
           }),
         };
       if (url === '/cloud/api/clients')
-        return { ok: true, status: 200, json: async () => ({ clients: [] }) };
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            clients: [{ id: 'claude', name: 'Claude', scopes: ['easyeda.read'] }],
+          }),
+        };
       if (url === '/cloud/api/usage')
         return {
           ok: true,
@@ -2195,6 +2213,8 @@ describe('Hosted Cloud browser recovery', () => {
     expect(list.children[0].textContent).toContain('EasyEDA is not open');
     expect(list.children[1].children[0].textContent).toBe('Earlier connections (2)');
     expect(list.children[1].children[2].children[1].textContent).toBe('Remove access');
+    // The app that is already connected is shown first, not a fixed default.
+    expect(result.elements.get('client-instructions-title').textContent).toBe('Add to Claude');
   });
 
   it('shows a recovery path for a blocked Cloud/Access fetch instead of redirecting to sign-in', async () => {
