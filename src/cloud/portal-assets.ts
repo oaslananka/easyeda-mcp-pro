@@ -761,7 +761,7 @@ export const CLOUD_JS = String.raw`
           'Back in Gemini, keep or change the name and press Connect once more.',
           'Start a new chat, type @ and pick the name you saved.',
         ],
-        note: 'Google does not offer this in every country and account. Here the app is listed as Google.',
+        note: 'Gemini can check your design here, but not change it. Google does not offer this in every country and account. In Connected AI apps it is listed as Google.',
         link: 'https://gemini.google.com/customize/connectors?mcp_url=' + encodeURIComponent(mcpUrl),
         linkText: 'Add to Gemini', format: 'url',
       },
