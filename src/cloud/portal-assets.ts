@@ -753,12 +753,24 @@ export const CLOUD_JS = String.raw`
         link: 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=EasyEDA&connectorUrl=' +
           encodeURIComponent(mcpUrl), linkText: 'Add to Claude', format: 'url',
       },
+      gemini: {
+        name: 'Gemini', steps: [
+          'Press Add to Gemini, in a web browser. The address is already filled in.',
+          'Press Next, read what Google asks, tick the box and press Connect.',
+          signInStep,
+          'Back in Gemini, keep or change the name and press Connect once more.',
+          'Start a new chat, type @ and pick the name you saved.',
+        ],
+        note: 'Gemini can check your design here, but not change it. Google does not offer this in every country and account. In Connected AI apps it is listed as Google.',
+        link: 'https://gemini.google.com/customize/connectors?mcp_url=' + encodeURIComponent(mcpUrl),
+        linkText: 'Add to Gemini', format: 'url',
+      },
       antigravity: {
         name: 'Antigravity', steps: [
           'Run the command above in a terminal, or add the address under MCP servers in the Antigravity app.',
           signInStep,
         ],
-        note: 'This is how you use Google Gemini models here. The Gemini chat app is not confirmed yet.',
+        note: 'For the Gemini chat app, choose Gemini instead.',
         link: 'https://antigravity.google/docs/mcp', linkText: 'Antigravity guide', format: 'command',
         command: 'agy mcp add --type http easyeda-mcp-pro ',
       },
@@ -812,9 +824,11 @@ export const CLOUD_JS = String.raw`
     let readClientNames = [];
     // OAuth grants are authoritative; client display names are only a UI cue,
     // never a security boundary or proof that the selected app is connected.
+    // The Gemini app signs in under the name of its publisher, "Google".
+    const isClientName = (key, name) => name.toLowerCase().includes(key) ||
+      (key === 'gemini' && name.toLowerCase() === 'google');
     const selectedClientHasReadAccess = () => clientsLoaded && readClientCount > 0 &&
-      (selectedClient === 'other' || readClientNames.some((name) =>
-        name.toLowerCase().includes(selectedClient)));
+      (selectedClient === 'other' || readClientNames.some((name) => isClientName(selectedClient, name)));
     // The connection guide is also shown to returning owners with a selected
     // design. Keep its next action aligned with the actual connection state.
     const guidedPresentation = (readyForQuestion) => {
@@ -990,11 +1004,11 @@ export const CLOUD_JS = String.raw`
         !hasSelectedDesign ? (singleDesign
           ? 'Press the button above to use the design you have open.'
           : 'Next: choose your schematic or PCB in the list of editors below.') :
-        !readClientCount ? 'Next: add EasyEDA to ChatGPT, Claude or another AI app.' :
+        !readClientCount ? 'Next: add EasyEDA to ChatGPT, Claude, Gemini or another AI app.' :
         !chosenClientHasReadAccess ? chosenClientName + ' is not connected yet. Add it under Add to AI app, or choose Another app there if you gave it a different name.' :
         selectedClient === 'other' ?
           readClientNames[0] + ' is connected. If this is the app you use, copy the first question and ask it there.' :
-          'An app named ' + chosenClientName + ' is connected. Copy the first question and ask it there.');
+          'An app named ' + readClientNames.find((name) => isClientName(selectedClient, name)) + ' is connected. Copy the first question and ask it there.');
     };
     const selectClient = (key) => {
       const choice = clientOptions[key];
@@ -1422,7 +1436,7 @@ export const CLOUD_JS = String.raw`
         // Until the owner picks an app here, show the one that is already connected.
         const connectedClient = clientChosen || selectedClientHasReadAccess() ? undefined :
           Object.keys(clientOptions).find((key) =>
-            readClientNames.some((name) => name.toLowerCase().includes(key)));
+            readClientNames.some((name) => isClientName(key, name)));
         if (connectedClient) selectClient(connectedClient);
         updateGuided();
         dest.replaceChildren();
