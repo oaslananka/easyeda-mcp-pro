@@ -899,7 +899,9 @@ export class RemoteGateway {
       return gatewayError(
         424,
         'SESSION_DISCONNECTED',
-        `EasyEDA is not open. Open your design in EasyEDA Pro; it reconnects by itself, without a new code. If it stays offline, check ${this.accountPlace}.`,
+        sessions.some((session) => session.rememberedDevice)
+          ? `EasyEDA is not open. Open your design in EasyEDA Pro; it reconnects by itself, without a new code. If it stays offline, check ${this.accountPlace}.`
+          : `EasyEDA is not connected. If it is still open, wait a moment and try again. Otherwise open your design in EasyEDA Pro and connect it with a new code from ${this.accountPlace}.`,
       );
     }
     return gatewayError(

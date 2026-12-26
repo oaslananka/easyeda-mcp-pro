@@ -428,6 +428,16 @@ describe('Remembered device proof-of-possession', () => {
         { deviceId, connected: false, rememberedDevice: true },
       ]);
       expect(second.gateway.hasRoutableSession(owner)).toBe(false);
+      expect(
+        await second.gateway.routeToolRequest({
+          identity: owner,
+          toolName: 'easyeda_project_list',
+          riskLevel: 'read',
+        }),
+      ).toMatchObject({
+        code: 'SESSION_DISCONNECTED',
+        message: expect.stringContaining('reconnects by itself, without a new code'),
+      });
       const replay = await openSocket(second.server);
       await challengeFor(replay);
       expect(await register(replay, { deviceProof: initialProof })).toMatchObject({
@@ -1094,7 +1104,7 @@ describe('Hosted Cloud socket pairing after process restart', () => {
       expect(offlineRead).toMatchObject({
         ok: false,
         code: 'SESSION_DISCONNECTED',
-        message: expect.stringContaining('reconnects by itself, without a new code'),
+        message: expect.stringContaining('If it is still open, wait a moment'),
       });
 
       const recovered = await register(restarted.socket, {
