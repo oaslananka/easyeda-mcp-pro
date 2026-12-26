@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.34.0...easyeda-mcp-pro-v1.34.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* start the project MCP server from inside the repository ([#1388](https://github.com/oaslananka/easyeda-mcp-pro/issues/1388)) ([1ee14b4](https://github.com/oaslananka/easyeda-mcp-pro/commit/1ee14b4c29f87d7d028b76d6d824236e4b6bdf58))
+
 ## [1.34.0](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.33.0...easyeda-mcp-pro-v1.34.0) (2026-12-26)
 
 
