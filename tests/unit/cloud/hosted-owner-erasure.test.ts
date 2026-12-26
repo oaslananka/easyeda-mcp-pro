@@ -5,6 +5,7 @@ import { HostedDeviceResumeStore } from '../../../src/cloud/device-resume.js';
 import { createHostedAuth } from '../../../src/cloud/hosted-auth.js';
 import { installHostedOwnerErasure } from '../../../src/cloud/owner-erasure.js';
 import { HostedSampleBoardStore } from '../../../src/cloud/sample-editor.js';
+import { HostedProjectUsageStore } from '../../../src/cloud/project-usage.js';
 import { HostedUsageStore } from '../../../src/cloud/usage.js';
 
 async function fixture() {
@@ -22,6 +23,7 @@ async function fixture() {
   new HostedUsageStore(db);
   new HostedDeviceResumeStore(db);
   new HostedSampleBoardStore(db);
+  new HostedProjectUsageStore(db);
   installHostedOwnerErasure(db);
   installHostedOwnerErasure(db); // Restart-safe.
   return db;
@@ -30,6 +32,7 @@ async function fixture() {
 function seedOwner(db: DatabaseSync, id: string) {
   const now = new Date().toISOString();
   new HostedSampleBoardStore(db).add(id);
+  new HostedProjectUsageStore(db).add(id, '2026-12', 'shared-project', 5);
   db.prepare(
     'INSERT INTO "user" ("id","name","email","emailVerified","createdAt","updatedAt") VALUES (?,?,?,?,?,?)',
   ).run(id, id, id + '@example.test', 1, now, now);
@@ -111,7 +114,11 @@ describe('Hosted account removal SQLite lifecycle', () => {
         expect(count(db, table, 'userId', 'owner-a'), table).toBe(0);
         expect(count(db, table, 'userId', 'owner-b'), table).toBe(1);
       }
-      for (const table of ['hosted_mcp_usage', 'hosted_mcp_call_usage_monthly']) {
+      for (const table of [
+        'hosted_mcp_usage',
+        'hosted_mcp_call_usage_monthly',
+        'hosted_project_usage_monthly',
+      ]) {
         expect(count(db, table, 'user_id', 'owner-a'), table).toBe(0);
         expect(count(db, table, 'user_id', 'owner-b'), table).toBe(1);
       }

@@ -199,9 +199,12 @@ are not guessed into monthly MCP usage.
 
 The 10,000-call monthly reference is **not an enforced quota, a subscription, or a billing promise**.
 Monthly tracking begins when deployed. Retried invocations are separate observations, not a
-billing-grade deduplication guarantee; no checkout, payment, subscription or access restriction
-is enabled. Any future billing requires a published entitlement and retry policy, durable
-idempotency, and compliance with applicable host/platform rules.
+billing-grade deduplication guarantee, and tool calls are not limited or charged.
+
+An operator can connect a hosted installation to a billing service. A plan then limits how many
+different projects AI apps can work on per UTC month, and a request for one project too many fails
+with `PLAN_LIMIT_REACHED`. The **Usage** page of the workspace shows the plan if one applies. The
+sample board never counts.
 
 An editor connection is a paired MCP Bridge instance, not a computer inventory record. Desktop and browser editors can have separate connections even on the same machine. Hosted setup uses the same pairing code and outbound WSS where supported; if the web editor cannot establish the connection, use the desktop editor. Do not infer a runtime type from a display name. Existing internal device IDs and authorization boundaries are unchanged.
 

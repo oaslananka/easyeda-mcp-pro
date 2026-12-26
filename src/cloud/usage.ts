@@ -17,7 +17,7 @@ export interface HostedMonthlyUsage extends HostedUsageTotals {
 
 const monthlyReferenceAllowance = 10_000;
 
-function utcMonth(now: Date): { period: string; resetsAt: string } {
+export function utcMonth(now: Date): { period: string; resetsAt: string } {
   return {
     period: now.toISOString().slice(0, 7),
     resetsAt: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString(),

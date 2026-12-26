@@ -69,6 +69,13 @@ describe('Hosted admin access', () => {
   });
 });
 
+describe('Hosted billing', () => {
+  it('passes both billing settings and leaves billing off by default', () => {
+    expect(compose).toContain("BILLING_SERVICE_URL: '${BILLING_SERVICE_URL:-}'");
+    expect(compose).toContain("BILLING_SERVICE_TOKEN: '${BILLING_SERVICE_TOKEN:-}'");
+  });
+});
+
 describe('optional Hosted ingress', () => {
   it('preserves the OAuth boundary while accepting a future exact OpenAI domain challenge', () => {
     expect(compose).toContain(

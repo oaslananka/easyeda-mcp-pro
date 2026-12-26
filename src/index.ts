@@ -95,6 +95,7 @@ async function main() {
                 audit: createHostedUsageAuditLog(hostedCloud.usage, registeredHostedToolNames),
                 resumeStore: hostedCloud.devices,
                 sampleBoard: hostedCloud.sampleBoard,
+                projectAllowance: hostedCloud.projectAllowance,
               }
             : {},
         )
@@ -123,6 +124,7 @@ async function main() {
       hostedAuth: hostedCloud?.auth,
       hostedUsage: hostedCloud?.usage,
       hostedAdmin: hostedCloud?.admin,
+      hostedAllowance: hostedCloud?.projectAllowance,
       buildRevision: process.env.EASYEDA_REVISION,
       openAiDomainChallengeToken: hostedCloud
         ? process.env.CLOUD_OPENAI_APPS_CHALLENGE_TOKEN || undefined

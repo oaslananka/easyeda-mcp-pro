@@ -4,6 +4,7 @@ import { DELETE_SESSION_MAX_AGE_MS, sessionHeaders, type HostedAuth } from './ho
 import { isAdminSession, type HostedAdminConfig } from './admin-access.js';
 import { mountHostedAdmin } from './admin-routes.js';
 import { ADMIN_JS, ADMIN_MARKUP } from './portal-admin.js';
+import type { HostedProjectAllowance } from './project-usage.js';
 import type { HostedUsageStore } from './usage.js';
 import { CLOUD_CSS, CLOUD_JS } from './portal-assets.js';
 import { BRAND_MARK_HTML, ICON_LINK_HTML } from './portal-icon.js';
@@ -59,7 +60,7 @@ const workspaceNavigation = (
 <a id="nav-ai-connections" href="#guided-choice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></svg>AI setup</a>
 <a href="#clients-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.5 7.5 8 9 4.5-1.5 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>Connected AI apps</a>
 <a href="#usage-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V9m7 10V4m7 15v-7"/></svg>Usage</a>
-${isAdmin ? adminNavigation : ''}<div class="workspace-nav-footer"><div class="nav-usage"><div class="nav-usage-heading"><strong>Monthly tool calls</strong><span id="monthly-percent">—</span></div><progress id="monthly-meter" max="10000" value="0" aria-label="Monthly reference usage"></progress><p id="monthly-count">Checking usage…</p><small id="monthly-reset">Preview · No enforced limit</small><a href="#usage-title" class="nav-usage-link">View usage →</a></div><a class="nav-account" href="#account-title"><span class="identity-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="nav-account-text"><strong id="account-name">Your account</strong><small>Account &amp; privacy</small></span></a>
+${isAdmin ? adminNavigation : ''}<div class="workspace-nav-footer"><div class="nav-usage"><div class="nav-usage-heading"><strong id="monthly-title">Monthly tool calls</strong><span id="monthly-percent">—</span></div><progress id="monthly-meter" max="10000" value="0" aria-label="Monthly reference usage"></progress><p id="monthly-count">Checking usage…</p><small id="monthly-reset">Preview · No enforced limit</small><a href="#usage-title" class="nav-usage-link">View usage →</a></div><a class="nav-account" href="#account-title"><span class="identity-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span><span class="nav-account-text"><strong id="account-name">Your account</strong><small>Account &amp; privacy</small></span></a>
 <div class="nav-account-actions"><button id="sign-out" class="btn subtle small" type="button">Sign out</button><a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html" target="_blank" rel="noopener noreferrer">Privacy</a><a href="https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html" target="_blank" rel="noopener noreferrer">Help</a></div>
 <div class="nav-security"><span aria-hidden="true">●</span> Scoped access · No automatic design upload</div></div>
 </nav>`;
@@ -209,9 +210,18 @@ const account = (isAdmin = false): string =>
 </div>
 </details></section>
 <section class="panel usage-panel" data-workspace-view="usage-title" aria-labelledby="usage-title">
+<div class="plan-box" id="plan-box" hidden>
+<div class="section-heading"><div><p class="section-kicker">YOUR PLAN</p><h2 id="plan-name">—</h2></div>
+<div class="plan-actions"><button class="btn small" id="plan-upgrade" type="button" hidden>Upgrade</button>
+<button class="btn secondary small" id="plan-manage" type="button" hidden>Manage billing</button></div></div>
+<p class="plan-used"><strong id="plan-used">—</strong> projects used this month</p>
+<progress id="plan-meter" max="1" value="0" aria-label="Projects used this month"></progress>
+<p class="muted" id="plan-detail"></p>
+<p class="plan-confirming" id="plan-confirming" role="status" hidden>If you just paid or changed your plan, it can take a few seconds to appear here.</p>
+</div>
 <div class="section-heading"><div><p class="section-kicker">YOUR ACTIVITY</p><h2 id="usage-title">MCP tool calls</h2></div>
 <button class="btn subtle small" id="refresh-usage" type="button">↻ Refresh</button></div>
-<div class="usage-period"><div><p class="section-kicker">CURRENT UTC MONTH</p><strong id="usage-monthly-total">—</strong><span> / 10,000 reference calls</span></div><p id="usage-monthly-status">Hosted MCP calls only. No billing or enforced limit. Monthly tracking starts with this release.</p></div><p class="section-description">Lifetime editor activity: completed native relay operations, including errors. Monthly usage counts one completed MCP tool invocation, even when it performs several editor operations. Local and self-hosted usage is excluded. Refreshes every 30 seconds while this page is active. Requests rejected before reaching an MCP tool handler are not counted.</p>
+<div class="usage-period"><div><p class="section-kicker">CURRENT UTC MONTH</p><strong id="usage-monthly-total">—</strong><span id="usage-monthly-reference"> / 10,000 reference calls</span></div><p id="usage-monthly-status">Hosted MCP calls only. No billing or enforced limit. Monthly tracking starts with this release.</p></div><p class="section-description">Lifetime editor activity: completed native relay operations, including errors. Monthly usage counts one completed MCP tool invocation, even when it performs several editor operations. Local and self-hosted usage is excluded. Refreshes every 30 seconds while this page is active. Requests rejected before reaching an MCP tool handler are not counted.</p>
 <div class="usage-grid">
 <div class="usage-stat"><strong id="usage-total" aria-live="polite">—</strong><span>Lifetime editor operations</span></div>
 <div class="usage-stat"><strong id="usage-success" aria-live="polite">—</strong><span>Successful</span></div>
@@ -231,6 +241,7 @@ const account = (isAdmin = false): string =>
 <h3 id="account-delete-title">Delete Cloud account</h3>
 <p class="section-description">This permanently removes your Cloud account and active OAuth, editor and permission records from the live service. It does not delete your local EasyEDA designs, backups retained for recovery or data held by third-party AI clients. Deletion cannot be undone.</p>
 <p class="section-description">For security, you must have signed in within the past 10 minutes.</p>
+<p class="section-description" id="account-delete-plan" hidden><strong>You have an active plan.</strong> Deleting this account does not cancel it. Cancel it first under Usage → Manage billing, or you will still be charged.</p>
 <div id="account-reauth-panel" hidden>
 <p class="muted">This sign-in is older than 10 minutes. Sign in again, then return to Account.</p>
 <button id="account-reauth" class="btn secondary" type="button">Sign in again</button>
@@ -366,6 +377,41 @@ function originRequired(req: Request, res: Response, expected: string): boolean 
   return false;
 }
 
+/** What the owner has, and the payment provider's pages for changing it. */
+function mountHostedPlan(app: Express, auth: HostedAuth, allowance?: HostedProjectAllowance): void {
+  const requireSession = sessionRequired(auth);
+  app.get(
+    '/cloud/api/plan',
+    asyncRoute(async (req, res) => {
+      const userId = await requireSession(req, res);
+      if (!userId) return;
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ plan: (await allowance?.status(userId)) ?? null });
+    }),
+  );
+  const openPaymentPage = (kind: 'checkout' | 'portal') =>
+    asyncRoute(async (req, res) => {
+      if (!originRequired(req, res, auth.origin)) return;
+      const userId = await requireSession(req, res);
+      if (!userId) return;
+      res.setHeader('Cache-Control', 'no-store');
+      if (!allowance) {
+        res.status(404).json({ code: 'NOT_FOUND', message: 'This service has no paid plans.' });
+        return;
+      }
+      try {
+        res.json({ url: await allowance.plans.paymentPage(kind, userId) });
+      } catch {
+        res.status(503).json({
+          code: 'BILLING_UNAVAILABLE',
+          message: 'Billing is not available right now. Try again later.',
+        });
+      }
+    });
+  app.post('/cloud/api/billing/checkout', openPaymentPage('checkout'));
+  app.post('/cloud/api/billing/portal', openPaymentPage('portal'));
+}
+
 /** Cookie-authenticated browser portal; never reuses session cookies as MCP bearer credentials. */
 export function mountHostedPortal(
   app: Express,
@@ -373,8 +419,10 @@ export function mountHostedPortal(
   gateway: RemoteGateway,
   usage?: HostedUsageStore,
   admin?: HostedAdminConfig,
+  allowance?: HostedProjectAllowance,
 ): void {
   if (admin) mountHostedAdmin(app, auth, gateway, admin);
+  mountHostedPlan(app, auth, allowance);
   const requireSession = sessionRequired(auth);
   // The Admin section is rendered only for a session that passes the admin check.
   const workspace = async (req: Request): Promise<string> => {
@@ -472,6 +520,11 @@ export function mountHostedPortal(
   app.get(
     '/cloud',
     asyncRoute(async (req, res) => {
+      // The payment provider adds a token to its return address. Keep it out of the history.
+      if (req.query.customer_session_token !== undefined) {
+        res.redirect(303, '/cloud#usage-title');
+        return;
+      }
       const user = await auth.getSessionUser(sessionHeaders(req));
       if (!user) {
         res.redirect(303, '/sign-in');

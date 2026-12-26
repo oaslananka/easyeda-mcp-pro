@@ -5,6 +5,8 @@ import { getMigrations } from 'better-auth/db/migration';
 import type { EnvConfig } from '../config/env.js';
 import { createHostedAuth, type HostedAuth, type HostedAuthSettings } from './hosted-auth.js';
 import { HostedUsageStore } from './usage.js';
+import { AccountPlans, parseBillingSettings } from './account-plans.js';
+import { HostedProjectAllowance, HostedProjectUsageStore } from './project-usage.js';
 import { HostedDeviceResumeStore } from './device-resume.js';
 import { HostedSampleBoardStore, SampleEditor } from './sample-editor.js';
 import { HostedAccountStore } from './account-store.js';
@@ -21,6 +23,8 @@ export interface HostedCloudRuntime {
   usage: HostedUsageStore;
   devices: HostedDeviceResumeStore;
   sampleBoard: SampleEditor;
+  /** Present only when the installation is connected to a billing service. */
+  projectAllowance?: HostedProjectAllowance;
   admin: HostedAdminConfig;
   close: () => void;
 }
@@ -133,6 +137,7 @@ export async function createHostedCloudRuntime(
 ): Promise<HostedCloudRuntime | undefined> {
   const settings = parseHostedCloudSettings(config, env);
   if (!settings) return undefined;
+  const billing = parseBillingSettings(env);
 
   await mkdir(dirname(settings.databasePath), { recursive: true, mode: 0o700 });
   const database = new DatabaseSync(settings.databasePath);
@@ -148,6 +153,7 @@ export async function createHostedCloudRuntime(
       accounts.isSuspended(userId),
     );
     const sampleBoard = new SampleEditor(new HostedSampleBoardStore(database));
+    const projectUsage = new HostedProjectUsageStore(database);
     installHostedOwnerErasure(database);
     const admin = {
       database,
@@ -156,7 +162,17 @@ export async function createHostedCloudRuntime(
       adminEmails: parseAdminEmails(env.CLOUD_ADMIN_GOOGLE_EMAILS),
       hashKey: settings.secret,
     };
-    return { auth, usage, devices, sampleBoard, admin, close: () => database.close() };
+    return {
+      auth,
+      usage,
+      devices,
+      sampleBoard,
+      projectAllowance: billing
+        ? new HostedProjectAllowance(new AccountPlans(billing), projectUsage)
+        : undefined,
+      admin,
+      close: () => database.close(),
+    };
   } catch (error) {
     database.close();
     throw error;
