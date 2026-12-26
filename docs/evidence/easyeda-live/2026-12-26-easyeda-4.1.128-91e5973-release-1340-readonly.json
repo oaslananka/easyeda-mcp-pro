@@ -1,0 +1,138 @@
+{
+  "recordId": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-26-91e5973-release-1340-readonly",
+  "nativeExtensionInventory": {
+    "version": "1.34.0",
+    "enabled": true,
+    "externalInteractionsEnabledInIsolatedProfile": true,
+    "verifiedAfterColdRestart": true
+  },
+  "smoke": {
+    "status": "passed",
+    "writeEnabled": false,
+    "bridgeVersion": "1.34.0",
+    "easyedaVersion": "4.1.128",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "generatedAt": "2026-12-26T18:56:38.081Z",
+    "rawLocalReportSha256": "6aeda9d1eab89d239abb6c26a93801cc52e9e50de36e5fab6522894e97bcd745",
+    "checks": [
+      {
+        "id": "system_status",
+        "method": "system.getStatus",
+        "status": "passed"
+      },
+      {
+        "id": "api_inventory",
+        "method": "system.apiInventory",
+        "status": "passed"
+      },
+      {
+        "id": "schematic_nets",
+        "method": "schematic.listNets",
+        "status": "passed"
+      },
+      {
+        "id": "schematic_components",
+        "method": "schematic.listComponents",
+        "status": "passed"
+      },
+      {
+        "id": "bom_generate",
+        "method": "bom.generate",
+        "status": "passed"
+      },
+      {
+        "id": "erc_check",
+        "method": "design.erc",
+        "status": "passed"
+      }
+    ]
+  },
+  "pcbReadOnly": {
+    "writeEnabled": false,
+    "rawLocalReportSha256": "cae286463f78f984e95f0607d3c9cda0a836aaa2317cba4acfde1e1d99ba62a4",
+    "checks": [
+      {
+        "id": "pcb_drc",
+        "method": "design.drc",
+        "status": "passed",
+        "totalViolations": 1
+      },
+      {
+        "id": "pcb_preview_with_models",
+        "method": "board.preview3d",
+        "status": "passed",
+        "width": 640,
+        "height": 480,
+        "pngBytes": 13594,
+        "triangleCount": 15887
+      },
+      {
+        "id": "pcb_preview_without_models",
+        "method": "board.preview3d",
+        "status": "refused",
+        "code": "PREVIEW_TOO_LARGE"
+      }
+    ]
+  },
+  "disposableProjectIntegrity": {
+    "checkedFiles": 5,
+    "allMatch": true
+  },
+  "status": "live-validated",
+  "validatedAt": "2026-12-26T18:56:38.081Z",
+  "easyedaPro": {
+    "version": "4.1.128.eafc08c8",
+    "versionProvenance": "Build string read from the unchanged isolated installation's files; bridge smoke reported 4.1.128.",
+    "electronVersion": "not independently recorded",
+    "chromiumVersion": "not independently recorded",
+    "electronVersionProvenance": "Electron version not independently measured for this run.",
+    "chromiumVersionProvenance": "Chromium version not independently measured for this run."
+  },
+  "environment": {
+    "operatingSystem": "Ubuntu 26.04.1 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-56-generic",
+    "nodeVersion": "26.15.1"
+  },
+  "server": {
+    "validationPackageVersion": "1.34.0",
+    "releaseContainingFixes": "1.34.0",
+    "commit": "91e59733374d9064632788609606887c929e181b",
+    "compatibilitySnapshot": {
+      "algorithm": "git-tree-sha1",
+      "paths": {
+        "easyeda-bridge-extension/src": "5d1331cbbebfba2b3a8c0a3e40431a489f6ebda3",
+        "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+        "src/remote": "c005067cc2ada7074923be174fe3b35c71cd01b1",
+        "src/server/transports": "f6f3f767f709bea3794d70e3fa6fc7237dc59557",
+        "src/tools": "c9479e98b2be507a985328b651110cf681974f5a",
+        "src/transactions": "bb24a91393974e8becb3ff39ee1ff063e6536dbc"
+      }
+    }
+  },
+  "extension": {
+    "installedPackageVersion": "1.34.0",
+    "loaderReportedVersion": "1.34.0",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d8445x991cxd9de",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "f64d4ce4d9d4327fd71c06688ddc703e62ee1c011f9ef213889a3cb828c78c11",
+    "packageSizeBytes": 366833
+  },
+  "fixture": {
+    "project": "Vendor Quick Start copied into an isolated temporary editor profile and converted to a disposable native folder project before baseline.",
+    "schematic": "Schematic / P1",
+    "disposable": true,
+    "readOnly": true
+  },
+  "knownLimitations": [
+    "Validated one Linux native desktop editor and one disposable project, not hosted sessions or other platforms. The Cloud changes in this release were not exercised here.",
+    "Writes, file exports, PCB placement planning, and hot-swap were not exercised. The fixture is the disposable project used for the 1.33.0 record.",
+    "The design-rule check returned only a netlist mismatch, so filled object names in clearance messages were not observed. A project with several boards was not used, so BOM scoping was not observed.",
+    "The 3D preview without component models was refused by the server because the mesh exceeded the preview budget; that fallback did not produce an image on this board.",
+    "The editor offered an update to EasyEDA Pro 4.1.140, which was not tested."
+  ]
+}
