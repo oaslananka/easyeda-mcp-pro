@@ -38,9 +38,10 @@ The address is the same for every app:
 
 1. Open [Add to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=EasyEDA&connectorUrl=https%3A%2F%2Feasyeda-mcp-pro.oaslananka.dev%2Fmcp).
    The name and address are already filled in. By hand it is
-   **Customize → Connectors → Add custom connector**.
+   **Plugins → Add → Add custom connector**. Some versions still show
+   **Customize → Connectors** instead of **Plugins**.
 2. Press **Continue**, then **Add** and **Connect**.
-3. In a chat, press **+** and turn on EasyEDA under **Connectors**.
+3. In a chat, press **+** and turn on EasyEDA under **Plugins** (or **Connectors**).
 
 The free Claude plan allows one custom connector. In a team, an owner adds it first.
 
@@ -121,7 +122,7 @@ that every tool was exercised from that app.
 
 | App                                | State on 24 December 2026                                                                                                | How to add `https://easyeda-mcp-pro.oaslananka.dev/mcp`                                                 |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Claude (web, desktop, mobile)      | Sign-in starts                                                                                                           | **Customize → Connectors → Add custom connector** and paste the URL.                                    |
+| Claude (web, desktop, mobile)      | Sign-in starts                                                                                                           | **Plugins → Add → Add custom connector** and paste the URL.                                             |
 | Claude Code                        | Sign-in starts                                                                                                           | `claude mcp add --transport http easyeda <URL>`                                                         |
 | ChatGPT                            | Sign-in starts                                                                                                           | At chatgpt.com/plugins choose **+ → Add custom MCP server**. Workspace policies apply.                  |
 | Codex CLI                          | Not checked. Its documentation lists CIMD support.                                                                       | `codex mcp add easyeda --url <URL>`, then `codex mcp login easyeda`                                     |

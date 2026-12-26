@@ -739,9 +739,9 @@ export const CLOUD_JS = String.raw`
           'Press Add to Claude. The name and address are already filled in.',
           'Press Continue, then Add and Connect.',
           signInStep,
-          'In a chat, press + and turn on EasyEDA under Connectors.',
+          'In a chat, press + and turn on EasyEDA under Plugins (or Connectors).',
         ],
-        note: 'By hand: Customize → Connectors → Add custom connector. In a team, an owner adds it first.',
+        note: 'By hand: Plugins → Add → Add custom connector. In a team, an owner adds it first.',
         link: 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=EasyEDA&connectorUrl=' +
           encodeURIComponent(mcpUrl), linkText: 'Add to Claude', format: 'url',
       },
