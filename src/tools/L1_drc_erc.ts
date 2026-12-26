@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   assertSchematicReadScopeSupported,
+  componentReadScope,
   readScopeOutputSchema,
   readScopeResult,
   schematicReadBridgeParams,
@@ -69,10 +70,13 @@ async function extractLiveSemanticNetlist(
     netName?: string;
     nodes?: Array<{ component?: string; pin?: string }>;
   }>;
+  // listNets reads the focused page only. Parts of other open pages, which can
+  // belong to another board, would add devices and duplicate designators here.
   const compsResult = (await ctx.bridge.call('schematic.listComponents', {
     projectId,
     limit: 500,
     offset: 0,
+    ...componentReadScope('focused').bridgeParams,
   })) as { total?: number; items?: Array<{ primitiveId?: string; reference?: string }> };
   const components = compsResult?.items ?? [];
   const componentInventoryComplete =
@@ -655,7 +659,7 @@ function registerDrcErcTools(
     name: 'easyeda_semantic_erc_auto',
     title: 'Auto-extract netlist and run semantic ERC',
     description:
-      'Read LIVE nets, devices and pins for semantic ERC. Optional caller-declared datasheet rules compare pin/net identity without source authentication; UNKNOWN evidence never yields passed=true or electrical approval. Pin types remain inferred; incomplete inventories block datasheet review.',
+      'Read LIVE nets, devices and pins of the focused schematic page for semantic ERC. Optional caller-declared datasheet rules compare pin/net identity without source authentication; UNKNOWN evidence never yields passed=true or electrical approval. Pin types remain inferred; incomplete inventories block datasheet review.',
     profile: 'core',
     evidence: ['inferred', 'runtime-probe'],
     risk: 'low',

@@ -49,6 +49,17 @@ and `addIntoBom` to inspect the mismatch before ordering. This safeguard is
 not proof of native multi-unit placement, complete physical BOM authentication,
 supplier stock, or manufacturing approval.
 
+**Projects with several schematics or pages:** EasyEDA returns the parts of the pages that are
+open in the editor, and a part does not say which page it is on. The BOM covers one schematic:
+the focused one. A schematic with a single page needs nothing else. In the other cases the tool
+returns `not_available=true` with one of these codes instead of a mixed or incomplete BOM:
+
+| `error_code`                | What to do                                              |
+| --------------------------- | ------------------------------------------------------- |
+| `BOM_PAGES_NOT_OPEN`        | Open the named pages of this schematic                  |
+| `BOM_OTHER_SCHEMATIC_OPEN`  | Close the named pages; they belong to another schematic |
+| `BOM_SCHEMATIC_NOT_FOCUSED` | Focus a page of the schematic to list (PCB is in focus) |
+
 ---
 
 ### 2. Verify Supplier Part IDs Without Guessing
