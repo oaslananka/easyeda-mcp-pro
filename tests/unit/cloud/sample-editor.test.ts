@@ -182,6 +182,14 @@ describe('sample board: what a new account sees with Read access only', () => {
     await run('easyeda_document_activate', { projectId: PROJECT, documentId: PCB });
     expect(bytes('owner')).not.toBe(schematic);
     expect(bytes('other')).toBe(schematic);
+    await run('easyeda_document_activate', { projectId: PROJECT, documentId: SCHEMATIC });
+    expect(bytes('owner')).toBe(schematic);
+    const unknown = await run('easyeda_document_activate', {
+      projectId: PROJECT,
+      documentId: 'another-document',
+    });
+    expect(unknown.data.success).toBe(false);
+    expect(bytes('owner')).toBe(schematic);
   });
 
   it('refuses data it does not have instead of inventing it', async () => {
@@ -189,9 +197,23 @@ describe('sample board: what a new account sees with Read access only', () => {
     const net = await run('easyeda_schematic_net_detail', { projectId: PROJECT, netName: 'NOPE' });
     expect(net.text).toContain('has no data for schematic.getNetDetail');
     expect(sampleBoard.respond('owner', 'api.execute', { code: '1' }).ok).toBe(false);
+    for (const pinned of [
+      { expectedPcbUuid: 'another-pcb' },
+      { expectedPcbUuid: PCB, expectedProjectUuid: 'another-project' },
+      { expectedSchematicPageUuid: 'another-page' },
+      // A PCB list has no answer for the schematic page.
+      { expectedSchematicPageUuid: SCHEMATIC },
+    ]) {
+      expect(sampleBoard.respond('owner', 'pcb.listVias', pinned).ok).toBe(false);
+    }
     expect(
-      sampleBoard.respond('owner', 'pcb.listVias', { expectedPcbUuid: 'another-pcb' }).ok,
-    ).toBe(false);
+      sampleBoard.respond('owner', 'schematic.getSheetInfo', {
+        expectedSchematicPageUuid: SCHEMATIC,
+      }),
+    ).toMatchObject({
+      ok: true,
+      result: { targetDocument: { uuid: SCHEMATIC, documentType: 'schematic' } },
+    });
     expect(
       sampleBoard.respond('owner', 'pcb.listVias', {
         expectedPcbUuid: PCB,

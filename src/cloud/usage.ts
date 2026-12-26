@@ -121,7 +121,7 @@ export class HostedUsageStore {
  * a DB error must not cause a completed tool to be retried. */
 export function createHostedToolObserver(
   usage: HostedUsageStore,
-  usesSampleBoard: (userId: string) => boolean = () => false,
+  usesSampleBoard: (userId: string) => boolean,
 ): (extra: unknown, succeeded: boolean) => void {
   return (extra, succeeded) => {
     const context = extra as
