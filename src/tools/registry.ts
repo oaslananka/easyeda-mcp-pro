@@ -551,8 +551,8 @@ export function sideEffectForTool(tool: ToolDefinition): ToolSideEffect {
 
 /** True only when the tool itself declares that it changes nothing; silence is not enough. */
 function declaresReadOnly(tool: ToolDefinition): boolean {
-  if (tool.confirmWrite || sideEffectForTool(tool) !== 'read-only') return false;
-  return tool.sideEffect === 'read-only' || tool.annotations.readOnlyHint === true;
+  const declared = tool.sideEffect ?? (tool.annotations.readOnlyHint ? 'read-only' : undefined);
+  return declared === 'read-only';
 }
 
 /** Resolve a tool's Remote Relay risk tier using explicit side-effect policy precedence. */
