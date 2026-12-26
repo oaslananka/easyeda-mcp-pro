@@ -13,6 +13,8 @@ const version = pkg.version;
 
 console.log(`Syncing version to: ${version}`);
 
+const syncedJsonFiles = [];
+
 // 1. Update src/config/version.ts
 const versionTsPath = path.join(root, 'src', 'config', 'version.ts');
 fs.writeFileSync(
@@ -37,6 +39,7 @@ if (fs.existsSync(extensionJsonPath)) {
   const easyedaManifestVersion = resolveEasyedaManifestVersion(version);
   extJson.version = easyedaManifestVersion;
   fs.writeFileSync(extensionJsonPath, JSON.stringify(extJson, null, 2) + '\n');
+  syncedJsonFiles.push(extensionJsonPath);
   console.log(
     `- Synced: ${extensionJsonPath} (EasyEDA package ${easyedaManifestVersion}, product ${version})`,
   );
@@ -48,6 +51,7 @@ if (fs.existsSync(claudePluginJsonPath)) {
   const pluginJson = JSON.parse(fs.readFileSync(claudePluginJsonPath, 'utf8'));
   pluginJson.version = version;
   fs.writeFileSync(claudePluginJsonPath, JSON.stringify(pluginJson, null, 2) + '\n');
+  syncedJsonFiles.push(claudePluginJsonPath);
   console.log(`- Synced: ${claudePluginJsonPath}`);
 }
 
@@ -57,6 +61,7 @@ if (fs.existsSync(mcpJsonPath)) {
   const mcpJson = JSON.parse(fs.readFileSync(mcpJsonPath, 'utf8'));
   mcpJson.mcpServers['easyeda-mcp-pro'].args[0] = `easyeda-mcp-pro@${version}`;
   fs.writeFileSync(mcpJsonPath, JSON.stringify(mcpJson, null, 2) + '\n');
+  syncedJsonFiles.push(mcpJsonPath);
   console.log(`- Synced: ${mcpJsonPath}`);
 }
 
@@ -69,19 +74,14 @@ if (fs.existsSync(serverJsonPath)) {
     serverJson.packages[0].version = version;
   }
   fs.writeFileSync(serverJsonPath, JSON.stringify(serverJson, null, 2) + '\n');
+  syncedJsonFiles.push(serverJsonPath);
   console.log(`- Synced: ${serverJsonPath}`);
 }
 
 // 7. Format all synced files with Prettier to ensure consistent style
 try {
-  const prettierFiles = [
-    extensionJsonPath,
-    serverJsonPath,
-    claudePluginJsonPath,
-    mcpJsonPath,
-  ].filter((f) => fs.existsSync(f));
-  if (prettierFiles.length > 0) {
-    for (const prettierFile of prettierFiles) {
+  if (syncedJsonFiles.length > 0) {
+    for (const prettierFile of syncedJsonFiles) {
       const prettierConfig = (await resolveConfig(prettierFile)) ?? {};
       const source = fs.readFileSync(prettierFile, 'utf8');
       const formatted = await format(source, { ...prettierConfig, filepath: prettierFile });
