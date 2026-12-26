@@ -219,7 +219,8 @@ describe('client support guide', () => {
       expect(guide, app).toContain(`| ${app}`);
     }
     expect(guide).toMatch(/\| Gemini CLI[^\n]*Not yet/);
-    for (const app of ['Gemini app', 'Cursor', 'Grok']) {
+    expect(guide).toMatch(/\| Gemini app[^\n]*Limited trial/);
+    for (const app of ['Cursor', 'Grok']) {
       expect(guide, app).toMatch(new RegExp(`\\| ${app}[^\\n]*Unverified`));
     }
     expect(guide).toContain('Dynamic Client Registration');
