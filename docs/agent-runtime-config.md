@@ -7,7 +7,10 @@ This document gives copyable configuration examples for running EasyEDA MCP Pro 
 The repository includes both:
 
 - `.claude-plugin/plugin.json` with a Claude Code-valid plugin manifest.
-- `.mcp.json` with the MCP server definition for project-local Claude Code usage.
+- `.mcp.json` with the MCP server definition for project-local Claude Code usage. It installs the
+  released package under the alias `easyeda`: npx treats a package with the same name and version as
+  the current project as already installed, so the plain package name does not start inside this
+  repository.
 
 Validate the plugin locally:
 
