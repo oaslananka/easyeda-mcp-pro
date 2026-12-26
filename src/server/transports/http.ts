@@ -30,6 +30,7 @@ import type { HostedUsageStore } from '../../cloud/usage.js';
 import type { HostedAdminConfig } from '../../cloud/admin-access.js';
 import { mountOpenAiDomainChallenge } from './openai-domain-challenge.js';
 import { logMcpRequests } from './mcp-request-log.js';
+import type { SessionServerContext } from '../factory.js';
 
 export interface HttpTransportInstance {
   app: Express;
@@ -42,7 +43,7 @@ export interface HttpTransportInstance {
 
 export interface HttpTransportOptions {
   gateway?: RemoteGateway;
-  serverFactory?: () => McpServer;
+  serverFactory?: (request?: SessionServerContext) => McpServer;
   /** Optional first-party OAuth; Local mode never creates or mounts it. */
   hostedAuth?: HostedAuth;
   hostedUsage?: HostedUsageStore;
@@ -696,7 +697,7 @@ export function createHttpTransport(
   const serverFactory = options.serverFactory;
   const modernHandler =
     config.MCP_V2_EXPERIMENTAL && serverFactory
-      ? createMcpHandler(() => serverFactory(), {
+      ? createMcpHandler((request) => serverFactory(request), {
           legacy: 'reject',
           onerror: (error) => logger.error({ err: error.message }, 'modern MCP HTTP handler error'),
         })
@@ -804,10 +805,10 @@ export function createHttpTransport(
   const serveForgottenSession = async (
     req: Request,
     res: Response,
-    serverFactory: () => McpServer,
+    serverFactory: (request?: SessionServerContext) => McpServer,
   ): Promise<void> => {
     const oneOff = new NodeStreamableHTTPServerTransport({ sessionIdGenerator: undefined });
-    const server = serverFactory();
+    const server = serverFactory({ authInfo: (req as AuthenticatedExpressRequest).auth });
     res.once('close', () => void server.close().catch(() => undefined));
     await server.connect(oneOff);
     await oneOff.handleRequest(req, res, req.body);
@@ -827,7 +828,9 @@ export function createHttpTransport(
         logger.debug({ sessionId, activeSessions: sessions.size }, 'MCP HTTP session initialized');
       },
     });
-    const sessionServer = serverFactory();
+    const sessionServer = serverFactory({
+      authInfo: (req as AuthenticatedExpressRequest).auth,
+    });
     const session: McpHttpSession = {
       server: sessionServer,
       transport: sessionTransport,

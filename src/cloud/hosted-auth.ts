@@ -8,6 +8,7 @@ import { mcp } from '@better-auth/mcp';
 import { cimd } from '@better-auth/cimd';
 import { fetchClientMetadataResource } from '@better-auth/cimd/node';
 import { verifyOAuthQueryParams } from '@better-auth/oauth-provider';
+import { GEMINI_CLIENT_ORIGIN } from './client-tools.js';
 
 type ProviderCredentials = { clientId: string; clientSecret: string };
 
@@ -219,7 +220,6 @@ export interface HostedAuth {
 }
 
 // Gemini's client document lives on one Google origin and its signing keys on another.
-const GEMINI_CLIENT_ORIGIN = 'https://accountlinking.google.com';
 const GEMINI_CLIENT_KEYS =
   'https://www.gstatic.com/account-linking/.well-known/client-assertion-signature-verification-key.json';
 

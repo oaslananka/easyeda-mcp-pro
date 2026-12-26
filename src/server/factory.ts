@@ -24,6 +24,7 @@ import { RemoteGateway } from '../remote/gateway.js';
 import { maybeLoadBundledSkills } from './skills.js';
 import { registerReadonlyAppIfEnabled } from './apps.js';
 import { createHostedToolObserver, type HostedUsageStore } from '../cloud/usage.js';
+import { hostedClientTools } from '../cloud/client-tools.js';
 
 import { LcscClient } from '../vendors/lcsc/client.js';
 import { JlcpcbClient } from '../vendors/jlcpcb/client.js';
@@ -39,6 +40,12 @@ export interface CreateServerOptions {
   hostedUsage?: HostedUsageStore;
 }
 
+/** The part of the SDK's request context a session server depends on. */
+export interface SessionServerContext {
+  /** Set only after the bearer token was verified. */
+  authInfo?: { clientId: string };
+}
+
 export interface McpServerInstance {
   server: McpServer;
   registry: ToolRegistry;
@@ -47,7 +54,7 @@ export interface McpServerInstance {
   context: ToolContext;
   storage?: Storage;
   bridge: BridgeManager | CdpBridgeManager;
-  createSessionServer: () => McpServer;
+  createSessionServer: (request?: SessionServerContext) => McpServer;
   startStdio: () => Promise<void>;
   shutdown: () => Promise<void>;
 }
@@ -198,7 +205,10 @@ export async function createServer(
   const skillCatalog = await maybeLoadBundledSkills(config.MCP_SKILLS_ENABLED);
 
   const hostedObserver = hostedToolObserver(config, options);
-  const createSessionServer = (): McpServer => {
+  const createSessionServer = (request?: SessionServerContext): McpServer => {
+    const only = options.hostedOAuthResource
+      ? hostedClientTools(request?.authInfo?.clientId)
+      : undefined;
     const sessionServer = new McpServer(
       {
         name: 'easyeda-mcp-pro',
@@ -215,11 +225,12 @@ export async function createServer(
       },
     );
 
-    if (hostedObserver) registry.registerAllOnServer(sessionServer, context, hostedObserver);
+    if (only) registry.registerAllOnServer(sessionServer, context, hostedObserver, only);
+    else if (hostedObserver) registry.registerAllOnServer(sessionServer, context, hostedObserver);
     else registry.registerAllOnServer(sessionServer, context);
     registerProjectResourcesAndPrompts(sessionServer, context);
     skillCatalog?.attach(sessionServer);
-    registerReadonlyAppIfEnabled(sessionServer, config.MCP_APPS_ENABLED, {
+    registerReadonlyAppIfEnabled(sessionServer, config.MCP_APPS_ENABLED && !only, {
       hostedOAuthResource: options.hostedOAuthResource,
       observeResult: hostedObserver,
     });
