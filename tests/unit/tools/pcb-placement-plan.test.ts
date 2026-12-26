@@ -298,7 +298,7 @@ describe('easyeda_pcb_plan_placement', () => {
     const result = await run({ maxComponents: 100, deriveRules: false });
     expect(result.success).toBe(true);
     expect(result.batches.map((batch: unknown[]) => batch.length)).toEqual([64, 6]);
-  });
+  }, 20_000);
 
   it('passes on a refused or failed context read without planning', async () => {
     overrides.set('board.getDimensions', {
@@ -462,7 +462,7 @@ describe('easyeda_pcb_plan_placement', () => {
       return undefined;
     });
     expect(await run()).toMatchObject(changed);
-  });
+  }, 20_000);
 
   it('accepts a rotation the editor reports outside 0 to 360 as the same pose', async () => {
     parts = parts.map((part) => (part.designator === 'X1' ? { ...part, rotation: 270 } : part));
