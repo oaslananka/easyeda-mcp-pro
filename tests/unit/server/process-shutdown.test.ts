@@ -50,6 +50,23 @@ describe('process shutdown', () => {
     await expect(done).resolves.toEqual([0]);
   });
 
+  it('ends the process itself when no exit function is given', async () => {
+    const { signals, exited, run } = setup();
+    const exit = vi.spyOn(process, 'exit').mockImplementation((code) => {
+      exited.emit('exit', code);
+      return undefined as never;
+    });
+    try {
+      exitOnShutdownRequest({ shutdown: run, signals });
+      const done = once(exited, 'exit');
+      signals.emit('SIGTERM');
+
+      await expect(done).resolves.toEqual([0]);
+    } finally {
+      exit.mockRestore();
+    }
+  });
+
   it('still exits when shutdown fails', async () => {
     const { signals, exited, exit, run } = setup(async () => {
       throw new Error('storage is busy');

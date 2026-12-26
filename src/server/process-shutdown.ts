@@ -29,7 +29,9 @@ export function exitOnShutdownRequest({
       .catch((error: unknown) => {
         process.stderr.write(`Shutdown error: ${String(error)}\n`);
       })
-      .finally(() => exit(0));
+      .finally(() => {
+        exit(0);
+      });
   };
 
   signals.once('SIGINT', stop);
