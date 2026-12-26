@@ -17,7 +17,7 @@ export interface ProjectOperations {
 
 type Data = Record<string, unknown>;
 type Document = { documentId: string; type: 'schematic' | 'pcb' | 'panel'; tabId: string | null };
-type Tab = { tabId?: unknown; title?: unknown; data?: unknown };
+export type Tab = { tabId?: unknown; title?: unknown; data?: unknown };
 const MAX_PROJECTS = 250;
 const MAX_TEAMS = 24;
 
@@ -29,7 +29,7 @@ function id(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
-function tabsFrom(tree: unknown): Tab[] | undefined {
+export function tabsFrom(tree: unknown): Tab[] | undefined {
   const out: Tab[] = [];
   const visit = (node: unknown, depth: number): boolean => {
     const entry = object(node);

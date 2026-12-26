@@ -499,6 +499,24 @@ describe('DRC/ERC Tools', () => {
     );
   });
 
+  it('reads nets and components from the same focused page', async () => {
+    const tool = registry.get('easyeda_semantic_erc_auto');
+    bridgeCall.mockImplementation(async (method: string) =>
+      method === 'schematic.listComponents' ? { total: 0, items: [] } : [],
+    );
+
+    await tool?.handler(context, { projectId: 'proj-auto' });
+
+    // Without the scope, parts of another open board are validated as well.
+    expect(bridgeCall).toHaveBeenCalledWith('schematic.listComponents', {
+      projectId: 'proj-auto',
+      limit: 500,
+      offset: 0,
+      scope: 'focused',
+      allPages: false,
+    });
+  });
+
   it('keeps the top-level live review unpassed when requested datasheet evidence is UNKNOWN', async () => {
     const tool = registry.get('easyeda_semantic_erc_auto');
     if (!tool) throw new Error('auto ERC not registered');

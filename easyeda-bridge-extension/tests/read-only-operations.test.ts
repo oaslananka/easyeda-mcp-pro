@@ -460,6 +460,48 @@ describe('read-only dispatcher operations', () => {
     });
   });
 
+  it('reads the BOM from the focused page of a one-page schematic', async () => {
+    const listComponents = vi.fn(async () => ({
+      items: [{ reference: 'R1', value: '10k', footprint: '0603', lcsc: 'C1' }],
+    }));
+    const operations = createReadOnlyOperations(
+      createDependencies({
+        callFirst: vi.fn(async ([path]: string[]) => {
+          if (path !== 'DMT_Schematic.getCurrentSchematicInfo') throw new Error(path);
+          return { uuid: 's1', name: 'Main', page: [{ uuid: 'p1', name: 'P1' }] };
+        }),
+        schematicComponentInspection: { listComponents },
+      }) as any,
+    );
+    await expect(operations.generateBom({})).resolves.toMatchObject([
+      { reference: 'R1', quantity: 1 },
+    ]);
+    await expect(operations.validateBom()).resolves.toMatchObject({ totalParts: 1 });
+    expect(listComponents.mock.calls).toEqual([
+      [undefined, 0, false],
+      [undefined, 0, false],
+    ]);
+  });
+
+  it('does not read any part when the open pages belong to different schematics', async () => {
+    const listComponents = vi.fn(async () => ({ items: [] }));
+    const operations = createReadOnlyOperations(
+      createDependencies({
+        callFirst: vi.fn(async ([path]: string[]) => {
+          if (path !== 'DMT_Schematic.getAllSchematicsInfo') return undefined;
+          return [
+            { uuid: 's1', name: 'Main' },
+            { uuid: 's2', name: 'Power' },
+          ];
+        }),
+        schematicComponentInspection: { listComponents },
+      }) as any,
+    );
+    await expect(operations.generateBom({})).rejects.toThrow('BOM_SCHEMATIC_NOT_FOCUSED');
+    await expect(operations.validateBom()).rejects.toThrow('BOM_SCHEMATIC_NOT_FOCUSED');
+    expect(listComponents).not.toHaveBeenCalled();
+  });
+
   it('counts a real two-unit schematic device as one physical BOM component', async () => {
     const units = [
       {

@@ -149,6 +149,18 @@ function matchesLcscPart<T extends { lcsc: string }>(part: T | null, requested: 
   );
 }
 
+const BOM_ERROR_CODES = [
+  'BOM_IDENTITY_AMBIGUOUS',
+  'BOM_SCHEMATIC_NOT_FOCUSED',
+  'BOM_OTHER_SCHEMATIC_OPEN',
+  'BOM_PAGES_NOT_OPEN',
+];
+
+function bomErrorCode(message: string): { error_code?: string } {
+  const code = BOM_ERROR_CODES.find((candidate) => message.startsWith(`${candidate}:`));
+  return code ? { error_code: code } : {};
+}
+
 function registerBomCoreTools(
   registry: { register: (def: ToolDefinition) => void },
   _config: EnvConfig,
@@ -157,7 +169,7 @@ function registerBomCoreTools(
     name: 'easyeda_bom_generate',
     title: 'Generate BOM',
     description:
-      'Generate a bill of materials for the project with grouping and formatting options.',
+      'Generate a bill of materials for the current schematic with grouping and formatting options. In a project with several schematics, focus a page of the one to list.',
     profile: 'core',
     evidence: ['official-docs'],
     risk: 'low',
@@ -237,11 +249,7 @@ function registerBomCoreTools(
           entries: [],
           total_entries: 0,
           not_available: true,
-          ...(message.startsWith('BOM_IDENTITY_AMBIGUOUS:')
-            ? {
-                error_code: 'BOM_IDENTITY_AMBIGUOUS',
-              }
-            : {}),
+          ...bomErrorCode(message),
           error: message,
         };
       }

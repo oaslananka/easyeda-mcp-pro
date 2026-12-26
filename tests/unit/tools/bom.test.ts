@@ -385,6 +385,26 @@ describe('BOM Tools Sourcing & Validate', () => {
       expect(tool?.outputSchema.safeParse(result).success).toBe(true);
     });
 
+    it.each(['BOM_SCHEMATIC_NOT_FOCUSED', 'BOM_OTHER_SCHEMATIC_OPEN', 'BOM_PAGES_NOT_OPEN'])(
+      'passes on the page scope refusal %s with its instruction',
+      async (code) => {
+        const tool = registry.get('easyeda_bom_generate');
+        bridgeCall.mockRejectedValue(new Error(`${code}: open these pages and retry: P2`));
+        const result = await tool?.handler(context, {
+          projectId: 'proj-1',
+          format: 'json',
+          groupBy: 'value',
+        });
+        expect(result).toMatchObject({
+          not_available: true,
+          total_entries: 0,
+          error_code: code,
+          error: `${code}: open these pages and retry: P2`,
+        });
+        expect(tool?.outputSchema.safeParse(result).success).toBe(true);
+      },
+    );
+
     it('returns not_available when the bridge call fails', async () => {
       const tool = registry.get('easyeda_bom_generate');
       bridgeCall.mockRejectedValue(new Error('no active project'));

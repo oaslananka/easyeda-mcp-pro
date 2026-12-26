@@ -1,3 +1,4 @@
+import { resolveBomPageScope } from './bom-page-scope.js';
 import type { ApiRuntime } from './api-runtime.js';
 import type { SchematicComponentInspectionOperations } from './schematic-component-inspection.js';
 import type { SchematicInspectionOperations } from './schematic-inspection.js';
@@ -267,19 +268,27 @@ function createBomGroup(component: any) {
   };
 }
 
+async function readPhysicalBomComponents(
+  dependencies: ReadOnlyOperationsDependencies,
+): Promise<ReturnType<typeof physicalBomComponents>> {
+  const scope = await resolveBomPageScope(dependencies.callFirst);
+  const result = (await dependencies.schematicComponentInspection.listComponents(
+    undefined,
+    0,
+    scope.allPages,
+  )) as { items: Parameters<typeof physicalBomComponents>[0] };
+  scope.assertRead(result.items.length);
+  return physicalBomComponents(result.items.filter((component) => component.addIntoBom !== false));
+}
+
 async function generateBom(
   dependencies: ReadOnlyOperationsDependencies,
   params: Record<string, unknown>,
 ): Promise<unknown> {
-  const result = (await dependencies.schematicComponentInspection.listComponents()) as {
-    items: any[];
-  };
   const groupBy = params.groupBy || 'value';
   const groups = new Map<string, ReturnType<typeof createBomGroup>>();
 
-  for (const component of physicalBomComponents(
-    result.items.filter((component) => component.addIntoBom !== false),
-  )) {
+  for (const component of await readPhysicalBomComponents(dependencies)) {
     const key = bomGroupKey(component, groupBy);
     const group = groups.get(key) ?? createBomGroup(component);
     if (!groups.has(key)) groups.set(key, group);
@@ -453,13 +462,8 @@ export function createReadOnlyOperations(
     },
 
     async validateBom() {
-      const result = (await dependencies.schematicComponentInspection.listComponents()) as {
-        items: any[];
-      };
       return {
-        totalParts: physicalBomComponents(
-          result.items.filter((component) => component.addIntoBom !== false),
-        ).length,
+        totalParts: (await readPhysicalBomComponents(dependencies)).length,
         missing: [],
         obsolete: [],
         alternates: [],
