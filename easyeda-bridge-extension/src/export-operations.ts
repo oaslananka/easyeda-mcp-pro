@@ -384,6 +384,35 @@ export function createExportOperations({
     return normalizeBinaryResult(result, fileType === 'obj' ? 'board.obj' : 'board.step');
   }
 
+  // Keep equal to MAX_ARCHIVE in src/pcb-3d-preview/archive.ts of the server.
+  const MAX_PREVIEW_ARCHIVE_BYTES = 3 * 1024 * 1024;
+
+  async function exportPreviewArchive(componentModels: boolean): Promise<unknown> {
+    const result = await callFirst(
+      [p + 'get3DFile'],
+      'board-3d-preview',
+      'obj',
+      componentModels ? ['Component Model'] : ['Silkscreen', 'Wire In Signal Layer'],
+      'Parts',
+      false,
+    );
+    if (!isBlobLike(result) || !Number.isSafeInteger(result.size) || result.size <= 0) {
+      throw createBridgeError(
+        'EXPORT_NOT_AVAILABLE',
+        'Native OBJ export is unavailable for the focused PCB.',
+        'Check that the PCB has an outline, then retry.',
+      );
+    }
+    if (result.size > MAX_PREVIEW_ARCHIVE_BYTES) {
+      throw createBridgeError(
+        'PAYLOAD_TOO_LARGE',
+        `Native OBJ export is ${result.size} bytes; the 3D preview accepts ${MAX_PREVIEW_ARCHIVE_BYTES}.`,
+        'Use the regular 3D export for this board.',
+      );
+    }
+    return normalizeBinaryResult(result, 'board-3d-preview.zip');
+  }
+
   async function preview3d(params: Record<string, unknown>): Promise<unknown> {
     const projectId = requireProjectId(params, '3D preview');
     const pcbId = typeof params.pcbId === 'string' ? params.pcbId.trim() : '';
@@ -405,32 +434,24 @@ export function createExportOperations({
       projectId,
       async () => {
         await verifyFocus();
-        const result = await callFirst(
-          [p + 'get3DFile'],
-          'board-3d-preview',
-          'obj',
-          ['Component Model'],
-          'Parts',
-          false,
-        );
-        if (
-          !isBlobLike(result) ||
-          !Number.isSafeInteger(result.size) ||
-          result.size <= 0 ||
-          result.size > 700 * 1024
-        ) {
-          throw createBridgeError(
-            'EXPORT_NOT_AVAILABLE',
-            'Native OBJ export is unavailable or exceeds the preview budget.',
-            'Check the board outline and model export; use regular 3D export for larger boards.',
-          );
+        let componentModels = params.componentModels !== false;
+        let binary: unknown;
+        try {
+          binary = await exportPreviewArchive(componentModels);
+        } catch (error) {
+          // Retried here because the hosted relay does not pass error codes to the server.
+          if (!componentModels || !isRecord(error) || error.code !== 'PAYLOAD_TOO_LARGE') {
+            throw error;
+          }
+          componentModels = false;
+          binary = await exportPreviewArchive(false);
         }
-        const binary = await normalizeBinaryResult(result, 'board-3d-preview.zip');
         await verifyFocus();
         return {
           ...(binary as Record<string, unknown>),
           projectId,
           pcbId,
+          componentModels,
           autoGenerateModels: false,
         };
       },

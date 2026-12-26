@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { pcb3dPreviewTool as tool } from '../../../src/tools/L1_pcb_3d_preview.js';
 import { getRequiredToolScopes, remoteRiskForTool } from '../../../src/tools/registry.js';
 import type { ToolContext } from '../../../src/tools/types.js';
-import { renderNativeObjPreview } from '../../../src/pcb-3d-preview/index.js';
+import { PreviewBudgetError, renderNativeObjPreview } from '../../../src/pcb-3d-preview/index.js';
 
 const OBJ = [
   'mtllib board.mtl',
@@ -157,8 +157,89 @@ describe('exported PCB geometry preview', () => {
   });
 });
 
+describe('exported PCB geometry budget', () => {
+  const mesh = (vertices: number, faces: number) =>
+    ['mtllib board.mtl', 'v 1 0 0\nv 0 1 0', ...Array(vertices).fill('v 0 0 0')]
+      .concat('f 1 2 3', Array(faces - 1).fill('f 1 1 1'))
+      .join('\n');
+
+  it('renders a mesh above the former limit of 100,000 vertices and faces', () => {
+    expect(renderNativeObjPreview(payload(mesh(100_001, 100_001)), 'isometric')).toMatchObject({
+      vertexCount: 100_003,
+      triangleCount: 100_001,
+    });
+  });
+
+  it.each([
+    ['too many vertices', () => payload(mesh(250_001, 1))],
+    ['too many faces', () => payload(mesh(1, 250_001))],
+    ['too much text', () => payload(`${OBJ}\n#${' '.repeat(16 * 1024 * 1024)}`)],
+    [
+      'a too large archive',
+      () => ({ base64: 'A'.repeat(4 * 1024 * 1024 + 4), byteLength: 3 * 1024 * 1024 + 3 }),
+    ],
+  ])('separates %s from invalid geometry', (_label, build) => {
+    expect(() => renderNativeObjPreview(build(), 'isometric')).toThrow(PreviewBudgetError);
+  });
+
+  it('does not report a missing export as too large', () => {
+    expect(() => renderNativeObjPreview({}, 'isometric')).not.toThrow(PreviewBudgetError);
+    expect(() => renderNativeObjPreview({}, 'isometric')).toThrow(/unavailable/);
+  });
+});
+
 describe('PCB preview MCP contract', () => {
   const input = tool.inputSchema.parse({ projectId: 'p', pcbId: 'b' });
+  const run = async (call: ReturnType<typeof vi.fn>) =>
+    tool.outputSchema.parse(
+      await tool.handler({ bridge: { call } } as unknown as ToolContext, input),
+    );
+  const proof = { projectId: 'p', pcbId: 'b', autoGenerateModels: false };
+  const failure = (code: string) => Object.assign(new Error('refused'), { code });
+
+  it('reports component models that the extension left out', async () => {
+    const call = vi.fn().mockResolvedValue({ ...payload(), ...proof, componentModels: false });
+    const result = await run(call);
+    expect(result).toMatchObject({ preview_generated: true, component_models_included: false });
+    expect(result.warnings[0]).toMatch(/left out/);
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks for a preview without component models when the mesh is too large to render', async () => {
+    const call = vi
+      .fn()
+      .mockResolvedValueOnce({ ...payload(`${OBJ}\n#${' '.repeat(16 * 1024 * 1024)}`), ...proof })
+      .mockResolvedValueOnce({ ...payload(), ...proof, componentModels: false });
+    const result = await run(call);
+    expect(result).toMatchObject({ preview_generated: true, component_models_included: false });
+    expect(result.warnings[0]).toMatch(/left out/);
+    expect(call.mock.calls.map(([, params]) => params)).toEqual([
+      { projectId: 'p', pcbId: 'b' },
+      { projectId: 'p', pcbId: 'b', componentModels: false },
+    ]);
+  });
+
+  it('says so when the board is too large even without models', async () => {
+    const call = vi.fn().mockRejectedValue(failure('PAYLOAD_TOO_LARGE'));
+    await expect(run(call)).resolves.toMatchObject({
+      preview_generated: false,
+      not_available: true,
+      error_code: 'PREVIEW_TOO_LARGE',
+    });
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['DOCUMENT_NOT_FOCUSED', 'DOCUMENT_NOT_FOCUSED'],
+    ['EXPORT_NOT_AVAILABLE', undefined],
+  ])('does not retry after %s', async (code, expected) => {
+    const call = vi.fn().mockRejectedValue(failure(code));
+    const result = await run(call);
+    expect(result).toMatchObject({ preview_generated: false, not_available: true });
+    expect(result.error_code).toBe(expected);
+    expect(call).toHaveBeenCalledTimes(1);
+  });
+
   it('keeps export authorization and returns an image from scoped native bytes', async () => {
     const call = vi
       .fn()
@@ -177,6 +258,7 @@ describe('PCB preview MCP contract', () => {
       preview_generated: true,
       native_capture: false,
       model_coverage: 'unverified',
+      component_models_included: true,
     });
     expect(tool.imageContent?.(result)).toEqual([
       { data: result.image_base64, mimeType: 'image/png' },
