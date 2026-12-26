@@ -18,7 +18,11 @@ import {
   type NetValidationEntry,
   type PinValidationMetadata,
 } from '../net-validation/schema.js';
-import { classifyNetType, classifyPinElectricalType } from '../net-validation/pin-classifier.js';
+import {
+  classifyNetType,
+  classifyPinElectricalType,
+  hasUsefulNativePinTypes,
+} from '../net-validation/pin-classifier.js';
 import { analyzePowerTree } from '../power-tree/index.js';
 import {
   classifyPostWriteQa,
@@ -88,10 +92,12 @@ async function extractLiveSemanticNetlist(
       continue; // ordinary inferred ERC still runs best-effort
     }
     if (pins.length === 0) pinReadFailures++;
+    const useNative = hasUsefulNativePinTypes(pins.map((p) => p.pinType));
     const devicePins: PinValidationMetadata[] = pins.map((p) => ({
       pin: p.pinNumber,
       name: p.pinName,
-      electricalType: classifyPinElectricalType(p.pinName, p.pinType) ?? 'passive',
+      electricalType:
+        classifyPinElectricalType(p.pinName, useNative ? p.pinType : undefined) ?? 'passive',
     }));
     devices.push({ id: c.reference, ref: c.reference, pins: devicePins });
   }
@@ -691,7 +697,7 @@ function registerDrcErcTools(
             'Live schematic component or pin inventory incomplete; no datasheet review.',
           );
         }
-        const result = validateNets({ nets, devices });
+        const result = validateNets({ nets, devices, pinTypesInferred: true });
         const errors = result.errors.map(mapSemanticIssue);
         const warnings = result.warnings.map(mapSemanticIssue);
         const review =

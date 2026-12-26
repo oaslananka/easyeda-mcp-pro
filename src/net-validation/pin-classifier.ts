@@ -32,7 +32,9 @@ const NO_CONNECT_RE = /^(NC|N\.C\.|DNC|DO ?NOT ?CONNECT)$/i;
 const POWER_OUTPUT_RE = /^V(OUT|DDOUT)\b/i;
 const POWER_INPUT_RE =
   /^(GND|VSS|AGND|DGND|PGND|GNDA|GNDD|GNDP|VCC|VDD|VBAT|VIN|AVCC|AVDD|VPP|VDDIO|VDDA|VSSA)\b/i;
-const BIDIRECTIONAL_HINT_RE = /^(SDA|DATA|DQ\d*|IO\d*)\b/i;
+// TXD/RXD belong here because the name does not fix the direction: TXD is an
+// output on a microcontroller but an input on a CAN or RS-485 transceiver.
+const BIDIRECTIONAL_HINT_RE = /^(SDA|SCL|DATA|DQ\d*|IO\d*|GPIO\d*|TXD?\d*|RXD?\d*)\b/i;
 const OUTPUT_RE = /OUT/i;
 // Two separate patterns rather than one combined alternation: a named
 // control-signal prefix (anchored) OR "IN" appearing anywhere (unanchored,
@@ -57,6 +59,15 @@ const NATIVE_PIN_TYPE_MAP: Record<string, PinElectricalType> = {
   NC: 'no_connect',
   NO_CONNECT: 'no_connect',
 };
+
+/**
+ * Whether the native pin types of one component carry information. Many library
+ * symbols, such as resistors, LEDs and ESD arrays, mark every pin "IN". No part
+ * consists of inputs only, so one type on every pin is a library default.
+ */
+export function hasUsefulNativePinTypes(nativePinTypes: Array<string | undefined>): boolean {
+  return new Set(nativePinTypes.map((type) => (type ?? '').trim().toUpperCase())).size > 1;
+}
 
 /**
  * Best-effort electrical-type classification for a single pin. Returns

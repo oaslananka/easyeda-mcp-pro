@@ -1,7 +1,7 @@
 /**
  * Net validation — wire-name and topology validation rules.
  *
- * Implements 17 validation rules that operate on {@link NetValidationInput}
+ * Implements 18 validation rules that operate on {@link NetValidationInput}
  * and produce structured {@link NetValidationIssue}s.
  *
  * Rules:
@@ -833,7 +833,7 @@ function checkPowerConflicts(input: NetValidationInput): NetValidationIssue[] {
 // ── Semantic ERC: passive-only signal nets ─────────────────────────────────
 
 function checkPassiveOnlySignalNets(input: NetValidationInput): NetValidationIssue[] {
-  if (!hasSemanticMetadata(input)) return [];
+  if (!hasSemanticMetadata(input) || input.pinTypesInferred) return [];
   const issues: NetValidationIssue[] = [];
 
   for (const net of input.nets) {
@@ -1012,6 +1012,65 @@ function checkVoltageMismatches(input: NetValidationInput): NetValidationIssue[]
   return issues;
 }
 
+// ── Semantic ERC: I2C pull-ups ─────────────────────────────────────────────
+
+const I2C_LINE_RE = /(^|_)(SDA|SCL)[0-9]*$/i;
+
+function isResistor(node: ResolvedSemanticNode): boolean {
+  return (
+    node.device?.category?.toLowerCase() === 'resistor' || /^R[A-Z]?[0-9]/i.test(node.displayRef)
+  );
+}
+
+/**
+ * A resistor from this net to anything but ground. A resistor to a signal net
+ * also counts: it may be a series resistor with the pull-up on its far side.
+ */
+function hasPullUpCandidate(input: NetValidationInput, net: NetValidationEntry): boolean {
+  return resolveSemanticNodes(input, net).some(
+    (node) =>
+      isResistor(node) &&
+      input.nets.some(
+        (other) =>
+          other.id !== net.id &&
+          other.type !== 'ground' &&
+          other.nodes.some((far) => normalizeKey(far.deviceRef) === normalizeKey(node.deviceRef)),
+      ),
+  );
+}
+
+function checkMissingI2cPullUps(input: NetValidationInput): NetValidationIssue[] {
+  if (!hasSemanticMetadata(input)) return [];
+  const issues: NetValidationIssue[] = [];
+
+  for (const net of input.nets) {
+    if (net.type !== 'signal') continue;
+    const signalNodes = resolveSemanticNodes(input, net).filter(
+      (node) => isActiveDriver(node.electricalType) || node.electricalType === 'open_drain',
+    );
+    const isI2cLine =
+      I2C_LINE_RE.test(net.name) || signalNodes.some((n) => I2C_LINE_RE.test(n.pinName ?? n.pin));
+    const parts = [...new Set(signalNodes.map((node) => node.displayRef))];
+    if (!isI2cLine || parts.length < 2 || hasPullUpCandidate(input, net)) continue;
+
+    issues.push(
+      netWarning(
+        NetValidationCode.NetMissingPullUp,
+        `I2C net "${net.name}" connects ${parts.join(', ')} but has no pull-up resistor`,
+        {
+          netName: net.name,
+          componentRef: parts[0],
+          remediationHint:
+            'Add a pull-up resistor from this line to the I2C supply, or confirm that one of the connected modules already provides it. Ignore this if the pins are used for SPI.',
+          details: { parts },
+        },
+      ),
+    );
+  }
+
+  return issues;
+}
+
 // ── Combine helper ─────────────────────────────────────────────────────────
 
 type RuleFn = (input: NetValidationInput) => NetValidationIssue[];
@@ -1034,6 +1093,7 @@ const RULES: RuleFn[] = [
   checkRequiredPowerPins,
   checkMissingDecoupling,
   checkVoltageMismatches,
+  checkMissingI2cPullUps,
 ];
 
 // ── Main entry point ───────────────────────────────────────────────────────
@@ -1041,7 +1101,7 @@ const RULES: RuleFn[] = [
 /**
  * Run all net validation rules against an input net list.
  *
- * Orchestrates 10 rules:
+ * Orchestrates 18 rules:
  *  1. Floating nets            — error if net has zero nodes
  *  2. Duplicate names          — error if multiple nets share a name
  *  3. Accidental shorts        — error if one device pin belongs to multiple nets
@@ -1059,6 +1119,7 @@ const RULES: RuleFn[] = [
  * 15. Required power pins      — error if required pins are missing/miswired
  * 16. Decoupling expectation   — warning if required local decoupling is absent
  * 17. Voltage mismatch         — error if expected pin voltage conflicts with net voltage
+ * 18. Missing I2C pull-up      — warning if an I2C line between parts has no resistor
  */
 export function validateNets(input: NetValidationInput): NetValidationResult {
   const errors: NetValidationIssue[] = [];

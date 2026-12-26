@@ -359,6 +359,72 @@ describe('drivers that share a net', () => {
   });
 });
 
+describe('passive-only signal nets', () => {
+  it('are reported for declared pin types but not for inferred ones', () => {
+    const input = {
+      nets: [
+        {
+          id: 'n',
+          name: 'LED_A',
+          type: 'signal' as const,
+          nodes: ['R1', 'LED1'].map((deviceRef) => ({ deviceRef, pin: '1' })),
+        },
+      ],
+      devices: ['R1', 'LED1'].map((ref) => ({
+        id: ref,
+        ref,
+        pins: [{ pin: '1', electricalType: 'passive' as const }],
+      })),
+    };
+    const passiveOnly = (pinTypesInferred?: boolean) =>
+      validateNets({ ...input, pinTypesInferred }).warnings.filter(
+        (w) => w.code === NetValidationCode.NetPassiveOnly,
+      );
+    expect(passiveOnly()).toHaveLength(1);
+    expect(passiveOnly(true)).toEqual([]);
+  });
+});
+
+describe('I2C pull-ups', () => {
+  type Net = [name: string, type: 'signal' | 'power' | 'ground', ...nodes: string[]];
+  const warned = (pinName: string, ...nets: Net[]) =>
+    validateNets({
+      nets: nets.map(([name, type, ...nodes]) => ({
+        id: name,
+        name,
+        type,
+        nodes: nodes.map((node) => {
+          const [deviceRef = '', pin = ''] = node.split('.');
+          return { deviceRef, pin };
+        }),
+      })),
+      devices: ['U1', 'U2'].map((ref) => ({
+        id: ref,
+        ref,
+        pins: [{ pin: '1', name: pinName, electricalType: 'bidirectional' as const }],
+      })),
+    })
+      .warnings.filter((w) => w.code === NetValidationCode.NetMissingPullUp)
+      .map((w) => w.netName);
+
+  it('recognizes the line by its net name or by a pin name', () => {
+    expect(warned('IO1', ['I2C_SDA', 'signal', 'U1.1', 'U2.1'])).toEqual(['I2C_SDA']);
+    expect(warned('SCL', ['NET7', 'signal', 'U1.1', 'U2.1'])).toEqual(['NET7']);
+    expect(warned('IO1', ['DATA_READY', 'signal', 'U1.1', 'U2.1'])).toEqual([]);
+  });
+
+  it('accepts a resistor to a supply or in series, but not one to ground', () => {
+    const line: Net = ['SDA', 'signal', 'U1.1', 'U2.1', 'R1.1'];
+    expect(warned('SDA', line, ['3V3', 'power', 'R1.2'])).toEqual([]);
+    expect(warned('SDA', line, ['SDA_EXT', 'signal', 'R1.2'])).toEqual([]);
+    expect(warned('SDA', line, ['GND', 'ground', 'R1.2'])).toEqual(['SDA']);
+  });
+
+  it('ignores a line that reaches only one part', () => {
+    expect(warned('SDA', ['SDA', 'signal', 'U1.1', 'J1.1'])).toEqual([]);
+  });
+});
+
 describe('semantic ERC', () => {
   it('detects active output contention on a signal net', () => {
     const result = validateNets({

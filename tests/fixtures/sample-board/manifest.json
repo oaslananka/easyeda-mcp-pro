@@ -28,9 +28,9 @@
       "id": "i2c-sda-no-pullup",
       "where": "I2C_SDA",
       "fault": "SCL has a pull-up (R5) but SDA has none.",
-      "detection": "caller-declared-rule",
+      "detection": "default",
       "tool": "easyeda_semantic_erc_auto",
-      "evidence": "Reported only when datasheetConstraints declares a required pull on U3 pin 4"
+      "evidence": "NET_MISSING_PULL_UP on I2C_SDA"
     },
     {
       "id": "r7-no-part-number",
@@ -57,24 +57,5 @@
       "evidence": "3 clearance errors with one cause; there were 0 errors before the fault was planted"
     }
   ],
-  "knownFalseFindings": [
-    {
-      "tool": "easyeda_semantic_erc_auto",
-      "code": "NET_FLOATING_INPUT",
-      "net": "LED2_A",
-      "why": "The library symbols mark the pins of R7 and LED2 as inputs although both parts are passive."
-    },
-    {
-      "tool": "easyeda_semantic_erc_auto",
-      "code": "NET_PASSIVE_ONLY",
-      "net": "UART_RX",
-      "why": "The ESP32 pin name RXD is not recognized, so the pin counts as passive."
-    },
-    {
-      "tool": "easyeda_semantic_erc_auto",
-      "code": "NET_PASSIVE_ONLY",
-      "net": "UART_TX",
-      "why": "The ESP32 pin name TXD is not recognized, so the pin counts as passive."
-    }
-  ]
+  "knownFalseFindings": []
 }
