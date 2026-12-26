@@ -250,7 +250,7 @@
     },
     "easyeda_pcb_3d_preview": {
       "inputSchema": "39cc366d711052f1fe3b2655015e17561fd614c1fe245ff5753995c2255284c4",
-      "outputSchema": "f1ae597b33cf5f37741743f8be863e929e32affdf5b35b9141044f7cbe896084",
+      "outputSchema": "113a908377104820233418f2a9b5b45cf7db8b1bc9de5e4563065ebd7f5ae4f7",
       "annotations": "73a3e8d549eea999d3de31ff52b0e27d51638d6060a922263264427c67a8cbb4"
     },
     "easyeda_pcb_add_region": {

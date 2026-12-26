@@ -138,7 +138,7 @@ With a matching server and extension, focus the intended PCB and call
 `view: "isometric"` or `"underside"`. The tool returns an MCP PNG image
 rendered on the CPU from EasyEDA's native OBJ/MTL export, without editing the
 design or writing files. The beta native export format was verified with
-EasyEDA Pro 4.1.105 on Ubuntu 24.04. Other versions and platforms are not
+EasyEDA Pro 4.1.105 on Ubuntu 24.04 and with the web editor 4.1.140. Other versions and platforms are not
 live-verified for this preview.
 
 The operation requires export permission, including normal remote export
@@ -148,10 +148,15 @@ can still contain placeholder or missing models. Model coverage remains
 unverified. The preview does not establish component body dimensions,
 collision clearance or manufacturing readiness.
 
-The renderer accepts the bounded two-entry native OBJ/MTL ZIP format (700 KiB
-compressed, 8 MiB uncompressed, triangular geometry, opaque materials).
-Unsupported, oversized or unavailable exports return an explicit unavailable
-result; use regular 3D export and external CAD inspection as appropriate.
+The renderer accepts the bounded two-entry native OBJ/MTL ZIP format (3 MiB
+compressed, 16 MiB uncompressed, triangular geometry, opaque materials). The
+connection can lower the compressed limit: over the hosted relay it is about
+600 KiB by default. If the full geometry is too large, the preview is rendered
+without component models: board, silkscreen and copper wires only. The result
+then has `component_models_included: false` and a warning.
+Unsupported or unavailable exports, and boards that are too large even without
+models, return an explicit unavailable result; use regular 3D export and
+external CAD inspection as appropriate.
 
 ### Why there is no automatic native 3D capture claim
 

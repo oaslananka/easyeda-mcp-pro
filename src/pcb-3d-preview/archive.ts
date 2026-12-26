@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 import { crc32, inflateRawSync } from 'node:zlib';
+import { overBudget } from './budget.js';
 
 // This is deliberately a narrow reader for EasyEDA's native two-file OBJ export,
 // not a general archive extractor. No entry is ever written to disk.
-const MAX_ARCHIVE = 700 * 1024;
-const MAX_INFLATED = 8 * 1024 * 1024;
+// Keep MAX_ARCHIVE equal to MAX_PREVIEW_ARCHIVE_BYTES in the bridge extension.
+const MAX_ARCHIVE = 3 * 1024 * 1024;
+const MAX_INFLATED = 16 * 1024 * 1024;
 const MAX_MATERIAL = 128 * 1024;
 
 interface Entry {
@@ -28,9 +30,8 @@ function requireRange(buffer: Buffer, offset: number, size: number, limit = buff
 function decodePayload(value: unknown): Buffer {
   const payload = value as { base64?: unknown; byteLength?: unknown } | null;
   const encoded = payload?.base64;
-  if (typeof encoded !== 'string' || encoded.length > Math.ceil(MAX_ARCHIVE / 3) * 4) {
-    throw new Error('Native OBJ export is unavailable or exceeds the preview archive budget.');
-  }
+  if (typeof encoded !== 'string') throw new Error('Native OBJ export is unavailable.');
+  if (encoded.length > Math.ceil(MAX_ARCHIVE / 3) * 4) overBudget('OBJ archive');
   const bytes = Buffer.from(encoded, 'base64');
   if (
     bytes.length < 22 ||
@@ -86,10 +87,11 @@ function readCentralEntry(bytes: Buffer, start: number, end: number): [Entry, nu
     (entry.flags !== 0 && entry.flags !== 0x800) ||
     (entry.method !== 0 && entry.method !== 8) ||
     entry.size === 0 ||
-    entry.size > (name.endsWith('.mtl') ? MAX_MATERIAL : MAX_INFLATED) ||
+    (name.endsWith('.mtl') && entry.size > MAX_MATERIAL) ||
     entry.compressed === 0
   )
     invalid();
+  if (entry.size > MAX_INFLATED) overBudget('OBJ text');
   return [entry, next];
 }
 
@@ -130,10 +132,10 @@ export function readNativeObjArchive(payload: unknown) {
     !obj ||
     !mtl ||
     obj.name.slice(0, -4) !== mtl.name.slice(0, -4) ||
-    obj.size + mtl.size > MAX_INFLATED ||
     entries[0].offset !== 0
   )
     invalid();
+  if (obj.size + mtl.size > MAX_INFLATED) overBudget('OBJ text');
   const a = inflateEntry(bytes, entries[0], offset);
   if (a.end !== entries[1].offset) invalid();
   const b = inflateEntry(bytes, entries[1], offset);

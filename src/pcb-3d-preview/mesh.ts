@@ -1,3 +1,5 @@
+import { overBudget } from './budget.js';
+
 export type Vec3 = [number, number, number];
 export interface Face {
   indices: [number, number, number];
@@ -8,8 +10,8 @@ export interface Mesh {
   faces: Face[];
 }
 
-const MAX_VERTICES = 100_000;
-const MAX_FACES = 100_000;
+const MAX_VERTICES = 250_000;
+const MAX_FACES = 250_000;
 const MAX_COORDINATE = 1_000_000;
 const DEFAULT_COLOR: Vec3 = [0.62, 0.65, 0.69];
 
@@ -93,12 +95,12 @@ function checkMaterialFile(fields: string[], name: string, seen: boolean): void 
 }
 
 function appendVertex(vertices: Vec3[], fields: string[]): void {
-  if (vertices.length >= MAX_VERTICES) invalid();
+  if (vertices.length >= MAX_VERTICES) overBudget('mesh');
   vertices.push(vector(fields, MAX_COORDINATE));
 }
 
 function appendFace(faces: Face[], fields: string[], vertexCount: number, color: Vec3): void {
-  if (faces.length >= MAX_FACES) invalid();
+  if (faces.length >= MAX_FACES) overBudget('mesh');
   faces.push({ indices: faceIndices(fields, vertexCount), color });
 }
 
