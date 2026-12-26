@@ -13,6 +13,7 @@ import { runExtension, runSetup, runInteractiveInit } from './cli/auto-setup.js'
 import type { SetupOptions } from './cli/client-definitions.js';
 import { loadEnvConfig } from './config/env.js';
 import { createServer } from './server/factory.js';
+import { exitOnShutdownRequest } from './server/process-shutdown.js';
 import { createHttpTransport } from './server/transports/http.js';
 import { RemoteGateway } from './remote/gateway.js';
 import { createHostedCloudRuntime } from './cloud/runtime.js';
@@ -118,6 +119,7 @@ async function main() {
   // starts. Local mode does not use the Hosted Cloud audit callback.
   instance.registry.getEnabledTools().forEach((tool) => registeredHostedToolNames.add(tool.name));
 
+  let clientInput: typeof process.stdin | undefined;
   if (config.TRANSPORT === 'http') {
     const httpTransport = createHttpTransport(config, {
       gateway: remoteGateway,
@@ -135,6 +137,7 @@ async function main() {
     await httpTransport.start();
   } else {
     await instance.startStdio();
+    clientInput = process.stdin;
   }
 
   process.stderr.write(`easyeda-mcp-pro ready on ${config.TRANSPORT} transport\n`);
@@ -148,12 +151,7 @@ async function main() {
     }
   };
 
-  process.once('SIGINT', () => {
-    void shutdown().finally(() => process.exit(0));
-  });
-  process.once('SIGTERM', () => {
-    void shutdown().finally(() => process.exit(0));
-  });
+  exitOnShutdownRequest({ shutdown, clientInput });
 
   process.on('unhandledRejection', (reason) => {
     process.stderr.write(`Unhandled rejection: ${reason}\n`);
