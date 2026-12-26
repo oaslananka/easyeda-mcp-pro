@@ -56,7 +56,11 @@ function hostedToolObserver(config: EnvConfig, options: CreateServerOptions) {
   if (config.TRANSPORT !== 'http' || !options.hostedOAuthResource || !options.hostedUsage) {
     return undefined;
   }
-  return createHostedToolObserver(options.hostedUsage);
+  const gateway = options.remoteGateway;
+  return createHostedToolObserver(
+    options.hostedUsage,
+    (userId) => gateway?.usesSampleBoard({ userId, scopes: [] }) === true,
+  );
 }
 
 async function connectLocalBridge(

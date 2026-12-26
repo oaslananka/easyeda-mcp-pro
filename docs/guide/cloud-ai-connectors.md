@@ -72,6 +72,22 @@ client supplies `Mcp-Method`, per-request version metadata and no
 | **Gemini web**              | Settings → Connected Apps → Custom apps; enter the URL and authorize it. Inspect schemas in Gemini Developer Mode.            | Google decides which accounts and languages have custom apps; check its help page linked below.                                                                                                    |
 | **Gemini API / Enterprise** | Configure the remote Streamable HTTP MCP tool or enterprise connector and its OAuth separately.                               | This is **not** the same integration path as consumer Gemini web.                                                                                                                                  |
 
+### Try it without installing anything
+
+An account without a linked editor can start with the **sample board**: a recorded
+EasyEDA design with six faults planted on purpose. Choose it on the permission page
+of your AI app, or with **Use the sample board** in the Cloud workspace. Then ask the
+app to check the board.
+
+- It is a recording, not a live editor, and not your design. Every tool result says so.
+- Read access is enough for all checks on it. Changes and exports are refused with
+  `SAMPLE_BOARD_READ_ONLY`, whatever the app was granted.
+- Data that was not recorded is refused, not made up. Supplier lookups are not part of it.
+- It is used only after you choose it. An editor that is missing or offline still
+  returns an error, never sample data.
+- It ends when you link a new editor, select a design of your own, or choose
+  **Stop using the sample board**. Your calls on it do not count as usage.
+
 ### First real user journey
 
 1. Sign in to Hosted Cloud, install the extension version reviewed for the hosted deployment

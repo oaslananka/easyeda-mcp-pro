@@ -17,7 +17,7 @@ type Recorded = {
 type Focus = 'schematic' | 'pcb';
 type Row = Record<string, unknown>;
 
-const root = new URL('../../fixtures/sample-board/', import.meta.url);
+const root = new URL('../../../src/cloud/sample-board/', import.meta.url);
 const load = (name: string): string => readFileSync(new URL(name, root), 'utf8');
 const manifest = JSON.parse(load('manifest.json')) as {
   projectId: string;

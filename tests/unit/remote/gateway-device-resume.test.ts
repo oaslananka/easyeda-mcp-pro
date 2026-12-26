@@ -10,6 +10,7 @@ import { HostedDeviceResumeStore } from '../../../src/cloud/device-resume.js';
 import { revokeHostedOwner } from '../../../src/cloud/owner-revocation.js';
 import { RemoteGateway } from '../../../src/remote/gateway.js';
 import { REMOTE_RELAY_PROTOCOL_VERSION } from '../../../src/remote/protocol.js';
+import type { RemoteSampleBoard } from '../../../src/remote/sample-board.js';
 
 const opened: Array<{ server: Server; socket: WebSocket }> = [];
 async function closeOpened() {
@@ -40,8 +41,12 @@ async function openSocket(server: Server) {
   return socket;
 }
 
-async function openGateway(store: HostedDeviceResumeStore, now?: () => Date) {
-  const gateway = new RemoteGateway({ resumeStore: store, now });
+async function openGateway(
+  store: HostedDeviceResumeStore,
+  now?: () => Date,
+  sampleBoard?: RemoteSampleBoard,
+) {
+  const gateway = new RemoteGateway({ resumeStore: store, now, sampleBoard });
   gateway.requireExplicitProjectSelection();
   const server = createServer();
   gateway.attachWebSocketServer(server);
@@ -1231,6 +1236,41 @@ describe('Suspended and removed owners', () => {
     } finally {
       await closeOpened();
       db.close();
+    }
+  });
+});
+
+describe('sample board and paired editors', () => {
+  it('ends when a new editor is linked, not when a known editor reconnects', async () => {
+    const database = new DatabaseSync(':memory:');
+    try {
+      const active = new Set<string>();
+      const sampleBoard: RemoteSampleBoard = {
+        projectId: 'sample',
+        isActive: (userId) => active.has(userId),
+        start: (userId) => void active.add(userId),
+        end: (userId) => void active.delete(userId),
+        respond: () => ({ ok: true, result: {} }),
+      };
+      const store = new HostedDeviceResumeStore(database);
+      const { gateway, socket, server } = await openGateway(store, undefined, sampleBoard);
+      const identity = { userId: 'owner-a', scopes: ['easyeda.read'] as const };
+      gateway.chooseSampleBoard(identity, true);
+      const paired = await register(socket, {
+        pairingCode: gateway.createPairingCode({ identity }),
+      });
+      expect(paired.paired).toBe(true);
+      expect(gateway.usesSampleBoard(identity)).toBe(false);
+
+      gateway.chooseSampleBoard(identity, true);
+      const resumed = await register(await openSocket(server), {
+        resumeCredential: paired.resumeCredential,
+      });
+      expect(resumed.paired).toBe(true);
+      expect(gateway.usesSampleBoard(identity)).toBe(true);
+    } finally {
+      await closeOpened();
+      database.close();
     }
   });
 });

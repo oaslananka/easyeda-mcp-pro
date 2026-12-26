@@ -22,6 +22,7 @@ import {
   RelayMessageSchema,
   type RegisterSessionMessage,
 } from './protocol.js';
+import { SAMPLE_BOARD_SESSION_ID, type RemoteSampleBoard } from './sample-board.js';
 import { type RemoteIdentity, checkRemoteScope } from './scope.js';
 import {
   type ExtensionSession,
@@ -64,7 +65,8 @@ export type RemoteGatewayErrorCode =
   | 'APPROVAL_UI_UNAVAILABLE'
   | 'REMOTE_EXTENSION_ERROR'
   | 'REMOTE_TOOL_UNSUPPORTED'
-  | 'REMOTE_EXTENSION_TIMEOUT';
+  | 'REMOTE_EXTENSION_TIMEOUT'
+  | 'SAMPLE_BOARD_READ_ONLY';
 
 // Only these dispatcher refusals are proven to precede public RPC invocation.
 const ExtensionRpcRefusalCodeSchema = z.enum([
@@ -187,6 +189,8 @@ export interface RemoteDeviceResumeStore {
 }
 
 export interface RemoteGatewayOptions {
+  /** Hosted only: a recorded design for accounts that choose to try it. */
+  sampleBoard?: RemoteSampleBoard;
   router?: RemoteSessionRouter;
   resumeStore?: RemoteDeviceResumeStore;
   approvals?: ApprovalStore;
@@ -539,7 +543,24 @@ type NativeRouteInput = {
   grantId?: string;
   deadlineMs?: number;
   selectionGuard?: () => boolean;
+  /** Whether the tool call started on the sample board. */
+  sampleBoard?: boolean;
 };
+
+interface ToolInvocationRequest {
+  identity?: RemoteIdentity;
+  sessionId?: string;
+  toolName: string;
+  riskLevel: Exclude<RemoteRiskLevel, 'read'>;
+  input?: unknown;
+  approvalId?: string;
+  /** Trusted tool-registry metadata, never a client-supplied MCP argument. */
+  sessionApprovalEligible?: boolean;
+  /** Trusted tool-registry metadata: the OAuth grant alone covers this Hosted operation. */
+  clientConsentSufficient?: boolean;
+  /** Trusted tool-registry metadata: the tool changes nothing outside this server. */
+  readOnly?: boolean;
+}
 
 interface SelectedProject {
   followActive?: boolean;
@@ -655,6 +676,7 @@ export class RemoteGateway {
   private readonly selectedProjects = new Map<string, SelectedProject>();
   private readonly blockedSelectionOwners = new Set<string>();
   private readonly resumeStore?: RemoteDeviceResumeStore;
+  private readonly sampleBoard?: RemoteSampleBoard;
   private readonly now: () => Date;
   private readonly makeId: () => string;
   private readonly hashInput: (value: unknown) => string;
@@ -677,6 +699,7 @@ export class RemoteGateway {
 
   constructor(options: RemoteGatewayOptions = {}) {
     this.resumeStore = options.resumeStore;
+    this.sampleBoard = options.sampleBoard;
     this.now = options.now ?? (() => new Date());
     this.makeId = options.makeId ?? (() => randomUUID());
     this.hashInput = options.hashInput ?? defaultHashInput;
@@ -855,7 +878,9 @@ export class RemoteGateway {
       return gatewayError(
         404,
         'SESSION_UNPAIRED',
-        'Pair your EasyEDA extension from your Cloud account before using MCP.',
+        this.sampleBoard
+          ? 'Pair your EasyEDA extension from your Cloud account before using MCP. To try it without installing anything, choose the sample board there.'
+          : 'Pair your EasyEDA extension from your Cloud account before using MCP.',
       );
     }
     if (!sessions.some((session) => session.connected)) {
@@ -1230,6 +1255,7 @@ export class RemoteGateway {
    */
   hasRoutableSession(identity?: RemoteIdentity, sessionId?: string): boolean {
     if (!identity || !checkRemoteScope(identity, 'read', this.now()).ok) return false;
+    if (this.usesSampleBoard(identity)) return true;
     const selected = this.resolveOwnerSelection(identity, sessionId);
     if (!selected.ok) return false;
     const route = this.router.resolve({
@@ -1260,6 +1286,8 @@ export class RemoteGateway {
         session.extensionVersion,
         publicKey,
       );
+      // Linking an own editor is the clearest sign that the trial is over.
+      this.endSampleBoard(session.userId);
       this.restoreDurableSelection(session);
       return publicKey ? undefined : credential;
     }
@@ -1434,6 +1462,7 @@ export class RemoteGateway {
     if (!this.persistSelectedDesign(identity.userId, session, followActive)) return false;
     session.followOnPairing = false;
     this.blockedSelectionOwners.delete(identity.userId);
+    this.endSampleBoard(identity.userId);
     this.applySelectedProject(identity.userId, session, projectKey, followActive);
     return true;
   }
@@ -1696,18 +1725,17 @@ export class RemoteGateway {
       : originalHash;
   }
 
-  async authorizeToolInvocation(input: {
-    identity?: RemoteIdentity;
-    sessionId?: string;
-    toolName: string;
-    riskLevel: Exclude<RemoteRiskLevel, 'read'>;
-    input?: unknown;
-    approvalId?: string;
-    /** Trusted tool-registry metadata, never a client-supplied MCP argument. */
-    sessionApprovalEligible?: boolean;
-    /** Trusted tool-registry metadata: the OAuth grant alone covers this Hosted operation. */
-    clientConsentSufficient?: boolean;
-  }): Promise<RemoteGatewayAuthorizationResult> {
+  async authorizeToolInvocation(
+    input: ToolInvocationRequest,
+  ): Promise<RemoteGatewayAuthorizationResult> {
+    return this.usesSampleBoard(input.identity)
+      ? this.authorizeSampleInvocation(input)
+      : await this.authorizeNativeInvocation(input);
+  }
+
+  private async authorizeNativeInvocation(
+    input: ToolInvocationRequest,
+  ): Promise<RemoteGatewayAuthorizationResult> {
     const effectiveRisk = this.resolveEffectiveRisk(input.toolName, input.riskLevel);
     const scopeFailure = this.dispatchScopeFailure(input, effectiveRisk);
     if (scopeFailure) return scopeFailure;
@@ -1781,6 +1809,91 @@ export class RemoteGateway {
       now,
     );
     return { ok: true, sessionId: route.session.sessionId, grantId, riskLevel: effectiveRisk };
+  }
+
+  sampleBoardAvailable(): boolean {
+    return this.explicitSelectionRequired && this.sampleBoard !== undefined;
+  }
+
+  /** True only after the account chose the sample board, never because an editor is missing. */
+  usesSampleBoard(identity?: RemoteIdentity): boolean {
+    if (!identity || !this.sampleBoardAvailable()) return false;
+    return this.sampleBoard?.isActive(identity.userId) === true;
+  }
+
+  chooseSampleBoard(identity: RemoteIdentity, active: boolean): boolean {
+    if (!this.sampleBoard || !this.sampleBoardAvailable()) return false;
+    if (active) this.sampleBoard.start(identity.userId);
+    else this.sampleBoard.end(identity.userId);
+    return true;
+  }
+
+  private endSampleBoard(userId: string): void {
+    this.sampleBoard?.end(userId);
+  }
+
+  /** Checks need no write permission here: a recording cannot be changed. */
+  private authorizeSampleInvocation(
+    input: ToolInvocationRequest,
+  ): RemoteGatewayAuthorizationResult {
+    const scopeFailure = this.dispatchScopeFailure(input, 'read');
+    if (scopeFailure) return scopeFailure;
+    if (!input.readOnly && input.toolName !== 'easyeda_document_activate') {
+      return gatewayError(
+        403,
+        'SAMPLE_BOARD_READ_ONLY',
+        'The sample board is read-only, so nothing was changed or exported. To do this on your own design, link your EasyEDA editor in your Cloud account.',
+      );
+    }
+    // No grant: sample reads are not dispatched to an editor session.
+    return { ok: true, sessionId: SAMPLE_BOARD_SESSION_ID, grantId: '', riskLevel: 'read' };
+  }
+
+  private routeSampleRequest(input: NativeRouteInput): RemoteGatewayToolResult {
+    const scopeFailure = this.dispatchScopeFailure(input, 'read');
+    if (scopeFailure) return scopeFailure;
+    const { identity } = input;
+    const sampleBoard = this.sampleBoard;
+    if (!identity || !sampleBoard) {
+      return gatewayError(401, 'IDENTITY_MISSING', 'Remote identity is required.');
+    }
+    if (input.sessionId && input.sessionId !== SAMPLE_BOARD_SESSION_ID) {
+      return gatewayError(
+        403,
+        'SESSION_UNPAIRED',
+        'Your Cloud account currently uses the sample board, not this EasyEDA session.',
+      );
+    }
+    const projectId = requestedNativeProjectId(input.input);
+    if (projectId !== undefined && projectId !== sampleBoard.projectId) {
+      return gatewayError(
+        409,
+        'PROJECT_INACTIVE',
+        `Your Cloud account currently uses the sample board. Its project ID is ${sampleBoard.projectId}.`,
+      );
+    }
+    const startedAt = Date.now();
+    const response = sampleBoard.respond(identity.userId, input.toolName, input.input);
+    const durationMs = Date.now() - startedAt;
+    this.audit.record({
+      event: response.ok ? 'remote.tool.completed' : 'remote.tool.failed',
+      mode: 'hosted',
+      sampleBoard: true,
+      userId: identity.userId,
+      sessionId: SAMPLE_BOARD_SESSION_ID,
+      toolName: input.toolName,
+      riskLevel: 'read',
+      status: response.ok ? 'ok' : 'error',
+      durationMs,
+    });
+    if (!response.ok) return gatewayError(422, 'REMOTE_TOOL_UNSUPPORTED', response.message);
+    return {
+      ok: true,
+      sessionId: SAMPLE_BOARD_SESSION_ID,
+      toolName: input.toolName,
+      result: response.result,
+      durationMs,
+    };
   }
 
   revokeInvocationGrant(grantId: string): boolean {
@@ -1941,6 +2054,12 @@ export class RemoteGateway {
   }
 
   async routeToolRequest(input: NativeRouteInput): Promise<RemoteGatewayToolResult> {
+    const usesSampleBoard = this.usesSampleBoard(input.identity);
+    // One tool call never mixes the sample board with the owner's design.
+    if (input.sampleBoard !== undefined && input.sampleBoard !== usesSampleBoard) {
+      return changedFocusFailure();
+    }
+    if (usesSampleBoard) return this.routeSampleRequest(input);
     const effectiveRisk = this.resolveEffectiveRisk(input.toolName, input.riskLevel);
     const scopeFailure = this.dispatchScopeFailure(input, effectiveRisk);
     if (scopeFailure) return scopeFailure;

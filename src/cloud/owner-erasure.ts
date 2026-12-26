@@ -26,6 +26,7 @@ export function installHostedOwnerErasure(database: DatabaseSync): void {
         SELECT "deviceId" FROM "hostedDeviceResume" WHERE "userId" = OLD."id"
       );
       DELETE FROM "hostedSelectedDesign" WHERE "userId" = OLD."id";
+      DELETE FROM "hostedSampleBoard" WHERE "userId" = OLD."id";
       DELETE FROM "hostedRoutineConsent" WHERE "userId" = OLD."id";
       DELETE FROM "hostedDeviceResume" WHERE "userId" = OLD."id";
       DELETE FROM "cloudClientRevocation" WHERE "userId" = OLD."id";

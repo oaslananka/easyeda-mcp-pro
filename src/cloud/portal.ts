@@ -149,6 +149,7 @@ const account = (isAdmin = false): string =>
 <div class="section-heading"><div><p class="section-kicker" id="guided-kicker">FIRST CONNECTION</p><h2 id="guided-title">Start using EasyEDA MCP Pro</h2></div><span class="step-indicator" id="guided-phase">GUIDED SETUP</span></div>
 <p class="section-description">Connect your editor and your AI assistant. The workspace shows what needs attention.</p>
 <div class="guided-primary"><button class="btn" id="guided-primary-action" type="button" disabled>Checking connection…</button></div>
+<div class="sample-board" id="sample-board" hidden><div><strong id="sample-board-title">Try it without installing anything</strong><p class="muted" id="sample-board-text"></p></div><button class="btn secondary small" id="sample-board-toggle" type="button">Use the sample board</button></div>
 <ol class="guided-progress" aria-label="Connection progress">
 <li id="progress-device" data-state="current" aria-current="step"><span class="guided-number">1</span><span>Connect EasyEDA</span></li>
 <li id="progress-design" data-state="waiting"><span class="guided-number">2</span><span>Select a design</span></li>
@@ -270,7 +271,17 @@ const PERMISSION_DETAILS = new Map<string, readonly [title: string, detail: stri
   ['offline_access', ['Stay connected', 'Allow the client to renew access until you revoke it.']],
 ]);
 
-function consent(clientName: string, redirectHost: string, scopeList: string[]): string {
+const startChoice = `<fieldset class="start-choice"><legend>What should this app read first?</legend>
+<label class="scope-option"><input type="radio" id="start-with-sample" name="start-with" value="sample" checked><span><strong>The sample board</strong><small>Nothing to install. A recorded demo board with faults planted on purpose, read-only. It ends when you link your own editor.</small></span></label>
+<label class="scope-option"><input type="radio" name="start-with" value="own"><span><strong>My own EasyEDA design</strong><small>Needs the bridge extension in EasyEDA. You link it in your Cloud workspace after this step.</small></span></label>
+</fieldset>`;
+
+function consent(
+  clientName: string,
+  redirectHost: string,
+  scopeList: string[],
+  offerSampleBoard: boolean,
+): string {
   const defaultScopes = new Set(['openid', 'profile', 'email', 'easyeda.read']);
   const scopeOption = (scope: string): string => {
     const [title, detail] = PERMISSION_DETAILS.get(scope) ?? [
@@ -295,6 +306,7 @@ function consent(clientName: string, redirectHost: string, scopeList: string[]):
 <p class="subtitle">Your Cloud sign-in does not authorize an MCP client automatically. Select only the access you want to grant.</p>
 <section class="panel" aria-labelledby="consent-title"><h2 id="consent-title">${escaped(clientName)}</h2>
 <p class="muted">After approval, the client returns to: <strong>${escaped(redirectHost)}</strong></p>
+${offerSampleBoard ? startChoice : ''}
 <p class="muted">Start with Read access. Add more permissions only if your AI client needs them.</p>
 <ul class="scopes">${permissions}</ul>
 ${additionalPermissions ? '<h3 class="consent-optional">Optional: changes and exports</h3><p class="muted">Tick these if this app should edit your design or export files. You can leave them off.</p><ul class="scopes">' + additionalPermissions + '</ul>' : ''}
@@ -444,7 +456,14 @@ export function mountHostedPortal(
         return;
       }
       const scopes = (query.get('scope') ?? '').split(/\s+/).filter(Boolean);
-      sendHtml(res, consent(client.name, safeRedirectHost(query.get('redirect_uri')), scopes));
+      const identity = { userId: user, scopes: ['easyeda.read'] as const };
+      // Accounts that already linked an editor keep their usual flow.
+      const offerSampleBoard =
+        gateway.sampleBoardAvailable() &&
+        !gateway.usesSampleBoard(identity) &&
+        gateway.listPairedExtensions(identity).length === 0;
+      const redirectHost = safeRedirectHost(query.get('redirect_uri'));
+      sendHtml(res, consent(client.name, redirectHost, scopes, offerSampleBoard));
     }),
   );
 
@@ -509,9 +528,12 @@ export function mountHostedPortal(
       res.setHeader('Cache-Control', 'no-store');
       const identity = { userId, scopes: ['easyeda.read'] as const };
       const requestId = req.query.pairingRequestId;
+      const sampleBoard = gateway.usesSampleBoard(identity);
       res.json({
         sessions: gateway.listPairedExtensions(identity),
-        selection: gateway.getSelectedProject(identity) ?? null,
+        // While the sample board is in use, no own design receives tool calls.
+        selection: (sampleBoard ? undefined : gateway.getSelectedProject(identity)) ?? null,
+        sampleBoard: gateway.sampleBoardAvailable() ? { active: sampleBoard } : null,
         ...(requestId === undefined
           ? {}
           : {
@@ -567,6 +589,27 @@ export function mountHostedPortal(
       }
       res.setHeader('Cache-Control', 'no-store');
       res.json({ selection: gateway.getSelectedProject(identity) });
+    }),
+  );
+  app.put(
+    '/cloud/api/sample-board',
+    asyncRoute(async (req, res) => {
+      if (!originRequired(req, res, auth.origin)) return;
+      const userId = await requireSession(req, res);
+      if (!userId) return;
+      const active: unknown = req.body?.active;
+      if (typeof active !== 'boolean') {
+        res
+          .status(400)
+          .json({ code: 'INVALID_CHOICE', message: 'Turn the sample board on or off.' });
+        return;
+      }
+      if (!gateway.chooseSampleBoard({ userId, scopes: ['easyeda.read'] }, active)) {
+        res.status(404).json({ code: 'NOT_FOUND', message: 'The sample board is unavailable.' });
+        return;
+      }
+      res.setHeader('Cache-Control', 'no-store');
+      res.json({ sampleBoard: { active } });
     }),
   );
   app.post(

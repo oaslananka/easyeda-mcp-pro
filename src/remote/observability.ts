@@ -17,6 +17,8 @@ export interface RemoteAuditEvent {
   event: RemoteAuditEventName;
   observedAt: string;
   mode: RemoteDeploymentMode;
+  /** Answered from the recorded sample board; not counted as usage. */
+  sampleBoard?: true;
   userId?: string;
   sessionId?: string;
   connectionId?: string;

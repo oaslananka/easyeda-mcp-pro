@@ -196,6 +196,9 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .guided-status-line strong{font-size:13px;color:var(--ink)}
 .guided-status-line a{font-size:12px;text-underline-offset:3px}
 .guided-status-line p{margin:2px 0 6px;font-size:12px;color:var(--muted)}
+.sample-board{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 20px;padding:14px 16px;border:1px solid rgb(var(--accent-rgb)/0.25);border-radius:11px;background:var(--surface-muted)}.sample-board[hidden]{display:none}
+.sample-board div{flex:1 1 280px;min-width:0}.sample-board p{margin:4px 0 0;font-size:13px}.sample-board .btn{min-height:44px}
+.start-choice{border:0;margin:20px 0;padding:0;display:grid;gap:12px}.start-choice legend{font-weight:600;padding:0;margin-bottom:12px}.start-choice .scope-option{padding:14px 16px;border:1px solid rgb(var(--edge-rgb)/0.06);border-radius:11px;background:var(--surface-muted)}.start-choice strong,.start-choice small{display:block;font-size:14px}.start-choice small{margin-top:4px;color:var(--muted);font-size:13px}
 .guided-hint{margin:16px 0 0;border-top:1px solid rgb(var(--edge-rgb)/0.06);padding-top:12px;color:var(--accent);font-size:13px}
 
 @media(max-width:960px){
@@ -592,6 +595,12 @@ export const CLOUD_JS = String.raw`
           if (accepted && selected.length === 0) {
             throw new Error('Select at least one permission, or deny access.');
           }
+          // Chosen before the grant, so the first question of the AI app already has a board.
+          if (accepted && get('start-with-sample')?.checked) {
+            await request('/cloud/api/sample-board', {
+              method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({active:true}),
+            });
+          }
           const result = await post('/api/auth/oauth2/consent', {
             accept: accepted,
             oauth_query: query,
@@ -681,7 +690,9 @@ export const CLOUD_JS = String.raw`
     // The URL is public configuration, never a bearer token or extension WSS link.
     const mcpUrl = (window.location.origin || 'https://easyeda-mcp-pro.oaslananka.dev') + '/mcp';
     const firstQuestionForSelectedDocument = () =>
-      selectedDocumentType === 'pcb'
+      usesSample()
+        ? 'Check this board before I order it. Run the electrical, design rule and BOM checks, then list each fault with its evidence. Do not change anything.'
+        : selectedDocumentType === 'pcb'
         ? "Inspect the focused PCB's component placement and available routing. Explain what cannot be verified. Do not change anything."
         : selectedDocumentType === 'schematic'
           ? 'Inspect the focused schematic and explain its power connections. Do not change anything.'
@@ -725,6 +736,10 @@ export const CLOUD_JS = String.raw`
     let selectedDocumentType = null;
     let singleDesign = null;
     let selectionPending = false;
+    // null: this Cloud has no sample board. The server never turns it on by itself.
+    let sampleBoard = null;
+    let samplePending = false;
+    const usesSample = () => sampleBoard?.active === true;
     const designMatches = (selection, device) =>
       selection?.sessionId === device.sessionId &&
       selection.projectId === device.activeProject?.projectId &&
@@ -752,7 +767,12 @@ export const CLOUD_JS = String.raw`
       if (!deviceLoaded) return {
         kicker: 'CHECKING CONNECTION', title: 'Verifying the selected EasyEDA design', phase: 'VERIFYING CURRENT DEVICE',
       };
-      if (clientStatusUnavailable && hasSelectedDesign) return {
+      if (!clientStatusUnavailable && usesSample()) return readyForQuestion ? {
+        kicker: 'SAMPLE BOARD', title: 'Ask about the sample board', phase: 'NEXT: ASK A QUESTION',
+      } : {
+        kicker: 'SAMPLE BOARD', title: 'Connect your AI assistant', phase: 'APP ACCESS REQUIRED',
+      };
+      if (clientStatusUnavailable && (hasSelectedDesign || usesSample())) return {
         kicker: 'VERIFY PERMISSIONS', title: 'Check MCP authorization', phase: 'RETRY ACCESS CHECK',
       };
       if (readyForQuestion) return {
@@ -777,10 +797,10 @@ export const CLOUD_JS = String.raw`
     const primaryAction = () => {
       if (deviceStatusUnavailable) return { label: 'Retry editor connection', kind: 'retry-device' };
       if (!deviceLoaded) return { label: 'Checking connection…', kind: 'wait' };
-      if (!hasOnlineDevice) return hasPreviousPairings
+      if (!usesSample() && !hasOnlineDevice) return hasPreviousPairings
         ? { label: 'Reconnect EasyEDA', kind: 'devices' }
         : { label: 'Connect EasyEDA', kind: 'pair' };
-      if (!hasSelectedDesign) {
+      if (!usesSample() && !hasSelectedDesign) {
         if (singleDesign) {
           const project = singleDesign.activeProject;
           const focus = project.documentType === 'pcb' ? 'PCB' : 'schematic';
@@ -826,13 +846,32 @@ export const CLOUD_JS = String.raw`
       if (section) section.open = shouldOpen;
       disclosureStates.set(id, shouldOpen);
     };
+    const updateSampleBoard = () => {
+      const box = get('sample-board');
+      if (!box) return;
+      const active = usesSample();
+      // Offered to accounts without an editor; always shown while it is in use.
+      box.hidden = !deviceLoaded || !sampleBoard || (!active && (hasOnlineDevice || hasPreviousPairings));
+      box.dataset.active = String(active);
+      setText('sample-board-title', active ? 'You are using the sample board' : 'Try it without installing anything');
+      setText('sample-board-text', active
+        ? 'Your AI app sees a recorded demo board with faults planted on purpose, not your own design. It is read-only. It ends when you select a design of your own or link a new editor.'
+        : 'Let your AI app check a recorded EasyEDA board that has faults planted on purpose. It is read-only and needs no editor.');
+      const toggle = get('sample-board-toggle');
+      if (toggle) {
+        toggle.textContent = active ? 'Stop using the sample board' : 'Use the sample board';
+        toggle.disabled = samplePending;
+      }
+    };
     const updateGuided = () => {
       const chosenClientName = clientOptions[selectedClient].name;
       const chosenClientHasReadAccess = selectedClientHasReadAccess();
-      const ready = hasSelectedDesign && chosenClientHasReadAccess;
+      const sample = usesSample();
+      const hasDesign = sample || hasSelectedDesign;
+      const ready = hasDesign && chosenClientHasReadAccess;
       const presentation = guidedPresentation(ready);
-      if (deviceLoaded && clientsLoaded) syncDisclosure('guided-choice', hasSelectedDesign && !ready);
-      if (deviceLoaded) syncDisclosure('pairing-setup', !hasOnlineDevice && !hasPreviousPairings && !deviceStatusUnavailable);
+      if (deviceLoaded && clientsLoaded) syncDisclosure('guided-choice', hasDesign && !ready);
+      if (deviceLoaded) syncDisclosure('pairing-setup', !sample && !hasOnlineDevice && !hasPreviousPairings && !deviceStatusUnavailable);
       root.dataset.ready = String(ready);
       const primary = get('guided-primary-action');
       const action = primaryAction();
@@ -850,13 +889,15 @@ export const CLOUD_JS = String.raw`
           stage.setAttribute('aria-current', state === 'current' ? 'step' : 'false');
         }
       };
-      updateStage('progress-device', hasOnlineDevice ? 'done' : 'current');
-      updateStage('progress-design', hasSelectedDesign ? 'done' : hasOnlineDevice ? 'current' : 'waiting');
-      updateStage('progress-access', chosenClientHasReadAccess && hasSelectedDesign ? 'done' : hasSelectedDesign ? 'current' : 'waiting');
+      // The sample board skips the first two steps; it does not complete them.
+      updateStage('progress-device', sample ? 'waiting' : hasOnlineDevice ? 'done' : 'current');
+      updateStage('progress-design', sample ? 'waiting' : hasSelectedDesign ? 'done' : hasOnlineDevice ? 'current' : 'waiting');
+      updateStage('progress-access', ready ? 'done' : hasDesign ? 'current' : 'waiting');
       // The sample question still needs to be asked inside the actual MCP client.
       updateStage('progress-ask', ready ? 'current' : 'waiting');
       setText('guided-device-status', deviceStatusUnavailable ? 'Connection unavailable · refresh to retry' :
         !deviceLoaded ? 'Checking connection…' :
+        sample ? 'Sample board · not your design' :
         hasSelectedDesign ? 'Connected · design selected' : hasOnlineDevice ? 'Connected · choose a design in Editors' :
         hasPreviousPairings ? 'Saved pairing offline' : 'Not connected');
       setText('guided-access-status', clientStatusUnavailable ? 'Authorization unavailable · refresh to retry' :
@@ -865,7 +906,8 @@ export const CLOUD_JS = String.raw`
           (readClientCount > 2 ? ' +' + (readClientCount - 2) : '') : 'No MCP client authorized yet');
       setText('guided-first-question-text', firstQuestionForSelectedDocument());
       const prompt = get('copy-first-question');
-      if (prompt) prompt.disabled = !hasSelectedDesign || !chosenClientHasReadAccess;
+      if (prompt) prompt.disabled = !ready;
+      updateSampleBoard();
       const connect = get('guided-connect-link');
       if (connect) {
         connect.textContent = hasSelectedDesign ? 'View selected design ↓' :
@@ -878,6 +920,9 @@ export const CLOUD_JS = String.raw`
         clientStatusUnavailable ?
           'Cloud could not verify your MCP client permissions. Refresh AI clients before sending a question.' :
         !deviceLoaded || !clientsLoaded ? 'Checking your connection and permissions…' :
+        sample ? (readClientCount
+          ? 'Your AI app reads the sample board now, not your own design. Copy the first question and ask it there.'
+          : 'Next: add the MCP server in your AI app and approve Read access. It will read the sample board.') :
         !hasOnlineDevice && hasPreviousPairings ?
           'A saved pairing is offline. Reopen EasyEDA and let MCP Bridge reconnect; pair again only if access expired or was removed.' :
         !hasOnlineDevice ? 'Next: install the bridge once, then open Connect editor to pair EasyEDA.' :
@@ -932,7 +977,7 @@ export const CLOUD_JS = String.raw`
     get('copy-client-config')?.addEventListener('click', () =>
       copyGuided(get('client-config')?.textContent || mcpUrl, 'Connection details copied. Add them in your AI app and approve Read access.'));
     get('copy-first-question')?.addEventListener('click', () => {
-      if (hasSelectedDesign && selectedClientHasReadAccess())
+      if ((usesSample() || hasSelectedDesign) && selectedClientHasReadAccess())
         void copyGuided(firstQuestionForSelectedDocument(), 'Question copied. Ask it in the selected, authorized MCP client.');
     });
     get('guided-primary-action')?.addEventListener('click', async () => {
@@ -958,6 +1003,20 @@ export const CLOUD_JS = String.raw`
       } finally {
         if (primaryPending) { primaryPending = false; updateGuided(); }
       }
+    });
+    get('sample-board-toggle')?.addEventListener('click', async () => {
+      if (samplePending) return;
+      samplePending = true;
+      const active = !usesSample();
+      updateGuided();
+      try {
+        await request('/cloud/api/sample-board', {
+          method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({active}),
+        });
+        await refreshExtensions();
+        setText('notice', active ? 'The sample board is on. Ask your AI app about it.' : 'The sample board is off.');
+      } catch(error) { fail(error); }
+      finally { samplePending = false; updateGuided(); }
     });
     selectClient(selectedClient);
     updateGuided();
@@ -1122,6 +1181,7 @@ export const CLOUD_JS = String.raw`
       if (check !== latestDeviceCheck) return;
       deviceStatusUnavailable = false;
       selected = data.selection;
+      sampleBoard = data.sampleBoard ?? null;
       // A remembered pairing is not a live connection or an authorized document.
       const sessions = Array.isArray(data.sessions) ? data.sessions : [];
       const online = sessions.filter((session) => session.connected);

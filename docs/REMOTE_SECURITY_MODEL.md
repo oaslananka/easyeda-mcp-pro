@@ -77,6 +77,19 @@ never downgrade a high-risk tool from `destructive` to `write`. Consequently, an
 `easyeda.write` cannot invoke a high-risk tool even when the user has supplied `confirmWrite: true`;
 `easyeda.project_admin` is required, plus any approval the policy asks for.
 
+### Hosted sample board
+
+An account owner can choose a recorded demo design instead of an editor. For such an account the
+gateway answers from the recording and dispatches nothing to an extension:
+
+- `easyeda.read` covers every tool whose trusted metadata says `read-only`, including checks that
+  need `easyeda.write` on a real design. Nothing exists there that a call could change.
+- Every other tool fails with `SAMPLE_BOARD_READ_ONLY`, except switching between the two recorded
+  documents.
+- The choice is made in the signed-in Cloud account, never by an MCP call, and it is never a
+  fallback for a missing or offline editor.
+- One tool call cannot mix the recording with the owner's design: a change in between stops it.
+
 ## Hosted responsibilities
 
 The maintainer-operated hosted gateway is responsible for TLS, token verification, pairing lifecycle, session routing, rate limiting, audit logging, and policy enforcement before relay dispatch.

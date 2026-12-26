@@ -94,6 +94,7 @@ async function main() {
             ? {
                 audit: createHostedUsageAuditLog(hostedCloud.usage, registeredHostedToolNames),
                 resumeStore: hostedCloud.devices,
+                sampleBoard: hostedCloud.sampleBoard,
               }
             : {},
         )

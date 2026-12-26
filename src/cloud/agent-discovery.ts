@@ -37,6 +37,7 @@ export function mountHostedAgentDiscovery(
     '- **Hosted Cloud (optional, experimental):** OAuth-protected MCP at ' +
       site +
       '/mcp. Sign in, pair your EasyEDA bridge explicitly and select the design before using tools.',
+    '- **Sample board (Hosted Cloud):** Try the checks without installing anything. It is a recorded, read-only demo design with planted faults, used only after the account owner chooses it.',
     '',
     '## Start with a safe read',
     '',

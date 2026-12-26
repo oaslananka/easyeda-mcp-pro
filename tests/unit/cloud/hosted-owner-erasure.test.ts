@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { HostedDeviceResumeStore } from '../../../src/cloud/device-resume.js';
 import { createHostedAuth } from '../../../src/cloud/hosted-auth.js';
 import { installHostedOwnerErasure } from '../../../src/cloud/owner-erasure.js';
+import { HostedSampleBoardStore } from '../../../src/cloud/sample-editor.js';
 import { HostedUsageStore } from '../../../src/cloud/usage.js';
 
 async function fixture() {
@@ -20,6 +21,7 @@ async function fixture() {
   auth.installGrantProtection();
   new HostedUsageStore(db);
   new HostedDeviceResumeStore(db);
+  new HostedSampleBoardStore(db);
   installHostedOwnerErasure(db);
   installHostedOwnerErasure(db); // Restart-safe.
   return db;
@@ -27,6 +29,7 @@ async function fixture() {
 
 function seedOwner(db: DatabaseSync, id: string) {
   const now = new Date().toISOString();
+  new HostedSampleBoardStore(db).add(id);
   db.prepare(
     'INSERT INTO "user" ("id","name","email","emailVerified","createdAt","updatedAt") VALUES (?,?,?,?,?,?)',
   ).run(id, id, id + '@example.test', 1, now, now);
@@ -98,6 +101,7 @@ describe('Hosted account removal SQLite lifecycle', () => {
       for (const table of [
         'hostedDeviceResume',
         'hostedSelectedDesign',
+        'hostedSampleBoard',
         'hostedRoutineConsent',
         'cloudClientRevocation',
         'cloudClientConsentRevision',

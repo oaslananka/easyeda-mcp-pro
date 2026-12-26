@@ -26,6 +26,7 @@ const context = {
     gateway: {
       authorizeToolInvocation: async () => ({ ok: true, sessionId: 'session' }),
       captureFollowedSelection: () => undefined,
+      usesSampleBoard: () => false,
       hasRoutableSession: () => false,
     },
   },
