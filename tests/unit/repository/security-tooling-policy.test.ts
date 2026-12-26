@@ -399,6 +399,7 @@ describe('repository security tooling policy', () => {
 
     expect(ciWorkflow.match(/pnpm install --frozen-lockfile --ignore-scripts/g)).toHaveLength(6);
     expect(docsWorkflow).toContain('pnpm install --frozen-lockfile --ignore-scripts');
+    expect(docsWorkflow).toMatch(/group: pages\r?\n(?: *#.*\r?\n)* *cancel-in-progress: false/);
     expect(releaseWorkflow).toContain('pnpm install --frozen-lockfile --ignore-scripts');
     expect(dockerfile).toContain('RUN pnpm install --frozen-lockfile --ignore-scripts');
     expect(scorecardWorkflow).not.toContain('permissions: read-all');

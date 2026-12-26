@@ -25,6 +25,11 @@
         },
         {
           "type": "json",
+          "path": ".mcp.json",
+          "jsonpath": "$.mcpServers['easyeda-mcp-pro'].args[0]"
+        },
+        {
+          "type": "json",
           "path": "server.json",
           "jsonpath": "$.version"
         },

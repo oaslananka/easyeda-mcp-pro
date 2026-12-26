@@ -51,7 +51,16 @@ if (fs.existsSync(claudePluginJsonPath)) {
   console.log(`- Synced: ${claudePluginJsonPath}`);
 }
 
-// 5. Update server.json
+// 5. Update the pinned package in .mcp.json
+const mcpJsonPath = path.join(root, '.mcp.json');
+if (fs.existsSync(mcpJsonPath)) {
+  const mcpJson = JSON.parse(fs.readFileSync(mcpJsonPath, 'utf8'));
+  mcpJson.mcpServers['easyeda-mcp-pro'].args[0] = `easyeda-mcp-pro@${version}`;
+  fs.writeFileSync(mcpJsonPath, JSON.stringify(mcpJson, null, 2) + '\n');
+  console.log(`- Synced: ${mcpJsonPath}`);
+}
+
+// 6. Update server.json
 const serverJsonPath = path.join(root, 'server.json');
 if (fs.existsSync(serverJsonPath)) {
   const serverJson = JSON.parse(fs.readFileSync(serverJsonPath, 'utf8'));
@@ -63,11 +72,14 @@ if (fs.existsSync(serverJsonPath)) {
   console.log(`- Synced: ${serverJsonPath}`);
 }
 
-// 6. Format all synced files with Prettier to ensure consistent style
+// 7. Format all synced files with Prettier to ensure consistent style
 try {
-  const prettierFiles = [extensionJsonPath, serverJsonPath, claudePluginJsonPath].filter((f) =>
-    fs.existsSync(f),
-  );
+  const prettierFiles = [
+    extensionJsonPath,
+    serverJsonPath,
+    claudePluginJsonPath,
+    mcpJsonPath,
+  ].filter((f) => fs.existsSync(f));
   if (prettierFiles.length > 0) {
     for (const prettierFile of prettierFiles) {
       const prettierConfig = (await resolveConfig(prettierFile)) ?? {};

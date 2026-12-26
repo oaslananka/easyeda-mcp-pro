@@ -6,29 +6,31 @@
 
 `MCP_BRIDGE_BACKEND=remote_relay` is an implemented, explicitly selected runtime path. It is not the default and is not yet advertised as Beta or production-ready. Local bridge mode remains the supported default.
 
-## Current Hosted Cloud deployment (2026-12-24 UTC, stable 1.32.0)
+## Current Hosted Cloud deployment (2026-12-26 UTC, stable 1.34.0)
 
 **Open to public sign-up by the operator's decision of 2026-12-24; maturity
 remains Experimental.** Official stable
-[1.32.0](https://github.com/oaslananka/easyeda-mcp-pro/releases/tag/easyeda-mcp-pro-v1.32.0)
+[1.34.0](https://github.com/oaslananka/easyeda-mcp-pro/releases/tag/easyeda-mcp-pro-v1.34.0)
 was published by successful
-[workflow 51484590975](https://github.com/oaslananka/easyeda-mcp-pro/actions/runs/51484590975)
-from revision `ed619e78fe85a2aaac600ae29ae9b0a102238637`.
-The published EasyEDA extension is **403,642 bytes**, SHA-256
-`d1696a4a725e58de561700eb380592227dc10e2a42855c565e4906d7653ef491`, identical to
+[workflow 51997051064](https://github.com/oaslananka/easyeda-mcp-pro/actions/runs/51997051064)
+from revision `ec3761ccd751384d1fa759a84b7d76402c8f63f3`.
+The published EasyEDA extension is **366,833 bytes**, SHA-256
+`f64d4ce4d9d4327fd71c06688ddc703e62ee1c011f9ef213889a3cb828c78c11`, identical to
 the [live-validated candidate](reference/easyeda-compatibility.md).
 
-The Hosted Cloud service is pinned to immutable GHCR
-`sha256:a8b44e1756ff895301d0821e69e8d9d17318674d3f31afab868f0e13fc75bdbf`,
-upgraded in place with `deploy/cloud/update.sh`: consistent SQLite backup,
-integrity check, image and local health verification. After the upgrade the
-database passed `integrity_check`, the account-status, sign-in provider and
-admin-log tables existed, and anonymous `/mcp`, `/cloud/api/me` and
-`/cloud/api/admin/*` requests returned 401.
+The Hosted Cloud service runs the same revision from immutable GHCR
+`sha256:f79ba6cdf2413f6c7f5425c40a196f0af858b4f2500542c5d6d9ce5cbc8aa45d`,
+published by
+[Deploy Cloud run 51998358357](https://github.com/oaslananka/easyeda-mcp-pro/actions/runs/51998358357).
+The host pulls that image and applies it with `deploy/cloud/update.sh`:
+consistent SQLite backup, integrity check, image and local health verification.
+After the upgrade the service reported the revision in its `x-easyeda-revision`
+response header, anonymous `/mcp`, `/cloud/api/me` and `/cloud/api/admin/*`
+requests returned 401, and the operator's EasyEDA web editor reconnected without
+a new pairing code.
 
-The host has since moved to images built from `main`, so the running revision
-can be newer than the release above; the service reports it in the
-`x-easyeda-revision` response header.
+Images are built from `main`, so the running revision can be newer than the
+release above; the response header is authoritative.
 
 The [historical credential exposure](HOSTED_CLOUD_DEPLOYMENT.md#historical-credential-exposure-remediated)
 was remediated on 2026-12-24: the signing secret and both provider secrets were
@@ -37,8 +39,10 @@ Independent-user, ingress and supported-editor acceptance are still not
 evidenced.
 
 Not exercised on this deployment: a signed-in administrator session, suspension
-or deletion of a live account, editor reconnection and an authenticated MCP
-request. See the
+or deletion of a live account, and an authenticated MCP request. The last
+authenticated requests, from the operator's account, ran on revision
+`14441491f1180e2a6fe94f6bc6e931b60d04e303`, which differs from this release only in
+version numbers, the changelog and compatibility records. See the
 [deployment adapter](https://github.com/oaslananka/easyeda-mcp-pro/tree/main/deploy/cloud),
 [privacy and support](guide/privacy-and-support.md) and
 [official directory readiness](guide/official-directory-readiness.md).

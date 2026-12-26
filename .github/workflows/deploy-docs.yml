@@ -18,7 +18,8 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  # Let a running Pages publish finish; only the newest waiting run is kept.
+  cancel-in-progress: false
 
 jobs:
   deploy:
