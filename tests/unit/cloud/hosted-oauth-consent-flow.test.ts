@@ -422,8 +422,8 @@ describe('Hosted OAuth real provider authorization-code flow (fixture identity o
       const fullConsentPage = await fetch(fullConsentUrl, { headers });
       expect(fullConsentPage.status).toBe(200);
       const consentHtml = await fullConsentPage.text();
-      expect(consentHtml).toContain('Request design changes');
-      expect(consentHtml).toContain('Export design files');
+      expect(consentHtml).toContain('Check and edit');
+      expect(consentHtml).toContain('Export files');
 
       const grantFullScopes = await fetch(`${origin}/api/auth/oauth2/consent`, {
         method: 'POST',

@@ -43,7 +43,7 @@ function fakeProvider(origin: string): HostedAuth {
     verifySignedQuery: async (query: string) =>
       [
         'client_id=valid&scope=easyeda.read&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&sig=valid',
-        'client_id=valid&scope=easyeda.read%20easyeda.write%20easyeda.export%20easyeda.project_admin%20unknown%3Csvg%3E&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&sig=valid',
+        'client_id=valid&scope=easyeda.read+offline_access+easyeda.write+easyeda.export+easyeda.project_admin+unknown%3Csvg%3E&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&sig=valid',
         'client_id=valid&scope=__proto__&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&sig=valid',
       ].includes(query),
     getClient: async (_clientId: string, headers: Headers) =>
@@ -109,9 +109,7 @@ async function withPortal(
 
 describe('Hosted Cloud permission language', () => {
   it('says which actions still prompt instead of promising a prompt per change', () => {
-    expect(CLOUD_JS).toContain(
-      'EasyEDA asks again only before deletions and other sensitive actions',
-    );
+    expect(CLOUD_JS).toContain('EasyEDA asks you again only before deletions');
     expect(CLOUD_JS).not.toContain('native approval');
     expect(CLOUD_JS).not.toContain('30 min');
   });
@@ -183,7 +181,7 @@ describe('Hosted owner tool-call usage', () => {
       const dashboardHtml = await dashboard.text();
       expect(dashboardHtml).toContain('id="usage-total"');
       expect(dashboardHtml).toContain('id="monthly-meter"');
-      expect(dashboardHtml).toContain('>Editors</a>');
+      expect(dashboardHtml).toContain('>Home</a>');
       expect(dashboardHtml).toContain('>Connect editor</a>');
       expect(dashboardHtml).toContain('https://pro.easyeda.com/editor');
       expect(dashboardHtml).toContain('data-workspace-view="usage-title"');
@@ -193,7 +191,7 @@ describe('Hosted owner tool-call usage', () => {
 });
 
 describe('Hosted Cloud workspace navigation', () => {
-  it('lists the workspace destinations with Editors as home', async () => {
+  it('lists the workspace destinations with Home first', async () => {
     await withPortal(async (base) => {
       const response = await fetch(`${base}/cloud`, { headers: { cookie: 'session=owner-a' } });
       const html = await response.text();
@@ -209,7 +207,7 @@ describe('Hosted Cloud workspace navigation', () => {
         'usage-title', // the monthly usage card
         'account-title',
       ]);
-      for (const label of ['Editors', 'AI setup', 'Connected AI apps', 'Usage'])
+      for (const label of ['Home', 'Add to AI app', 'Connected AI apps', 'Usage'])
         expect(nav).toContain(label);
       expect(nav).not.toContain('Overview');
       expect(nav).toContain('id="sign-out"');
@@ -245,6 +243,7 @@ describe('Hosted Cloud workspace navigation', () => {
           removeAttribute() {},
           focus() {},
           scrollIntoView() {},
+          replaceChildren() {},
         });
       return elements.get(id);
     };
@@ -282,7 +281,7 @@ describe('Hosted Cloud workspace navigation', () => {
     };
   }
 
-  it('opens Editors for the home, legacy and unknown destinations', () => {
+  it('opens Home for the empty, legacy and unknown destinations', () => {
     for (const hash of ['', '#start', '#admin-title', '#pair-title'])
       expect(workspaceAt(hash).visible, hash).toEqual(['extensions-title']);
     expect(workspaceAt('#usage-title').visible).toEqual(['usage-title']);
@@ -747,7 +746,7 @@ describe('Hosted Cloud browser recovery', () => {
     const copy = result.elements.get('copy-first-question');
     expect(deviceRequests).toBe(1);
     expect(copy.disabled).toBe(false);
-    expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
+    expect(result.elements.get('guided-kicker').textContent).toBe('READY');
 
     // The editor moves to another PCB while this Cloud tab is hidden.
     result.setHidden(true);
@@ -761,14 +760,14 @@ describe('Hosted Cloud browser recovery', () => {
     await result.visibilityChange();
     expect(deviceRequests).toBe(2);
     expect(copy.disabled).toBe(true);
-    expect(result.elements.get('guided-kicker').textContent).toBe('SELECT A DESIGN');
+    expect(result.elements.get('guided-kicker').textContent).toBe('EASYEDA CONNECTED');
 
     // Owner selects the newly focused design in the existing connected device.
     selectedDocumentId = documentId;
     await result.focus();
     expect(deviceRequests).toBe(3);
     expect(copy.disabled).toBe(false);
-    expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
+    expect(result.elements.get('guided-kicker').textContent).toBe('READY');
 
     result.leave();
     documentId = 'pcb-c';
@@ -891,11 +890,11 @@ describe('Hosted Cloud browser recovery', () => {
     await result.elements.get('refresh-extensions').dispatch('click');
     expect(deviceRequests).toBe(3);
     expect(copy.disabled).toBe(true);
-    expect(result.elements.get('guided-kicker').textContent).toBe('SELECT A DESIGN');
+    expect(result.elements.get('guided-kicker').textContent).toBe('EASYEDA CONNECTED');
     releaseOld?.({ ok: true, status: 200, json: async () => online('pcb-b') });
     await new Promise<void>((resolve) => setImmediate(resolve));
     expect(copy.disabled).toBe(true);
-    expect(result.elements.get('guided-kicker').textContent).toBe('SELECT A DESIGN');
+    expect(result.elements.get('guided-kicker').textContent).toBe('EASYEDA CONNECTED');
   });
 
   it('does not let an older failed device request invalidate a newly verified selected design', async () => {
@@ -951,9 +950,9 @@ describe('Hosted Cloud browser recovery', () => {
     await new Promise<void>((resolve) => setImmediate(resolve));
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
     expect(result.elements.get('guided-device-status').textContent).toBe(
-      'Connected · design selected',
+      'Connected · design chosen',
     );
-    expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
+    expect(result.elements.get('guided-kicker').textContent).toBe('READY');
   });
 
   it('shows and copies a read-only first question for the currently verified PCB or schematic, never the previous design', async () => {
@@ -1008,10 +1007,10 @@ describe('Hosted Cloud browser recovery', () => {
     const prompt = () => result.elements.get('guided-first-question-text').textContent as string;
     const copy = result.elements.get('copy-first-question');
 
-    expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
+    expect(result.elements.get('guided-kicker').textContent).toBe('READY');
     expect(copy.disabled).toBe(false);
-    expect(prompt()).toContain('focused PCB');
-    expect(prompt()).toContain('cannot be verified');
+    expect(prompt()).toContain('Check the PCB');
+    expect(prompt()).toContain('Do not change anything');
     expect(prompt()).not.toContain('schematic');
     await copy.dispatch('click');
     expect(result.clipboardWrites).toEqual([prompt()]);
@@ -1022,26 +1021,26 @@ describe('Hosted Cloud browser recovery', () => {
     documentId = 'schematic-doc';
     await result.elements.get('refresh-extensions').dispatch('click');
     expect(copy.disabled).toBe(true);
-    expect(prompt()).not.toContain('focused PCB');
-    expect(prompt()).toContain('selected EasyEDA design');
+    expect(prompt()).not.toContain('PCB');
+    expect(prompt()).toContain('Check the design');
     await copy.dispatch('click');
     expect(result.clipboardWrites).toHaveLength(1);
 
     selection = { sessionId: 'owner-session', projectId: 'owner-project', documentId };
     await result.elements.get('refresh-extensions').dispatch('click');
     expect(copy.disabled).toBe(false);
-    expect(prompt()).toContain('focused schematic');
+    expect(prompt()).toContain('Check the schematic');
     await copy.dispatch('click');
-    expect(result.clipboardWrites).toEqual([expect.stringContaining('focused PCB'), prompt()]);
+    expect(result.clipboardWrites).toEqual([expect.stringContaining('Check the PCB'), prompt()]);
 
     // A future/native document type must never be silently called schematic.
     documentType = 'panel';
     documentId = 'panel-doc';
     selection = { sessionId: 'owner-session', projectId: 'owner-project', documentId };
     await result.elements.get('refresh-extensions').dispatch('click');
-    expect(prompt()).toContain('selected EasyEDA design');
+    expect(prompt()).toContain('Check the design');
     expect(prompt()).not.toContain('schematic');
-    expect(prompt()).not.toContain('focused PCB');
+    expect(prompt()).not.toContain('PCB');
     await copy.dispatch('click');
     expect(result.clipboardWrites.at(-1)).toBe(prompt());
   });
@@ -1093,30 +1092,30 @@ describe('Hosted Cloud browser recovery', () => {
       throw Error('Unexpected request ' + url);
     };
     const result = await runWorkspace(response);
-    expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
+    expect(result.elements.get('guided-kicker').textContent).toBe('READY');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
 
     authorizationUnavailable = true;
     await result.elements.get('refresh-clients').dispatch('click');
     expect(result.elements.get('guided-access-status').textContent).toBe(
-      'Authorization unavailable · refresh to retry',
+      'Could not check · try again',
     );
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
     expect(result.elements.get('progress-ask').dataset.state).toBe('waiting');
-    expect(result.elements.get('guided-kicker').textContent).not.toBe('DESIGN SELECTED');
+    expect(result.elements.get('guided-kicker').textContent).not.toBe('READY');
 
     const primary = result.elements.get('guided-primary-action');
-    expect(primary.textContent).toBe('Retry permission check');
+    expect(primary.textContent).toBe('Try again');
     // Failed retry must remain actionable and must not advertise readiness.
     await primary.dispatch('click');
-    expect(primary.textContent).toBe('Retry permission check');
+    expect(primary.textContent).toBe('Try again');
     expect(primary.disabled).toBe(false);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
     authorizationUnavailable = false;
     await primary.dispatch('click');
     expect(primary.textContent).toBe('Copy first question');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
-    expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
+    expect(result.elements.get('guided-kicker').textContent).toBe('READY');
   });
 
   it('does not imply a selected design stays ready after device refresh fails', async () => {
@@ -1166,30 +1165,30 @@ describe('Hosted Cloud browser recovery', () => {
       throw Error('Unexpected request ' + url);
     };
     const result = await runWorkspace(response);
-    expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
+    expect(result.elements.get('guided-kicker').textContent).toBe('READY');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
 
     deviceUnavailable = true;
     await result.elements.get('refresh-extensions').dispatch('click');
     expect(result.elements.get('guided-device-status').textContent).toBe(
-      'Connection unavailable · refresh to retry',
+      'Could not check · try again',
     );
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
     expect(result.elements.get('progress-ask').dataset.state).toBe('waiting');
-    expect(result.elements.get('guided-kicker').textContent).not.toBe('DESIGN SELECTED');
+    expect(result.elements.get('guided-kicker').textContent).not.toBe('READY');
 
     const primary = result.elements.get('guided-primary-action');
-    expect(primary.textContent).toBe('Retry editor connection');
+    expect(primary.textContent).toBe('Try again');
     // Failed retry must remain actionable and must not advertise readiness.
     await primary.dispatch('click');
-    expect(primary.textContent).toBe('Retry editor connection');
+    expect(primary.textContent).toBe('Try again');
     expect(primary.disabled).toBe(false);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
     deviceUnavailable = false;
     await primary.dispatch('click');
     expect(primary.textContent).toBe('Copy first question');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
-    expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
+    expect(result.elements.get('guided-kicker').textContent).toBe('READY');
   });
 
   it('guides new users from editor connection through design selection and a read-only first question', async () => {
@@ -1212,9 +1211,8 @@ describe('Hosted Cloud browser recovery', () => {
       throw Error('Unexpected request ' + url);
     });
     expect(result.elements.get('guided-device-status').textContent).toBe('Not connected');
-    expect(result.elements.get('guided-title').textContent).toBe('Start using EasyEDA MCP Pro');
-    expect(result.elements.get('guided-kicker').textContent).toBe('FIRST CONNECTION');
-    expect(result.elements.get('guided-choice').open).toBe(false);
+    expect(result.elements.get('guided-title').textContent).toBe('Connect your EasyEDA');
+    expect(result.elements.get('guided-kicker').textContent).toBe('WELCOME');
     expect(result.elements.get('pairing-setup').open).toBe(true);
     expect(result.elements.get('progress-design')?.dataset.state).toBe('waiting');
     const expectCurrentStep = (current: string) => {
@@ -1234,9 +1232,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('pairing-setup-summary').focused).toBe(true);
 
     expect(result.elements.get('guided-connect-link').textContent).toBe('Connect EasyEDA ↓');
-    expect(result.elements.get('guided-access-status').textContent).toBe(
-      'No MCP client authorized yet',
-    );
+    expect(result.elements.get('guided-access-status').textContent).toBe('None yet');
     expect(result.elements.get('progress-device').dataset.state).toBe('current');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
 
@@ -1252,30 +1248,27 @@ describe('Hosted Cloud browser recovery', () => {
     // A connected device with no explicit native selection must still ask
     // for a design; do not imply that the MCP connection is ready.
     await result.elements.get('refresh-extensions').dispatch('click');
-    expect(result.elements.get('guided-title').textContent).toBe('Choose your open design');
-    expect(result.elements.get('guided-kicker').textContent).toBe('SELECT A DESIGN');
-    expect(result.elements.get('guided-connect-link').textContent).toBe('Choose the open design ↓');
+    expect(result.elements.get('guided-title').textContent).toBe('Choose your design');
+    expect(result.elements.get('guided-kicker').textContent).toBe('EASYEDA CONNECTED');
+    expect(result.elements.get('guided-connect-link').textContent).toBe('Choose a design ↓');
     expect(primary.textContent).toBe('Choose your design');
     expect(result.elements.get('progress-device').dataset.state).toBe('done');
     expect(result.elements.get('progress-design').dataset.state).toBe('current');
     expectCurrentStep('design');
-    expect(result.elements.get('guided-choice').open).toBe(false);
     await primary.dispatch('click');
     expect(result.elements.get('extensions-title').focused).toBe(true);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
 
     selection = { sessionId: 'qa-session', projectId: 'qa', documentId: 'P1' };
     await result.elements.get('refresh-extensions').dispatch('click');
-    expect(result.elements.get('guided-title').textContent).toBe('Connect your AI assistant');
-    expect(result.elements.get('guided-kicker').textContent).toBe('AUTHORIZE ACCESS');
-    expect(primary.textContent).toBe('Connect your AI assistant');
-    result.elements.get('guided-choice').open = false;
+    expect(result.elements.get('guided-title').textContent).toBe('Add your AI app');
+    expect(result.elements.get('guided-kicker').textContent).toBe('ALMOST DONE');
+    expect(primary.textContent).toBe('Add your AI app');
     await primary.dispatch('click');
-    expect(result.elements.get('guided-choice').open).toBe(true);
-    expect(result.elements.get('guided-choice-summary').focused).toBe(true);
-    expect(result.elements.get('guided-connect-link').textContent).toBe('View selected design ↓');
+    expect(result.elements.get('connections-title').focused).toBe(true);
+    expect(result.elements.get('guided-connect-link').textContent).toBe('Show my design ↓');
     expect(result.elements.get('guided-device-status').textContent).toBe(
-      'Connected · design selected',
+      'Connected · design chosen',
     );
     expect(result.elements.get('progress-device').dataset.state).toBe('done');
     expect(result.elements.get('progress-access').dataset.state).toBe('current');
@@ -1308,35 +1301,28 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.elements.get('guided-access-status').textContent).toContain('MCP Inspector');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
     await result.elements.get('client-other').dispatch('click');
-    expect(result.elements.get('guided-title').textContent).toBe('Your EasyEDA workspace');
-    expect(result.elements.get('guided-kicker').textContent).toBe('DESIGN SELECTED');
-    expect(result.elements.get('guided-connect-link').textContent).toBe('View selected design ↓');
-    expect(result.elements.get('guided-choice').open).toBe(false);
+    expect(result.elements.get('guided-title').textContent).toBe('Ask about your design');
+    expect(result.elements.get('guided-kicker').textContent).toBe('READY');
+    expect(result.elements.get('guided-connect-link').textContent).toBe('Show my design ↓');
     expect(result.elements.get('pairing-setup').open).toBe(false);
     // Returning owners can directly open setup without disturbing selection or permission.
     await result.elements.get('nav-ai-connections')?.dispatch('click');
-    expect(result.elements.get('guided-choice').open).toBe(true);
-    expect(result.elements.get('guided-choice-summary').focused).toBe(true);
+    expect(result.elements.get('connections-title').focused).toBe(true);
     await result.elements.get('nav-connect-device').dispatch('click');
     expect(result.elements.get('pairing-setup').open).toBe(true);
     expect(result.elements.get('pairing-setup-summary').focused).toBe(true);
     expect(primary.textContent).toBe('Copy first question');
     await primary.dispatch('click');
     expect(result.clipboardWrites.at(-1)).toContain('schematic');
-    // Refreshing an unchanged ready workspace must preserve an intentional disclosure.
-    result.elements.get('guided-choice').open = true;
     await result.elements.get('refresh-clients').dispatch('click');
-    expect(result.elements.get('guided-choice').open).toBe(true);
     expect(result.elements.get('progress-access').dataset.state).toBe('done');
     expect(result.elements.get('progress-ask').dataset.state).toBe('current');
     expectCurrentStep('ask');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
-    result.elements.get('guided-choice').open = false;
     clients = [];
     await result.elements.get('refresh-clients').dispatch('click');
-    expect(result.elements.get('guided-title').textContent).toBe('Connect your AI assistant');
-    expect(result.elements.get('guided-choice').open).toBe(true);
-    expect(result.elements.get('guided-kicker').textContent).toBe('AUTHORIZE ACCESS');
+    expect(result.elements.get('guided-title').textContent).toBe('Add your AI app');
+    expect(result.elements.get('guided-kicker').textContent).toBe('ALMOST DONE');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
 
     // Returning owners who are temporarily offline need reconnect guidance,
@@ -1344,10 +1330,10 @@ describe('Hosted Cloud browser recovery', () => {
     sessions = [{ ...sessions[0], connected: false }];
     selection = null;
     await result.elements.get('refresh-extensions').dispatch('click');
-    expect(result.elements.get('guided-title').textContent).toBe('Reconnect EasyEDA');
+    expect(result.elements.get('guided-title').textContent).toBe('Open EasyEDA');
     expect(result.elements.get('guided-kicker').textContent).toBe('RECONNECT');
-    expect(result.elements.get('guided-connect-link').textContent).toBe('Reconnect EasyEDA ↓');
-    expect(primary.textContent).toBe('Reconnect EasyEDA');
+    expect(result.elements.get('guided-connect-link').textContent).toBe('Show my editors ↓');
+    expect(primary.textContent).toBe('Show my editors');
     expectCurrentStep('device');
     await primary.dispatch('click');
     expect(result.elements.get('extensions-title').scrolled).toBe(true);
@@ -1385,7 +1371,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(text('guided-kicker')).toBe('SAMPLE BOARD');
     expect(text('guided-device-status')).toBe('Sample board · not your design');
     expect(text('sample-board-text')).toContain('not your own design');
-    expect(text('guided-title')).toBe('Connect your AI assistant');
+    expect(text('guided-title')).toBe('Add your AI app');
     // Nothing of the owner's is connected, so those steps must not look finished.
     expect(result.elements.get('progress-device').dataset.state).toBe('waiting');
     expect(result.elements.get('progress-design').dataset.state).toBe('waiting');
@@ -1407,7 +1393,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(toggle.textContent).toBe('Stop using the sample board');
     await toggle.dispatch('click');
     expect(changes.at(-1)).toEqual(['PUT', '{"active":false}']);
-    expect(text('guided-title')).toBe('Choose your open design');
+    expect(text('guided-title')).toBe('Choose your design');
     expect(box.hidden).toBe(true);
   });
 
@@ -1447,7 +1433,7 @@ describe('Hosted Cloud browser recovery', () => {
       throw new Error('Unexpected request ' + url);
     });
     const primary = result.elements.get('guided-primary-action');
-    expect(primary.textContent).toBe('Use schematic · ESP32 sensor');
+    expect(primary.textContent).toBe('Use my schematic · ESP32 sensor');
     await primary.dispatch('click');
     expect(requests).toEqual([
       { sessionId: 'sess_custom', projectId: 'project-one', documentId: 'page-one' },
@@ -1500,7 +1486,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(requests).toEqual([]);
     sessions = [device];
     await result.elements.get('refresh-extensions').dispatch('click');
-    expect(primary.textContent).toBe('Follow active schematic · ESP32 sensor');
+    expect(primary.textContent).toBe('Use my schematic · ESP32 sensor');
     expect(requests).toEqual([]);
     const pending = primary.dispatch('click');
     await primary.dispatch('click');
@@ -1515,10 +1501,10 @@ describe('Hosted Cloud browser recovery', () => {
     expect(primary.disabled).toBe(true);
     finish();
     await pending;
-    expect(primary.textContent).toBe('Connect your AI assistant');
+    expect(primary.textContent).toBe('Add your AI app');
     expect(primary.disabled).toBe(false);
     expect(result.elements.get('guided-device-status').textContent).toBe(
-      'Connected · design selected',
+      'Connected · design chosen',
     );
   });
 
@@ -1556,7 +1542,7 @@ describe('Hosted Cloud browser recovery', () => {
     });
     // Default ChatGPT must not inherit authorization from an unrelated MCPJam client.
     expect(result.elements.get('guided-hint').textContent).toContain('ChatGPT');
-    expect(result.elements.get('guided-hint').textContent).toContain('not listed');
+    expect(result.elements.get('guided-hint').textContent).toContain('not connected yet');
     expect(result.elements.get('guided-access-status').textContent).toContain('MCPJam');
     expect(result.elements.get('progress-ask').dataset.state).toBe('waiting');
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
@@ -1565,10 +1551,7 @@ describe('Hosted Cloud browser recovery', () => {
     await result.elements.get('client-other').dispatch('click');
     expect(result.elements.get('copy-first-question').disabled).toBe(false);
     expect(result.elements.get('progress-ask').dataset.state).toBe('current');
-    expect(result.elements.get('guided-hint').textContent).toContain(
-      'Read access is listed for MCPJam',
-    );
-    expect(result.elements.get('guided-hint').textContent).not.toContain('named MCP client');
+    expect(result.elements.get('guided-hint').textContent).toContain('MCPJam is connected');
 
     // Switching to Cursor resets readiness until it has its own named consent.
     await result.elements.get('client-cursor').dispatch('click');
@@ -1612,7 +1595,7 @@ describe('Hosted Cloud browser recovery', () => {
     await result.elements.get('refresh-usage').dispatch('click');
     expect(requests).toBe(2);
     expect(result.elements.get('usage-total').textContent).toBe('5');
-    expect(result.elements.get('usage-hint').textContent).toContain('Last completed call');
+    expect(result.elements.get('usage-hint').textContent).toContain('Last request');
     expect(result.redirects).toEqual([]);
   });
 
@@ -1744,14 +1727,14 @@ describe('Hosted Cloud browser recovery', () => {
     online = false;
     await result.tickUsage();
     expect(deviceRequests).toBe(2);
-    expect(getStatus().textContent).toBe('Disconnected');
+    expect(getStatus().textContent).toBe('Not open');
     expect(getStatus().className).toContain('off');
     expect(pairing.textContent).toBe('Code used');
     expect(hint.textContent).toContain('Check your editor connection');
     expect(
       result.elements
         .get('extensions')
-        .children[0].children.some((child) => child.textContent === 'Selected PCB'),
+        .children[0].children.some((child) => child.textContent === 'Only this PCB is used'),
     ).toBe(false);
 
     result.setHidden(true);
@@ -1760,7 +1743,7 @@ describe('Hosted Cloud browser recovery', () => {
     sessionId = 'sess_disposable_reconnected';
     await result.tickUsage();
     expect(deviceRequests).toBe(2);
-    expect(getStatus().textContent).toBe('Disconnected');
+    expect(getStatus().textContent).toBe('Not open');
     result.setHidden(false);
     await result.tickUsage();
     expect(deviceRequests).toBe(3);
@@ -1768,8 +1751,10 @@ describe('Hosted Cloud browser recovery', () => {
     expect(pairing.textContent).toBe('Code used');
     expect(hint.textContent).toContain('Check your editor connection');
     const card = result.elements.get('extensions').children[0];
-    expect(card.children.some((child) => child.textContent === 'Use this PCB')).toBe(true);
-    expect(card.children.some((child) => child.textContent === 'Selected PCB')).toBe(false);
+    expect(card.children.some((child) => child.textContent === 'Use only this PCB')).toBe(true);
+    expect(card.children.some((child) => child.textContent === 'Only this PCB is used')).toBe(
+      false,
+    );
   });
 
   it.each([true, false])(
@@ -1833,7 +1818,7 @@ describe('Hosted Cloud browser recovery', () => {
       expect(
         result.elements
           .get('extensions')
-          .children[0].children.some((child) => child.textContent === 'Use this schematic'),
+          .children[0].children.some((child) => child.textContent === 'Use only this schematic'),
       ).toBe(true);
       sessions = [
         ...sessions,
@@ -1908,7 +1893,7 @@ describe('Hosted Cloud browser recovery', () => {
       // only two or more offline devices are grouped in Previous connections.
       const card = result.elements.get('extensions').children[0];
       expect(card.children[0].children[2].textContent).toBe(
-        rememberedDevice ? 'Disconnected' : 'Session expired',
+        rememberedDevice ? 'Not open' : 'Session expired',
       );
       expect(
         card.children[0].children.some(
@@ -1917,7 +1902,7 @@ describe('Hosted Cloud browser recovery', () => {
       ).toBe(false);
       if (!rememberedDevice) {
         expect(card.children[0].children[3].textContent).toContain(
-          'If the previous connection cannot recover, pair with a new code',
+          'connect it again with a new code',
         );
       } else {
         expect(
@@ -1927,7 +1912,9 @@ describe('Hosted Cloud browser recovery', () => {
         ).not.toContain('Session expired');
       }
       expect(
-        card.children.some((item: { textContent: string }) => item.textContent === 'Selected PCB'),
+        card.children.some(
+          (item: { textContent: string }) => item.textContent === 'Only this PCB is used',
+        ),
       ).toBe(false);
       expect(card.children[1].textContent).toBe('Remove access');
     },
@@ -1996,7 +1983,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(refs().join(' ')).not.toContain('sess_');
     const cardB = list.children[1];
     const choose = cardB.children.find(
-      (child: { textContent: string }) => child.textContent === 'Use this schematic',
+      (child: { textContent: string }) => child.textContent === 'Use only this schematic',
     );
     expect(choose.attributes['aria-label']).toContain('12345678-11223344');
     await choose.dispatch('click');
@@ -2024,7 +2011,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(refs()).toEqual([expect.stringContaining('87654321-90ABCDEF')]);
     expect(
       list.children[0].children.some(
-        (child: { textContent: string }) => child.textContent === 'Use this schematic',
+        (child: { textContent: string }) => child.textContent === 'Use only this schematic',
       ),
     ).toBe(true);
   });
@@ -2086,7 +2073,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(list.children[0].children[0].children[0].textContent).toBe('Current PCB');
     const history = list.children[1];
     expect(history.className).toBe('device-history');
-    expect(history.children[0].textContent).toBe('Previous connections (2)');
+    expect(history.children[0].textContent).toBe('Earlier connections (2)');
     expect(history.open).toBe(false);
     expect(history.children[2].children[1].textContent).toBe('Remove access');
     history.open = true;
@@ -2099,7 +2086,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(removeOld.textContent).toBe('Confirm removal');
     await removeOld.dispatch('click');
     expect(removed).toEqual(['old-a']);
-    expect(list.children[1].children[0].textContent).toBe('Previous connections (1)');
+    expect(list.children[1].children[0].textContent).toBe('Earlier connections (1)');
     expect(list.children[1].open).toBe(true);
     expect(result.elements.get('device-count').textContent).toBe('1 connected');
     expect(result.redirects).toEqual([]);
@@ -2164,8 +2151,8 @@ describe('Hosted Cloud browser recovery', () => {
       if (deviceId) sessions = [{ ...sessions[0]!, sessionId: 'rotated' }];
       await remove.dispatch('click');
       expect(removed).toEqual([deviceId ?? 'live']);
-      expect(list.children[0].textContent).toContain('No editors connected');
-      expect(result.notice.textContent).toBe('Extension access removed.');
+      expect(list.children[0].textContent).toContain('No editor connected yet');
+      expect(result.notice.textContent).toBe('Editor removed.');
     },
   );
 
@@ -2200,15 +2187,13 @@ describe('Hosted Cloud browser recovery', () => {
     const list = result.elements.get('extensions');
     expect(result.elements.get('device-count').textContent).toBe('0 connected');
     expect(result.elements.get('workspace-grid').dataset.empty).toBe('true');
-    expect(result.elements.get('guided-device-status').textContent).toContain(
-      'Saved pairing offline',
-    );
-    expect(result.elements.get('guided-hint').textContent).toContain('saved pairing');
-    expect(result.elements.get('guided-hint').textContent).not.toContain('install the bridge');
-    expect(result.elements.get('guided-connect-link').textContent).toContain('Reconnect EasyEDA');
+    expect(result.elements.get('guided-device-status').textContent).toContain('Not open right now');
+    expect(result.elements.get('guided-hint').textContent).toContain('do not need a new code');
+    expect(result.elements.get('guided-hint').textContent).not.toContain('extension');
+    expect(result.elements.get('guided-connect-link').textContent).toContain('Show my editors');
     expect(result.elements.get('guided-connect-link').href).toBe('#extensions-title');
-    expect(list.children[0].textContent).toContain('Reopen EasyEDA');
-    expect(list.children[1].children[0].textContent).toBe('Previous connections (2)');
+    expect(list.children[0].textContent).toContain('EasyEDA is not open');
+    expect(list.children[1].children[0].textContent).toBe('Earlier connections (2)');
     expect(list.children[1].children[2].children[1].textContent).toBe('Remove access');
   });
 
@@ -2248,7 +2233,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(result.notice.textContent).toContain('Cannot reach EasyEDA Cloud');
     await result.elements.get('refresh-extensions').dispatch('click');
     expect(deviceRequests).toBe(2);
-    expect(result.notice.textContent).toBe('Editor connections updated.');
+    expect(result.notice.textContent).toBe('Editors updated.');
     expect(result.redirects).toEqual([]);
   });
 
@@ -2280,27 +2265,25 @@ describe('Hosted Cloud browser recovery', () => {
     expect(cards).toHaveLength(2);
     const readInfo = cards[0].children[0].children;
     expect(readInfo[0].textContent).toBe('Read-only agent');
-    expect(readInfo[1].textContent).toBe('Read');
+    expect(readInfo[1].textContent).toBe('Read and check');
     expect(readInfo[1].className).toContain('limited');
     expect(readInfo[2].textContent).toContain('cannot change your design or export files');
-    expect(readInfo[2].textContent).toContain('“Request design changes” and “Export design files”');
+    expect(readInfo[2].textContent).toContain('“Check and edit”');
     expect(readInfo[2].textContent).not.toContain('easyeda.');
     const fullInfo = cards[1].children[0].children;
-    expect(fullInfo[1].textContent).toBe('Read · Write · Export');
+    expect(fullInfo[1].textContent).toBe('Read and check · Edit · Export files');
     expect(fullInfo[1].className).not.toContain('limited');
-    expect(fullInfo[2].textContent).toContain(
-      'EasyEDA asks again only before deletions and other sensitive actions',
-    );
+    expect(fullInfo[2].textContent).toContain('EasyEDA asks you again only before deletions');
     const readAccess = cards[0].children[1].children;
     expect(readAccess[0].textContent).toBe('Manage access');
     expect(readAccess[1].children.map((x: { textContent: string }) => x.textContent)).toEqual([
-      'Read ✓',
-      'Write —',
-      'Export —',
-      'Admin —',
+      'Read and check ✓',
+      'Edit —',
+      'Export files —',
+      'Advanced edits —',
     ]);
-    expect(readAccess[2].textContent).toContain('connect the app again');
-    expect(readAccess[3].textContent).toBe('Revoke access');
+    expect(readAccess[2].textContent).toContain('connect it again');
+    expect(readAccess[3].textContent).toBe('Remove app');
   });
 
   it('requires an explicit second click before revoking client access', async () => {
@@ -2343,13 +2326,13 @@ describe('Hosted Cloud browser recovery', () => {
     const button = result.elements.get('clients').children[0].children[1].children[3];
     await button.dispatch('click');
     expect(revocations).toBe(0);
-    expect(button.textContent).toBe('Confirm revoke');
+    expect(button.textContent).toBe('Confirm removal');
     await button.dispatch('click');
     expect(revocations).toBe(1);
     expect(result.elements.get('clients').children[0].textContent).toBe(
-      'No MCP clients have your authorization yet.',
+      'No AI app is connected yet. Open Add to AI app to add one.',
     );
-    expect(result.notice.textContent).toContain('MCP client access revoked.');
+    expect(result.notice.textContent).toContain('App removed.');
   });
 
   it('updates OAuth client permissions when returning from consent without background polling', async () => {
@@ -2382,7 +2365,7 @@ describe('Hosted Cloud browser recovery', () => {
     });
     expect(requests).toBe(1);
     expect(result.elements.get('clients').children[0].textContent).toBe(
-      'No MCP clients have your authorization yet.',
+      'No AI app is connected yet. Open Add to AI app to add one.',
     );
     result.setHidden(true);
     authorized = true; // Consent was granted in another browser tab.
@@ -2402,7 +2385,7 @@ describe('Hosted Cloud browser recovery', () => {
     await result.tickUsage();
     expect(requests).toBe(4);
     expect(result.elements.get('clients').children[0].textContent).toBe(
-      'No MCP clients have your authorization yet.',
+      'No AI app is connected yet. Open Add to AI app to add one.',
     );
     result.leave();
     await result.focus();
@@ -2428,7 +2411,7 @@ describe('Hosted Cloud browser recovery', () => {
     expect(clientRequests).toBe(1);
     await result.elements.get('refresh-clients').dispatch('click');
     expect(clientRequests).toBe(2);
-    expect(result.notice.textContent).toBe('MCP client permissions updated.');
+    expect(result.notice.textContent).toBe('AI apps updated.');
     expect(result.redirects).toEqual([]);
   });
 
@@ -2593,7 +2576,9 @@ describe('Hosted Cloud consent keyboard recovery', () => {
         querySelectorAll: (selector: string) =>
           selector === '[data-consent]'
             ? buttons
-            : selectedScopes.map((scope) => ({ value: scope })),
+            : selector.endsWith(':checked')
+              ? selectedScopes.map((scope) => ({ value: scope }))
+              : [],
       },
       window: { location: { search: '?client_id=fixture', assign() {} } },
       fetch: async () => {
@@ -2771,7 +2756,7 @@ describe('Hosted Cloud browser portal', () => {
       expect(landing.status).toBe(200);
       expect(landing.headers.get('content-type')).toContain('text/html');
       expect(landing.headers.get('cache-control')).toContain('no-store');
-      expect(landingHtml).toContain('Connect your EasyEDA workspace.');
+      expect(landingHtml).toContain('Let your AI app check your circuit.');
       expect(landingHtml).toContain('Continue with GitHub');
       expect(landingHtml).toContain('Continue with Google');
       const signedLanding = await fetch(base + '/', {
@@ -2853,8 +2838,8 @@ describe('Hosted Cloud browser portal', () => {
       expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
       expect(html).not.toContain('<script>alert(1)</script>');
       expect(html).toContain('easyeda.read');
-      expect(html).toContain('Read your selected design');
-      expect(html).toContain('No editing is permitted by this scope.');
+      expect(html).toContain('It cannot change anything.');
+      expect(html).not.toContain('name="access-mode"');
       expect(html).toContain('name="cloud-scope" value="easyeda.read" checked');
       expect(html).toContain('client.example');
     });
@@ -2923,7 +2908,11 @@ describe('Hosted Cloud browser portal', () => {
               ? { checked }
               : other,
         querySelectorAll: (selector: string) =>
-          selector === '[data-consent]' ? [button] : [{ value: 'easyeda.read' }],
+          selector === '[data-consent]'
+            ? [button]
+            : selector.endsWith(':checked')
+              ? [{ value: 'easyeda.read' }]
+              : [],
       },
       window: { location: { search: '?client_id=fixture', assign() {} } },
       fetch: async (url: string) => {
@@ -2978,65 +2967,115 @@ describe('Hosted Cloud browser portal', () => {
     });
   });
 
-  it('explains write, export and high-risk grants without hiding their exact scope codes', async () => {
+  const consentPage = async (base: string, scope: string): Promise<string> => {
+    const query = new URLSearchParams({
+      client_id: 'valid',
+      scope,
+      redirect_uri: 'https://client.example/callback',
+      sig: 'valid',
+    });
+    const response = await fetch(`${base}/consent?${query}`, {
+      headers: { cookie: 'session=owner-a' },
+    });
+    expect(response.status).toBe(200);
+    return response.text();
+  };
+
+  it('offers two plain choices and keeps every single permission reachable', async () => {
     await withPortal(async (base) => {
-      const query =
-        'client_id=valid&scope=easyeda.read%20easyeda.write%20easyeda.export%20easyeda.project_admin%20unknown%3Csvg%3E&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&sig=valid';
-      const response = await fetch(base + '/consent?' + query, {
-        headers: { cookie: 'session=owner-a' },
-      });
-      expect(response.status).toBe(200);
-      const html = await response.text();
-      // Optional permissions are on screen, not behind a disclosure, and stay unchecked.
-      expect(html).toContain('Optional: changes and exports');
-      expect(html).not.toContain('<details');
+      const html = await consentPage(
+        base,
+        'easyeda.read offline_access easyeda.write easyeda.export easyeda.project_admin unknown<svg>',
+      );
+      expect(html).toContain('name="access-mode" value="edit" checked');
+      expect(html).toContain('name="access-mode" value="check">');
+      expect(html).toContain('EasyEDA still asks you before it deletes anything.');
+      for (const scope of ['easyeda.read', 'offline_access'])
+        expect(html).toContain(`name="cloud-scope" value="${scope}" checked`);
       for (const scope of ['easyeda.write', 'easyeda.export', 'easyeda.project_admin'])
-        expect(html).toContain(`name="cloud-scope" value="${scope}">`);
-      expect(html).toContain('Start with Read access');
-      expect(html).toContain('Request design changes');
-      expect(html).toContain(
-        'EasyEDA asks again only before deletions and other sensitive actions.',
-      );
-      expect(html).toContain('Export design files');
-      expect(html).toContain('Create export files such as Gerber, BOM and PDF from your design.');
-      expect(html).toContain('Request high-risk project actions');
-      expect(html).toContain(
-        'Deletions, project closing, library changes and raw API code still ask in EasyEDA.',
-      );
-      for (const scope of [
-        'easyeda.read',
-        'easyeda.write',
-        'easyeda.export',
-        'easyeda.project_admin',
-      ])
-        expect(html).toContain('<code>' + scope + '</code>');
-      expect(html).toContain('Other requested permission');
-      expect(html).toContain('<code>unknown&lt;svg&gt;</code>');
-      expect(html).toContain('name="cloud-scope" value="easyeda.read" checked');
-      for (const scope of ['easyeda.write', 'easyeda.export', 'easyeda.project_admin']) {
-        expect(html).toContain('name="cloud-scope" value="' + scope + '">');
-        expect(html).not.toContain('name="cloud-scope" value="' + scope + '" checked');
-      }
-      expect(html).toContain('name="cloud-scope" value="unknown&lt;svg&gt;"');
-      expect(html).toContain('Allow selected permissions');
-      expect(html).not.toContain('<code>unknown<svg></code>');
+        expect(html).toContain(`name="cloud-scope" value="${scope}" data-edits="true" checked`);
+      // A permission nobody can explain is shown by its code and never granted by default.
+      expect(html).toContain('name="cloud-scope" value="unknown&lt;svg&gt;"><span>');
+      expect(html).toContain('Requested as “unknown&lt;svg&gt;”');
+      expect(html).not.toContain('unknown<svg>');
       expect(html).toContain('data-consent="deny"');
     });
   });
 
   it('treats JavaScript prototype property names as unknown OAuth scopes', async () => {
     await withPortal(async (base) => {
-      const query =
-        'client_id=valid&scope=__proto__&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&sig=valid';
-      const response = await fetch(base + '/consent?' + query, {
-        headers: { cookie: 'session=owner-a' },
-      });
-      expect(response.status).toBe(200);
-      const html = await response.text();
-      expect(html).toContain('Other requested permission');
-      expect(html).toContain('<code>__proto__</code>');
-      expect(html).not.toContain('Request design changes');
+      const html = await consentPage(base, '__proto__');
+      expect(html).toContain('Another permission');
+      expect(html).toContain('name="cloud-scope" value="__proto__"><span>');
+      expect(html).not.toContain('name="access-mode"');
     });
+  });
+
+  it('grants exactly what the chosen access or the single permissions say', async () => {
+    const input = (value: string, edits: boolean, checked = true) => {
+      const listeners: Array<() => void> = [];
+      return {
+        value,
+        checked,
+        dataset: edits ? { edits: 'true' } : {},
+        addEventListener: (_event: string, listener: () => void) => listeners.push(listener),
+        set(next: boolean) {
+          this.checked = next;
+          for (const listener of listeners) listener();
+        },
+      };
+    };
+    const scopes = [
+      input('easyeda.read', false),
+      input('easyeda.write', true),
+      input('easyeda.export', true),
+      input('unknown', false, false),
+    ];
+    const edit = input('edit', false);
+    const check = input('check', false, false);
+    const sent: Array<{ scope: string }> = [];
+    let allow: (() => Promise<void>) | undefined;
+    const button = {
+      dataset: { consent: 'allow' },
+      disabled: false,
+      addEventListener: (_event: string, listener: () => Promise<void>) => {
+        allow = listener;
+      },
+    };
+    runInNewContext(CLOUD_JS, {
+      document: {
+        getElementById: (id: string) =>
+          id === 'cloud-root'
+            ? { dataset: { page: 'consent' } }
+            : id === 'start-with-sample'
+              ? null
+              : { textContent: '', classList: { add() {}, remove() {} } },
+        querySelectorAll: (selector: string) =>
+          selector === '[data-consent]'
+            ? [button]
+            : selector.includes('access-mode')
+              ? [edit, check]
+              : selector.endsWith(':checked')
+                ? scopes.filter((scope) => scope.checked)
+                : scopes,
+      },
+      window: { location: { search: '?client_id=fixture', assign() {} } },
+      fetch: async (_url: string, options: { body: string }) => {
+        sent.push(JSON.parse(options.body));
+        return { ok: true, status: 200, json: async () => ({ url: '/done' }) };
+      },
+    });
+    await allow?.();
+    check.set(true);
+    await allow?.();
+    scopes[1]!.set(true); // One single permission: neither of the two choices describes it.
+    expect([edit.checked, check.checked]).toEqual([false, false]);
+    await allow?.();
+    expect(sent.map(({ scope }) => scope)).toEqual([
+      'easyeda.read easyeda.write easyeda.export',
+      'easyeda.read',
+      'easyeda.read easyeda.write',
+    ]);
   });
 
   it('revokes a rotated offline device by stable identity only for its authenticated owner and origin', async () => {
@@ -3108,7 +3147,7 @@ describe('Hosted Cloud browser portal', () => {
       expect(dashboardHtml).toMatch(/id="copy-pairing"[^>]*disabled hidden/);
       expect(dashboardHtml).toContain('id="pairing-hint"');
       expect(dashboardHtml).toContain('Allow interactive with external');
-      expect(dashboardHtml).toContain('Reload the web editor tab or restart the desktop editor');
+      expect(dashboardHtml).toContain('restart EasyEDA or reload the web page');
 
       const codeRes = await send('/cloud/api/pairing-code', 'POST', 'session=owner-a');
       expect(codeRes.status).toBe(200);

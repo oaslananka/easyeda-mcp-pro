@@ -96,6 +96,7 @@ async function main() {
                 resumeStore: hostedCloud.devices,
                 sampleBoard: hostedCloud.sampleBoard,
                 projectAllowance: hostedCloud.projectAllowance,
+                accountUrl: `${hostedCloud.auth.origin}/cloud`,
               }
             : {},
         )

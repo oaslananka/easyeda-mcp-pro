@@ -1,6 +1,6 @@
 # Hosted Cloud terms of use
 
-**Last updated: 24 December 2026**
+**Last updated: 26 December 2026**
 
 These terms apply to the optional Hosted Cloud service for EasyEDA MCP Pro at
 [its official service address](https://easyeda-mcp-pro.oaslananka.dev). The
@@ -14,8 +14,8 @@ account.
 
 Anyone who can sign in with a GitHub or Google account can create a Hosted
 Cloud account. You must be allowed to enter into these terms where you live.
-The service is currently free: there is no paid plan and no enforced usage
-allowance. If that changes, the change will be published before it applies.
+It has a free allowance. Paid plans may be offered as described under
+[Paid plans](#paid-plans).
 
 The service is **Experimental**. It has no uptime, support or response-time
 commitment, and it may change, be interrupted or be shut down.
@@ -27,6 +27,31 @@ The source code is available under the
 (AGPL-3.0-only). Your rights to use, modify and redistribute that software
 come from the license, not from these terms. These terms cover only the
 Hosted service that the operator runs.
+
+## Paid plans
+
+- The open-source software is free. Local and self-hosted installations have no
+  paid plans and no project limit. Paid plans exist only for the Hosted Cloud,
+  are optional and may not always be on offer.
+- The [plans page](hosted-plans.md) explains what a plan counts. The price, the
+  billing period and the project limit are shown before you pay. Polar Software,
+  Inc. sells the plan as merchant of record, collects the payment and any tax,
+  and issues the invoice. Its
+  [buyer terms](https://polar.sh/legal/checkout-buyer-terms) also apply to the
+  purchase.
+- A subscription renews automatically until you cancel it. You can cancel at any
+  time under **Usage → Manage billing**. The plan then stays active until the end
+  of the period you paid for, and the account returns to the free allowance.
+- You can get a full refund within 14 days of your first payment, and within 14
+  days of a yearly renewal, without giving a reason. Ask through the support
+  contact on your receipt.
+- A price increase applies to an existing subscription only after at least 30
+  days' notice by email, from the next renewal. You can cancel before then.
+- If the Hosted Cloud is permanently closed, the unused part of a prepaid period
+  is refunded.
+- Deleting your Cloud account does not cancel a subscription. Cancel it first.
+- Nothing in these terms limits rights that consumer law in your country gives
+  you.
 
 ## Your responsibilities
 

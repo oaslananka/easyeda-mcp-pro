@@ -6,7 +6,7 @@ working through an EasyEDA Pro project, together with the Hosted connector at
 
 ## What you need
 
-EasyEDA Pro with this project's bridge extension and a free Cloud account. Follow the
+EasyEDA Pro with this project's bridge extension and a Cloud account. Follow the
 [connection guide](https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html).
 
 ## What it runs and sends

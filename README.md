@@ -30,9 +30,11 @@
 
 Start with [Local MCP](https://oaslananka.github.io/easyeda-mcp-pro/guide/getting-started.html) for a supported, account-free connection. Hosted Cloud is open to sign-up and Experimental, with no uptime commitment; read the [terms](https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-terms.html) first. See [Remote Relay status](docs/REMOTE_RELAY_STATUS.md) for the deployed version and what has not been verified.
 
-To use it, [open the guided Cloud connection](https://easyeda-mcp-pro.oaslananka.dev/cloud), sign in, and choose your AI app. The Cloud workspace shows the connection details, bridge installation, device status, selected design and authorized clients in one place. Cursor has a one-click server install link; other clients can copy the URL or command.
+To use it, [open the guided Cloud connection](https://easyeda-mcp-pro.oaslananka.dev/cloud), sign in, and choose your AI app. The Cloud workspace shows every step: installing the bridge extension, connecting your editor, choosing the design and adding your AI app. The [connection guide](https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html) has the same steps.
 
-The EasyEDA Pro bridge extension must be installed once. You still explicitly pair your device, select the open schematic or PCB, and authorize the AI client. **Read** is the initial OAuth selection; request **Write** or **Export** only if needed. Native changes and exports still require EasyEDA approval. No command-line setup or separate Cloud API key is required.
+The EasyEDA Pro bridge extension must be installed once. You connect your editor with a one-time code and choose at sign-in whether the app may only check your design or also edit it. Your AI app has its own setting for every tool, and EasyEDA asks again before deletions and other sensitive actions. No command line or API key is needed.
+
+Local and self-hosted use is free and open source and stays that way. Only the Hosted Cloud may offer a paid plan; see [free and paid use](https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-plans.html).
 
 ## Start with a circuit question
 

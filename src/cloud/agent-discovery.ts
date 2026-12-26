@@ -16,10 +16,10 @@ export function mountHostedAgentDiscovery(
   const site = origin.replace(/\/+$/, '');
   const docs = 'https://oaslananka.github.io/easyeda-mcp-pro';
   const markdownDocs = 'https://raw.githubusercontent.com/oaslananka/easyeda-mcp-pro/main/docs';
-  const updated = '2026-12-16';
+  const updated = '2026-12-26';
   const title = 'EasyEDA MCP Pro';
   const summary =
-    'MCP tools for inspecting and reviewing live EasyEDA Pro schematics and PCB layouts. Local MCP is account-free; optional Hosted Cloud requires OAuth, explicit device pairing, project selection and scoped approvals.';
+    'MCP tools for inspecting and reviewing live EasyEDA Pro schematics and PCB layouts. Local MCP is account-free; optional Hosted Cloud requires OAuth, a paired editor and permissions the owner chooses.';
   const markdown = [
     '---',
     'title: EasyEDA MCP Pro',
@@ -44,7 +44,7 @@ export function mountHostedAgentDiscovery(
     '1. Install the official EasyEDA Pro bridge extension and choose Local or Hosted Cloud deliberately.',
     '2. Open a schematic or PCB and confirm the correct design is focused.',
     '3. Ask your MCP client to check connection health and inspect the selected design without making changes.',
-    '4. Authorize write/export requests only for the intended client and design when needed.',
+    '4. Choose at sign-in whether the app may only check the design or also edit it.',
     '',
     '## Security and permissions',
     '',
@@ -55,6 +55,7 @@ export function mountHostedAgentDiscovery(
     '- [Getting started](' + docs + '/guide/getting-started.html)',
     '- [Local vs Hosted Cloud](' + docs + '/REMOTE_MCP_MODES.html)',
     '- [Cloud connector setup](' + docs + '/guide/cloud-ai-connectors.html)',
+    '- [Free and paid use](' + docs + '/guide/hosted-plans.html)',
     '- [MCP tool reference](' + docs + '/reference/tools.html)',
     '- [Remote Relay maturity and limitations](' + docs + '/REMOTE_RELAY_STATUS.html)',
     '- [Security architecture](' + docs + '/security-architecture.html)',

@@ -59,11 +59,11 @@ const preview = readFileSync(join(HERE, 'sample-board', 'images', 'preview.webp'
 /** The picture is inlined, so the public ingress needs no additional path. */
 export const SAMPLE_REPORT_HTML = `<section class="sample-report" aria-labelledby="sample-report-title">
 <p class="section-kicker">SAMPLE REPORT</p><h2 id="sample-report-title">What it finds on a faulty board</h2>
-<p class="sample-report-intro">We drew this small ESP32 sensor board in EasyEDA Pro and planted six faults in it. The checks report all six. You can repeat this in your own AI app: sign in and choose the sample board. No editor is needed.</p>
+<p class="sample-report-intro">We drew this small ESP32 sensor board in EasyEDA Pro and made six mistakes on purpose. The checks find all six. You can repeat this in your own AI app: sign in and choose the sample board. You do not need EasyEDA for that.</p>
 <div class="sample-report-grid"><img src="data:image/webp;base64,${preview.toString('base64')}" width="862" height="506" alt="Top view of the sample board with a USB-C connector on the left and an ESP32 module on the right">
 <ol>${SAMPLE_FINDINGS.map(
-  ({ title, where, effect, tool }) =>
-    `<li><strong>${title}</strong><span class="sample-report-where">${where}</span><p>${effect}</p><code>${tool}</code></li>`,
+  ({ title, where, effect }) =>
+    `<li><strong>${title}</strong><span class="sample-report-where">${where}</span><p>${effect}</p></li>`,
 ).join('')}</ol></div>
 <p class="sample-report-note">Automated checks do not replace an engineering review, and a clean result is not proof that a board works.</p>
 </section>`;

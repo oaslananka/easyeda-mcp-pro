@@ -238,14 +238,14 @@ describe('Hosted Cloud pairing-code user experience', () => {
 
     clipboard.mockRejectedValueOnce(new Error('Clipboard permission denied'));
     await get('copy-pairing').click();
-    expect(get('notice').textContent).toContain('Select the displayed code');
+    expect(get('notice').textContent).toContain('Select the code and copy it yourself');
 
     clock += 600_001;
     tick?.();
     expect(get('pairing-code').textContent).toBe('Expired');
     expect(get('copy-pairing').disabled).toBe(true);
     expect(get('copy-pairing').hidden).toBe(true);
-    expect(get('pairing-hint').textContent).toContain('Generate a new code');
+    expect(get('pairing-hint').textContent).toContain('This code has expired');
 
     await get('copy-pairing').click();
     expect(clipboard).toHaveBeenCalledTimes(2);
@@ -357,13 +357,13 @@ describe('Hosted Cloud pairing-code user experience', () => {
     expect(get('workspace-grid').dataset.empty).toBe('false');
     expect(
       get('extensions').children[1].children.some(
-        (node) => node.textContent === 'Use this schematic',
+        (node) => node.textContent === 'Use only this schematic',
       ),
     ).toBe(true);
     expect(get('pairing-code').textContent).toBe('Code used');
     expect(get('copy-pairing').hidden).toBe(true);
     expect(get('copy-pairing').disabled).toBe(true);
-    expect(get('pairing-hint').textContent).toContain('Choose');
+    expect(get('pairing-hint').textContent).toContain('does not appear above');
     expect(fetch).not.toHaveBeenCalledWith('/cloud/api/selection', expect.anything());
     clock += 595_001;
     tick?.();
@@ -544,13 +544,13 @@ describe('Hosted Cloud pairing-code user experience', () => {
     await vi.waitFor(() => expect(get('refresh-extensions').listeners.has('click')).toBe(true));
     expect(get('workspace-grid').dataset.empty).toBe('false');
     expect(get('device-count').textContent).toBe('1 connected');
-    expect(button().textContent).toBe('Selected PCB');
+    expect(button().textContent).toBe('Only this PCB is used');
     expect(button().disabled).toBe(true);
 
     // A new native document under the SAME project must not appear selected.
     activeDocumentId = 'pcb-2';
     await get('refresh-extensions').click();
-    expect(button().textContent).toBe('Use this PCB');
+    expect(button().textContent).toBe('Use only this PCB');
     expect(button().disabled).toBe(false);
     await button().click();
     expect(fetch).toHaveBeenCalledWith(
@@ -564,14 +564,14 @@ describe('Hosted Cloud pairing-code user experience', () => {
         }),
       }),
     );
-    expect(button().textContent).toBe('Selected PCB');
+    expect(button().textContent).toBe('Only this PCB is used');
     expect(button().disabled).toBe(true);
-    expect(get('notice').textContent).toContain('Document selected');
+    expect(get('notice').textContent).toContain('now works on this design');
 
     // An unchanged document UUID in a DIFFERENT project is not selected either.
     activeProjectId = 'project-2';
     await get('refresh-extensions').click();
-    expect(button().textContent).toBe('Use this PCB');
+    expect(button().textContent).toBe('Use only this PCB');
     expect(button().disabled).toBe(false);
   });
 });

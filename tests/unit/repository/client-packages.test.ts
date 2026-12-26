@@ -50,6 +50,10 @@ describe('ChatGPT plugin package', () => {
     expect(listing.shortDescription.length).toBeLessThanOrEqual(30);
     expect(listing.longDescription.length).toBeLessThanOrEqual(4000);
     expect(listing.longDescription).toContain('not affiliated');
+    // Guidelines: a listing does not advertise prices, plans or trials.
+    expect(JSON.stringify(listing)).not.toMatch(
+      /\b(free|trial|price|pricing|subscription|upgrade)\b/i,
+    );
     expect(listing.defaultPrompt).toHaveLength(3);
     for (const prompt of listing.defaultPrompt) expect(prompt.length).toBeLessThanOrEqual(128);
     for (const key of ['websiteURL', 'supportURL', 'privacyPolicyURL', 'termsOfServiceURL']) {

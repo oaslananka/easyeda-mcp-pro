@@ -1087,6 +1087,7 @@ function registerSchematicReadTools(
     evidence: ['runtime-probe'],
     risk: 'low',
     confirmWrite: false,
+    sideEffect: 'read-only',
     group: 'schematic',
     version: '1.0.0',
     annotations: {
@@ -1380,6 +1381,7 @@ function registerSchematicReadTools(
     evidence: ['inferred'],
     risk: 'low',
     confirmWrite: false,
+    sideEffect: 'read-only',
     group: 'schematic',
     version: '1.0.0',
     annotations: {

@@ -195,6 +195,8 @@ export interface RemoteGatewayOptions {
   sampleBoard?: RemoteSampleBoard;
   /** Hosted only, and only with a billing service. */
   projectAllowance?: RemoteProjectAllowance;
+  /** Hosted only: the page where an owner links an editor. Named in errors people read. */
+  accountUrl?: string;
   router?: RemoteSessionRouter;
   resumeStore?: RemoteDeviceResumeStore;
   approvals?: ApprovalStore;
@@ -682,6 +684,7 @@ export class RemoteGateway {
   private readonly resumeStore?: RemoteDeviceResumeStore;
   private readonly sampleBoard?: RemoteSampleBoard;
   private readonly projectAllowance?: RemoteProjectAllowance;
+  private readonly accountPlace: string;
   private readonly now: () => Date;
   private readonly makeId: () => string;
   private readonly hashInput: (value: unknown) => string;
@@ -706,6 +709,7 @@ export class RemoteGateway {
     this.resumeStore = options.resumeStore;
     this.sampleBoard = options.sampleBoard;
     this.projectAllowance = options.projectAllowance;
+    this.accountPlace = options.accountUrl ?? 'your Cloud account';
     this.now = options.now ?? (() => new Date());
     this.makeId = options.makeId ?? (() => randomUUID());
     this.hashInput = options.hashInput ?? defaultHashInput;
@@ -884,22 +888,24 @@ export class RemoteGateway {
       return gatewayError(
         404,
         'SESSION_UNPAIRED',
-        this.sampleBoard
-          ? 'Pair your EasyEDA extension from your Cloud account before using MCP. To try it without installing anything, choose the sample board there.'
-          : 'Pair your EasyEDA extension from your Cloud account before using MCP.',
+        `EasyEDA is not connected yet. Open ${this.accountPlace} and follow "Connect EasyEDA".${
+          this.sampleBoard
+            ? ' To try it without installing anything, choose the sample board there.'
+            : ''
+        }`,
       );
     }
     if (!sessions.some((session) => session.connected)) {
       return gatewayError(
         424,
         'SESSION_DISCONNECTED',
-        'Your linked EasyEDA extension is offline. Open EasyEDA and allow its existing Cloud pairing to reconnect. Generate a new pairing code only if pairing expired or was revoked.',
+        `EasyEDA is not open. Open your design in EasyEDA Pro; it reconnects by itself, without a new code. If it stays offline, check ${this.accountPlace}.`,
       );
     }
     return gatewayError(
       409,
       'PROJECT_INACTIVE',
-      'Select an EasyEDA extension and its active project in your Cloud account before using MCP.',
+      `No design is selected. Open ${this.accountPlace} and choose the schematic or PCB to work on.`,
     );
   }
 

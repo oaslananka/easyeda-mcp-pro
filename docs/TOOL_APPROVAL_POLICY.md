@@ -25,6 +25,13 @@ The tool's documentation group is not an authorization decision. The runtime res
   on the declared risk;
 - `read-only` remains read-only even when a report is displayed in the export section.
 
+A tool with `risk: 'medium'` needs `easyeda.read` only if it declares that it changes nothing: no
+`confirmWrite`, no mutating side effect, and an explicit `sideEffect: 'read-only'` or
+`readOnlyHint: true`. This covers DRC, ERC, BOM validation and similar analysis. The native checks may
+refresh the DRC panel that EasyEDA shows, but they do not change design data. A medium-risk tool
+that declares nothing, or contradicts itself, still needs `easyeda.write`. Opening, activating or
+capturing a document can switch the visible page, so those tools keep their UI effect hint.
+
 Local `confirmWrite` protects EasyEDA design mutations. Remote export approval protects artifact
 creation across a network trust boundary. They are deliberately separate controls.
 
@@ -48,6 +55,17 @@ EasyEDA still asks, once per call, before:
 - changing library metadata;
 - raw API or code execution;
 - external actions, and any tool that has not been reviewed.
+
+### What the consent page preselects
+
+The page offers two choices. **Check and edit** is preselected and grants every permission the app
+requested and the page can explain. **Only check** leaves out changes, exports and advanced edits.
+Every single permission stays visible and can be switched under **See or change each permission**. A
+scope the service does not know is shown by its code and is never preselected. Nothing is granted
+until the signed-in owner presses **Allow**, and an app never receives a scope it did not request.
+
+The owner is told on the page that the AI app has its own per-tool settings, and that EasyEDA asks
+again before deletions.
 
 The exact list is `CLIENT_CONSENT_OPERATIONS` in `src/tools/registry.ts`, taken from trusted tool
 metadata, never from an MCP argument. A new mutating tool keeps the EasyEDA prompt until it is added

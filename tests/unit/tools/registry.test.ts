@@ -1333,8 +1333,57 @@ describe('ToolRegistry', () => {
         }),
         expected: 'destructive',
       },
+      {
+        label: 'medium-risk tool that declares it changes nothing',
+        tool: createMockTool('medium_check', 'core', {
+          risk: 'medium',
+          confirmWrite: false,
+          sideEffect: 'read-only',
+        }),
+        expected: 'read',
+      },
+      {
+        label: 'medium-risk tool with an undeclared effect',
+        tool: createMockTool('medium_silent', 'core', {
+          risk: 'medium',
+          confirmWrite: false,
+          annotations: { readOnlyHint: false },
+        }),
+        expected: 'write',
+      },
+      {
+        label: 'medium-risk tool that asks for write confirmation despite its hint',
+        tool: createMockTool('medium_contradiction', 'core', {
+          risk: 'medium',
+          confirmWrite: true,
+          annotations: { readOnlyHint: true },
+        }),
+        expected: 'write',
+      },
     ] as const)('classifies $label as $expected', ({ tool, expected }) => {
       expect(remoteRiskForTool(tool)).toBe(expected);
+    });
+
+    it('needs only the read scope for every check that changes nothing', () => {
+      registerBuiltinTools(registry, { ...TEST_CONFIG, TOOL_PROFILE: 'full' });
+      for (const name of [
+        'easyeda_drc_run',
+        'easyeda_erc_run',
+        'easyeda_post_write_qa',
+        'easyeda_pcb_production_review',
+        'easyeda_power_tree_analyze',
+        'easyeda_semantic_erc_validate',
+        'easyeda_bom_validate',
+        'easyeda_bom_sourcing',
+        'easyeda_bom_quality_report',
+      ]) {
+        const tool = registry.get(name)!;
+        expect(requiredScopeForRisk(remoteRiskForTool(tool)), name).toBe('easyeda.read');
+      }
+      // Nothing that confirms, exports or mutates slipped into the read tier.
+      for (const tool of registry.getAllTools())
+        if (tool.confirmWrite || tool.annotations.destructiveHint)
+          expect(remoteRiskForTool(tool), tool.name).not.toBe('read');
     });
 
     it('classifies ordinary PCB trace and reversible component moves as writes', () => {

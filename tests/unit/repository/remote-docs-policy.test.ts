@@ -154,8 +154,25 @@ describe('Remote Relay documentation policy', () => {
     expect(privacy).toContain('[Hosted Cloud terms](hosted-terms.md)');
     expect(privacy).toContain('[dedicated support guide](hosted-support.md)');
     expect(config).toContain("link: '/guide/hosted-terms'");
+    expect(config).toContain("link: '/guide/hosted-plans'");
     expect(config).toContain("link: '/guide/hosted-support'");
   });
+
+  it('says that only the Hosted Cloud can cost money, without publishing a price', () => {
+    const pages = ['hosted-plans', 'hosted-terms', 'privacy-and-support', 'hosted-support'].map(
+      (page) => read(`docs/guide/${page}.md`),
+    );
+    const [plans, terms, privacy, support] = pages.map((page) => page.replace(/\s+/g, ' '));
+    expect(plans).toContain('Always free, no project limit');
+    expect(terms).toContain('Local and self-hosted installations have no paid plans');
+    expect(terms).toContain('merchant of record');
+    expect(terms).toContain('does not cancel a subscription');
+    expect(privacy).toContain('Card numbers never reach EasyEDA MCP Pro');
+    expect(support).toContain('**Manage billing**');
+    // The billing service owns prices and limits; a copy here would go stale.
+    for (const page of pages) expect(page).not.toMatch(/[$€£]\s?\d|\d+\s?(USD|EUR|dollars)/i);
+  });
+
   it('links the canonical status page from VitePress navigation', () => {
     const config = read('docs/.vitepress/config.ts');
     expect(config).toContain("{ text: 'Remote Relay Status', link: '/REMOTE_RELAY_STATUS' }");
@@ -167,7 +184,7 @@ describe('Remote Relay documentation policy', () => {
     expect(guide).toContain('jlcsearch.tscircuit.com');
     expect(guide).toContain('**Supplier search:** turned off in the Hosted Cloud');
     expect(guide).toContain('Deleted automatically 30 days after they are taken');
-    expect(guide).toContain('**Revoke access**');
+    expect(guide).toContain('**Remove app**');
     expect(guide).toContain('**Remove access**');
     expect(guide).toContain('it is not account deletion');
     expect(guide).toContain('**Account → Delete Cloud account**');
@@ -176,7 +193,6 @@ describe('Remote Relay documentation policy', () => {
     expect(guide).toContain('Other owners');
     expect(guide.replace(/\s+/g, ' ')).toContain('Retained operational logs and recovery backups');
     expect(guide).toContain('not private data-request channels');
-    expect(guide).toContain('no enforced');
     expect(read('docs/.vitepress/config.ts')).toContain("link: '/guide/privacy-and-support'");
     expect(read('docs/guide/official-directory-readiness.md')).toContain(
       'Privacy lifecycle acceptance',

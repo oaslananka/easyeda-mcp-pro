@@ -134,6 +134,7 @@ function registerDrcErcTools(
     evidence: ['official-docs'],
     risk: 'medium',
     confirmWrite: false,
+    sideEffect: 'read-only',
     group: 'drc-erc',
     version: '1.0.0',
     annotations: {
@@ -245,6 +246,7 @@ function registerDrcErcTools(
     evidence: ['official-docs', 'runtime-probe'],
     risk: 'medium',
     confirmWrite: false,
+    sideEffect: 'read-only',
     group: 'drc-erc',
     version: '1.0.0',
     annotations: {
@@ -993,6 +995,7 @@ function registerDrcErcTools(
     evidence: ['runtime-probe', 'inferred'],
     risk: 'medium',
     confirmWrite: false,
+    sideEffect: 'read-only',
     group: 'drc-erc',
     version: '1.0.0',
     annotations: {
@@ -1116,6 +1119,7 @@ function registerDrcErcTools(
     evidence: ['official-docs'],
     risk: 'low',
     confirmWrite: false,
+    sideEffect: 'read-only',
     group: 'drc-erc',
     version: '1.0.0',
     annotations: {
