@@ -67,6 +67,7 @@ Prefer hashes, counts, sizes, and structured status codes.
 | `APPROVAL_NOT_APPROVED`     | Approval is absent, invalid, expired, or already consumed. |
 | `REMOTE_TOOL_UNSUPPORTED`   | Extension rejected the requested method as unsupported.    |
 | `REMOTE_EXTENSION_TIMEOUT`  | Extension did not answer before the request deadline.      |
+| `SAMPLE_BOARD_READ_ONLY`    | A change or export was requested on the sample board.      |
 | `REMOTE_EXTENSION_ERROR`    | Extension or relay failed for a non-timeout reason.        |
 | `RELAY_VERSION_UNSUPPORTED` | Relay protocol version mismatch.                           |
 

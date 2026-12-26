@@ -17,6 +17,7 @@ import { runAsOwner } from '../tenancy/owner-state.js';
 import { requiredScopeForRisk, type RemoteIdentity } from '../remote/scope.js';
 import { type RemoteRiskLevel } from '../remote/protocol.js';
 import { type RemoteGatewayToolResult } from '../remote/gateway.js';
+import { SAMPLE_BOARD_NOTICE } from '../remote/sample-board.js';
 
 // ── Structured error codes ────────────────────────────────────────────────
 
@@ -623,6 +624,7 @@ async function contextForRemoteRelay(
     typeof controls.remoteApprovalId === 'string' ? controls.remoteApprovalId : undefined;
   const identity = remoteIdentityFromExtra(extra);
   const riskLevel = remoteRiskForTool(tool);
+  const sampleBoard = gateway.usesSampleBoard(identity);
   let grantId: string | undefined;
   let dispatchRisk = riskLevel;
   let terminalRelayFailure: RemoteRelayRouteError | undefined;
@@ -637,6 +639,7 @@ async function contextForRemoteRelay(
       approvalId,
       sessionApprovalEligible: projectSessionConsentEligible(tool),
       clientConsentSufficient: hostedClientConsentSufficient(tool, parsed),
+      readOnly: sideEffectForTool(tool) === 'read-only',
     });
     if (!authorization.ok) throw new RemoteRelayRouteError(authorization);
     sessionId = authorization.sessionId;
@@ -672,6 +675,7 @@ async function contextForRemoteRelay(
           const result = await gateway.routeToolRequest({
             identity,
             selectionGuard,
+            sampleBoard,
             sessionId,
             toolName: method,
             riskLevel: dispatchRisk,
@@ -951,7 +955,26 @@ function runForCaller<T>(context: ToolContext, extra: unknown, run: () => T): T 
   return runAsOwner(remoteIdentityFromExtra(extra)?.userId ?? '', run);
 }
 
+/** Labels every answer, so a sample finding is not taken for one on the user's board. */
 export async function handleRegisteredToolCall(
+  tool: ToolDefinition,
+  context: ToolContext,
+  input: unknown,
+  extra: unknown,
+) {
+  const gateway = context.remote?.gateway;
+  const sampleBoard =
+    context.config.MCP_BRIDGE_BACKEND === 'remote_relay' &&
+    gateway?.usesSampleBoard(remoteIdentityFromExtra(extra)) === true;
+  const response = await runRegisteredToolCall(tool, context, input, extra);
+  if (!sampleBoard) return response;
+  return {
+    ...response,
+    content: [...response.content, { type: 'text' as const, text: SAMPLE_BOARD_NOTICE }],
+  };
+}
+
+async function runRegisteredToolCall(
   tool: ToolDefinition,
   context: ToolContext,
   input: unknown,

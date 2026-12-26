@@ -1,7 +1,8 @@
 # Sample board recordings
 
 Real EasyEDA Pro responses for a small ESP32-C3 sensor board with six planted faults. They are the
-data source for the planned sample project that people can try without installing anything.
+data source of the Hosted Cloud sample board, which people can try without installing anything
+(`src/cloud/sample-editor.ts`). The build copies this folder to `dist/cloud/sample-board`.
 
 This is a deliberately faulty design. Do not manufacture it.
 

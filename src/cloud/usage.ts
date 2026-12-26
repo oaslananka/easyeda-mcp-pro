@@ -54,6 +54,7 @@ export class HostedUsageStore {
   record(event: RemoteAuditEvent): HostedUsageTotals | undefined {
     if (
       event.mode !== 'hosted' ||
+      event.sampleBoard ||
       !event.userId ||
       (event.event !== 'remote.tool.completed' && event.event !== 'remote.tool.failed')
     ) {
@@ -120,6 +121,7 @@ export class HostedUsageStore {
  * a DB error must not cause a completed tool to be retried. */
 export function createHostedToolObserver(
   usage: HostedUsageStore,
+  usesSampleBoard: (userId: string) => boolean = () => false,
 ): (extra: unknown, succeeded: boolean) => void {
   return (extra, succeeded) => {
     const context = extra as
@@ -132,6 +134,7 @@ export function createHostedToolObserver(
     const subject = auth?.extra?.sub;
     if (typeof subject !== 'string' || !subject || !auth.clientId) return;
     try {
+      if (usesSampleBoard(subject)) return;
       usage.recordMcpCall(subject, succeeded);
     } catch {
       process.stderr.write('[Cloud MCP] Tool-call accounting unavailable.\\n');

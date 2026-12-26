@@ -12,6 +12,7 @@ import { RemoteGateway } from '../../../src/remote/gateway.js';
 import { RemoteAuditLog } from '../../../src/remote/observability.js';
 import { HostedDeviceResumeStore } from '../../../src/cloud/device-resume.js';
 import { HostedUsageStore } from '../../../src/cloud/usage.js';
+import { HostedSampleBoardStore, SampleEditor } from '../../../src/cloud/sample-editor.js';
 import { REMOTE_RELAY_PROTOCOL_VERSION } from '../../../src/remote/protocol.js';
 import { createHttpTransport } from '../../../src/server/transports/http.js';
 import { CLOUD_CSS, CLOUD_JS } from '../../../src/cloud/portal-assets.js';
@@ -60,6 +61,7 @@ async function withPortal(
     devices: HostedDeviceResumeStore,
   ) => Promise<void>,
   useResumeStore = false,
+  offerSampleBoard = false,
 ): Promise<void> {
   const unused = createNetServer();
   await new Promise<void>((resolve) => unused.listen(0, '127.0.0.1', resolve));
@@ -83,6 +85,9 @@ async function withPortal(
   const devices = new HostedDeviceResumeStore(database);
   const gateway = new RemoteGateway({
     resumeStore: useResumeStore ? devices : undefined,
+    sampleBoard: offerSampleBoard
+      ? new SampleEditor(new HostedSampleBoardStore(database))
+      : undefined,
     audit: new RemoteAuditLog(200, (event) => {
       usage.record(event);
     }),
@@ -1347,6 +1352,68 @@ describe('Hosted Cloud browser recovery', () => {
     await primary.dispatch('click');
     expect(result.elements.get('extensions-title').scrolled).toBe(true);
     expect(result.elements.get('copy-first-question').disabled).toBe(true);
+  });
+
+  it('lets a new account use the sample board and says it is not their design', async () => {
+    let active = false;
+    let clients: any[] = [];
+    let sessions: any[] = [];
+    const changes: any[] = [];
+    const result = await runWorkspace(async (url, options) => {
+      const ok = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
+      if (url === '/cloud/api/me') return ok({ user: { name: 'QA owner' } });
+      if (url === '/cloud/api/extensions')
+        return ok({ sessions, selection: null, sampleBoard: { active } });
+      if (url === '/cloud/api/clients') return ok({ clients });
+      if (url === '/cloud/api/usage') return ok({ total: 0, succeeded: 0, failed: 0 });
+      if (url === '/cloud/api/sample-board') {
+        changes.push([options?.method, options?.body]);
+        active = JSON.parse(options?.body ?? '').active;
+        return ok({ sampleBoard: { active } });
+      }
+      throw Error('Unexpected request ' + url);
+    });
+    const text = (id: string) => result.elements.get(id).textContent;
+    const box = result.elements.get('sample-board');
+    const toggle = result.elements.get('sample-board-toggle');
+    expect(box.hidden).toBe(false);
+    expect(toggle.textContent).toBe('Use the sample board');
+    expect(changes).toEqual([]);
+
+    await toggle.dispatch('click');
+    expect(changes).toEqual([['PUT', '{"active":true}']]);
+    expect(text('guided-kicker')).toBe('SAMPLE BOARD');
+    expect(text('guided-device-status')).toBe('Sample board · not your design');
+    expect(text('sample-board-text')).toContain('not your own design');
+    expect(text('guided-title')).toBe('Connect your AI assistant');
+    // Nothing of the owner's is connected, so those steps must not look finished.
+    expect(result.elements.get('progress-device').dataset.state).toBe('waiting');
+    expect(result.elements.get('progress-design').dataset.state).toBe('waiting');
+    expect(result.elements.get('progress-access').dataset.state).toBe('current');
+    expect(result.elements.get('pairing-setup').open).toBe(false);
+    expect(result.elements.get('copy-first-question').disabled).toBe(true);
+
+    clients = [{ id: 'qa-client', name: 'MCP Inspector', scopes: ['easyeda.read'] }];
+    await result.elements.get('refresh-clients').dispatch('click');
+    await result.elements.get('client-other').dispatch('click');
+    expect(text('guided-title')).toBe('Ask about the sample board');
+    await result.elements.get('guided-primary-action').dispatch('click');
+    expect(result.clipboardWrites.at(-1)).toContain('Check this board before I order it');
+
+    // Still visible with an own editor online, so the owner can always leave it.
+    sessions = [{ sessionId: 's', connected: true, extensionVersion: '1.33.0', mode: 'hosted' }];
+    await result.elements.get('refresh-extensions').dispatch('click');
+    expect(box.hidden).toBe(false);
+    expect(toggle.textContent).toBe('Stop using the sample board');
+    await toggle.dispatch('click');
+    expect(changes.at(-1)).toEqual(['PUT', '{"active":false}']);
+    expect(text('guided-title')).toBe('Choose your open design');
+    expect(box.hidden).toBe(true);
+  });
+
+  it('hides the sample board when this Cloud does not have one', async () => {
+    const result = await runWorkspace(accountFetcher(true, []));
+    expect(result.elements.get('sample-board').hidden).toBe(true);
   });
 
   it('does not offer to follow a Custom Cloud (self-hosted relay) editor', async () => {
@@ -2790,6 +2857,124 @@ describe('Hosted Cloud browser portal', () => {
       expect(html).toContain('No editing is permitted by this scope.');
       expect(html).toContain('name="cloud-scope" value="easyeda.read" checked');
       expect(html).toContain('client.example');
+    });
+  });
+
+  it('offers the sample board on consent only to accounts without an editor', async () => {
+    await withPortal(
+      async (base, gateway) => {
+        const query =
+          'client_id=valid&scope=easyeda.read&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&sig=valid';
+        const page = async () =>
+          (
+            await fetch(`${base}/consent?${query}`, { headers: { cookie: 'session=owner-a' } })
+          ).text();
+        const offer = 'id="start-with-sample"';
+        const identity = { userId: 'owner-a', scopes: ['easyeda.read'] as const };
+        expect(await page()).toContain(offer);
+        gateway.chooseSampleBoard(identity, true);
+        expect(await page()).not.toContain(offer);
+        gateway.chooseSampleBoard(identity, false);
+        gateway.registerExtension({
+          connectionId: 'editor',
+          mode: 'hosted',
+          extensionVersion: '1.33.0',
+          pairingCode: gateway.createPairingCode({ identity }),
+        });
+        expect(await page()).not.toContain(offer);
+      },
+      false,
+      true,
+    );
+    await withPortal(async (base) => {
+      const query =
+        'client_id=valid&scope=easyeda.read&redirect_uri=https%3A%2F%2Fclient.example%2Fcallback&sig=valid';
+      const response = await fetch(`${base}/consent?${query}`, {
+        headers: { cookie: 'session=owner-a' },
+      });
+      expect(await response.text()).not.toContain('start-with-sample');
+    });
+  });
+
+  it.each([
+    [true, 'allow', ['/cloud/api/sample-board', '/api/auth/oauth2/consent']],
+    [false, 'allow', ['/api/auth/oauth2/consent']],
+    [true, 'deny', ['/api/auth/oauth2/consent']],
+  ])('sends the consent choice (sample %s, %s)', async (checked, choice, expected) => {
+    const requests: string[] = [];
+    let click: (() => Promise<void>) | undefined;
+    const button = {
+      dataset: { consent: choice },
+      disabled: false,
+      focus() {},
+      addEventListener: (_event: string, listener: () => Promise<void>) => {
+        click = listener;
+      },
+    };
+    const other = { textContent: '', classList: { add() {}, remove() {} } };
+    runInNewContext(CLOUD_JS, {
+      document: {
+        body: {},
+        activeElement: button,
+        getElementById: (id: string) =>
+          id === 'cloud-root'
+            ? { dataset: { page: 'consent' } }
+            : id === 'start-with-sample'
+              ? { checked }
+              : other,
+        querySelectorAll: (selector: string) =>
+          selector === '[data-consent]' ? [button] : [{ value: 'easyeda.read' }],
+      },
+      window: { location: { search: '?client_id=fixture', assign() {} } },
+      fetch: async (url: string) => {
+        requests.push(url);
+        return { ok: true, status: 200, json: async () => ({}) };
+      },
+    });
+    await click?.();
+    expect(requests).toEqual(expected);
+  });
+
+  it('changes the sample board only for the signed-in owner on this origin', async () => {
+    await withPortal(
+      async (base, gateway) => {
+        const put = (headers: Record<string, string>, body: unknown = { active: true }) =>
+          fetch(base + '/cloud/api/sample-board', {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json', ...headers },
+            body: JSON.stringify(body),
+          });
+        const cookie = 'session=owner-a';
+        const used = (userId: string) =>
+          gateway.usesSampleBoard({ userId, scopes: ['easyeda.read'] });
+        expect((await put({ origin: base })).status).toBe(401);
+        expect((await put({ cookie, origin: 'https://attacker.example' })).status).toBe(403);
+        expect((await put({ cookie, origin: base }, { active: 'yes' })).status).toBe(400);
+        expect(used('owner-a')).toBe(false);
+        expect((await put({ cookie, origin: base })).status).toBe(200);
+        expect([used('owner-a'), used('owner-b')]).toEqual([true, false]);
+        const status = async (owner: string) =>
+          (
+            await fetch(base + '/cloud/api/extensions', {
+              headers: { cookie: 'session=' + owner },
+            })
+          ).json();
+        expect(await status('owner-a')).toMatchObject({
+          selection: null,
+          sampleBoard: { active: true },
+        });
+        expect(await status('owner-b')).toMatchObject({ sampleBoard: { active: false } });
+      },
+      false,
+      true,
+    );
+    await withPortal(async (base) => {
+      const response = await fetch(base + '/cloud/api/sample-board', {
+        method: 'PUT',
+        headers: { cookie: 'session=owner-a', origin: base, 'content-type': 'application/json' },
+        body: '{"active":true}',
+      });
+      expect(response.status).toBe(404);
     });
   });
 

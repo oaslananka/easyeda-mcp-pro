@@ -1998,7 +1998,13 @@ describe('ToolRegistry remote relay backend', () => {
           bridgePort: 49620,
           MCP_BRIDGE_BACKEND: 'remote_relay',
         },
-        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
+        remote: {
+          gateway: {
+            routeToolRequest,
+            captureFollowedSelection: () => undefined,
+            usesSampleBoard: () => false,
+          } as any,
+        },
       }),
     );
 
@@ -2066,7 +2072,12 @@ describe('ToolRegistry remote relay backend', () => {
           bridgePort: 49620,
           MCP_BRIDGE_BACKEND: 'remote_relay',
         },
-        remote: { gateway: { captureFollowedSelection: () => undefined } as any },
+        remote: {
+          gateway: {
+            captureFollowedSelection: () => undefined,
+            usesSampleBoard: () => false,
+          } as any,
+        },
       }),
     );
 
@@ -2143,7 +2154,13 @@ describe('ToolRegistry remote relay backend', () => {
           bridgePort: 49620,
           MCP_BRIDGE_BACKEND: 'remote_relay',
         },
-        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
+        remote: {
+          gateway: {
+            routeToolRequest,
+            captureFollowedSelection: () => undefined,
+            usesSampleBoard: () => false,
+          } as any,
+        },
       }),
     );
 
@@ -2203,6 +2220,7 @@ describe('ToolRegistry remote relay backend', () => {
             authorizeToolInvocation,
             revokeInvocationGrant,
             captureFollowedSelection: () => undefined,
+            usesSampleBoard: () => false,
           } as any,
         },
       }),
@@ -2280,6 +2298,7 @@ describe('ToolRegistry remote relay backend', () => {
             authorizeToolInvocation,
             routeToolRequest,
             captureFollowedSelection: () => undefined,
+            usesSampleBoard: () => false,
             revokeInvocationGrant,
           } as any,
         },
@@ -2447,7 +2466,13 @@ describe('ToolRegistry remote relay backend', () => {
           MCP_BRIDGE_BACKEND: 'remote_relay',
           MCP_REMOTE_SESSION_ID: 'sess_configured',
         },
-        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
+        remote: {
+          gateway: {
+            routeToolRequest,
+            captureFollowedSelection: () => undefined,
+            usesSampleBoard: () => false,
+          } as any,
+        },
       }),
     );
 
@@ -2484,7 +2509,13 @@ describe('ToolRegistry remote relay backend', () => {
           bridgePort: 49620,
           MCP_BRIDGE_BACKEND: 'remote_relay',
         },
-        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
+        remote: {
+          gateway: {
+            routeToolRequest,
+            captureFollowedSelection: () => undefined,
+            usesSampleBoard: () => false,
+          } as any,
+        },
       }),
     );
 
@@ -2555,7 +2586,13 @@ describe('ToolRegistry remote relay backend', () => {
           MCP_BRIDGE_BACKEND: 'remote_relay',
           MCP_REMOTE_SESSION_ID: 'sess_client',
         },
-        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
+        remote: {
+          gateway: {
+            routeToolRequest,
+            captureFollowedSelection: () => undefined,
+            usesSampleBoard: () => false,
+          } as any,
+        },
       }),
     );
 
@@ -2598,7 +2635,13 @@ describe('ToolRegistry remote relay backend', () => {
           MCP_BRIDGE_BACKEND: 'remote_relay',
           MCP_REMOTE_SESSION_ID: 'sess_headers',
         },
-        remote: { gateway: { routeToolRequest, captureFollowedSelection: () => undefined } as any },
+        remote: {
+          gateway: {
+            routeToolRequest,
+            captureFollowedSelection: () => undefined,
+            usesSampleBoard: () => false,
+          } as any,
+        },
       }),
     );
 

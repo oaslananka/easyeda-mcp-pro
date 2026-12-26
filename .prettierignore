@@ -22,5 +22,5 @@ proje-ymlenmesi/
 vendor/picomatch/
 
 # Recorded EasyEDA responses, kept on one line as captured
-tests/fixtures/sample-board/schematic.json
-tests/fixtures/sample-board/pcb.json
+src/cloud/sample-board/schematic.json
+src/cloud/sample-board/pcb.json

@@ -24,6 +24,7 @@ and any other services you configure have their own data handling.
 | AI app registrations, tokens, permissions and consent records                                                                          | Connect your AI apps, enforce permissions and revoke them.  |
 | Editor association, public key or credential hash, extension version, last connection, selected project and document IDs and approvals | Pair your editor, send requests to it and check approvals.  |
 | Tool requests and their results, including the design data you ask for                                                                 | Carry out the request and return the result to your AI app. |
+| Whether you use the sample board, and since when                                                                                       | Answer your AI app from the demo design you chose.          |
 | Call counts (total and monthly) and the time of the last call                                                                          | Show your usage and operate the service.                    |
 | Service logs: tool name or request type, the calling app's name, outcome, duration and errors                                          | Troubleshoot and secure the service.                        |
 
