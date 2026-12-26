@@ -270,13 +270,13 @@ function createBomGroup(component: any) {
 
 async function readPhysicalBomComponents(
   dependencies: ReadOnlyOperationsDependencies,
-): Promise<any[]> {
+): Promise<ReturnType<typeof physicalBomComponents>> {
   const scope = await resolveBomPageScope(dependencies.callFirst);
   const result = (await dependencies.schematicComponentInspection.listComponents(
     undefined,
     0,
     scope.allPages,
-  )) as { items: any[] };
+  )) as { items: Parameters<typeof physicalBomComponents>[0] };
   scope.assertRead(result.items.length);
   return physicalBomComponents(result.items.filter((component) => component.addIntoBom !== false));
 }

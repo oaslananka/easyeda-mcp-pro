@@ -78,9 +78,9 @@ export async function resolveBomPageScope(
           .join(', ')}); focus a page of the one to list, then retry`,
       );
     }
+    if (schematics.length === 0) return { allPages: true, assertRead: accept };
     schematic = schematics[0];
   }
-  if (!schematic) return { allPages: true, assertRead: accept };
 
   const pages = schematicPages(schematic);
   const open = openSchematicPages(
