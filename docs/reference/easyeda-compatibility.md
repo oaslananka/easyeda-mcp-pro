@@ -4,7 +4,7 @@
 
 This matrix records exact runtime evidence. Broad support ranges elsewhere in the repository are policy targets; only rows below are live-validation claims.
 
-- **Last reviewed:** 2026-12-24
+- **Last reviewed:** 2026-12-26
 - **Review policy:** refresh each live record within 90 days or mark it stale/blocked.
 
 ## Commit-bound release gate
@@ -32,6 +32,7 @@ A record can remain historically valid while being stale for a new release candi
 
 | EasyEDA Pro          | OS / architecture                           | MCP validation build | Fix version validated | Extension package | Evidence status | Validated  | Review by  |
 | -------------------- | ------------------------------------------- | -------------------- | --------------------- | ----------------- | --------------- | ---------- | ---------- |
+| 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.34.0               | 1.34.0                | 1.34.0            | Live validated  | 2026-12-26 | 2027-03-26 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.33.0               | 1.33.0                | 1.33.0            | Live validated  | 2026-12-24 | 2027-03-24 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.32.0               | 1.32.0                | 1.32.0            | Live validated  | 2026-12-24 | 2027-03-24 |
 | 4.1.128.eafc08c8     | Ubuntu 26.04.1 LTS / x86_64                 | 1.31.0               | 1.31.0                | 1.31.0            | Live validated  | 2026-12-23 | 2027-03-23 |
@@ -113,6 +114,53 @@ A record can remain historically valid while being stale for a new release candi
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.2           | 1.0.0-rc.2            | 0.99.2            | Live validated  | 2026-08-09 | 2026-11-07 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 1.0.0-rc.1           | 1.0.0-rc.1            | 0.99.1            | Live validated  | 2026-07-29 | 2026-10-27 |
 | 3.2.149.88089769     | Ubuntu 24.04.4 LTS / x86_64                 | 0.35.4               | 0.35.4                | 0.35.4            | Live validated  | 2026-07-25 | 2026-10-23 |
+
+## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-26-91e5973-release-1340-readonly
+
+Record ID: `easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-26-91e5973-release-1340-readonly`
+
+### Runtime identity
+
+| Field                                    | Exact value                                                                              |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------- |
+| EasyEDA Pro                              | `4.1.128.eafc08c8`                                                                       |
+| Electron                                 | `not independently recorded`                                                             |
+| Chromium                                 | `not independently recorded` (Chromium version not independently measured for this run.) |
+| Operating system                         | Ubuntu 26.04.1 LTS                                                                       |
+| Kernel                                   | `7.0.0-56-generic`                                                                       |
+| Architecture                             | `x86_64`                                                                                 |
+| Node.js used by validation server        | `26.15.1`                                                                                |
+| Validation package version               | `1.34.0`                                                                                 |
+| Fix version represented by evidence      | `1.34.0`                                                                                 |
+| Compatibility-sensitive base commit      | `91e59733374d9064632788609606887c929e181b`                                               |
+| Recorded compatibility snapshot          | `git-tree-sha1` across 6 sensitive paths                                                 |
+| Installed extension package metadata     | `1.34.0`                                                                                 |
+| Live-validated extension package SHA-256 | `f64d4ce4d9d4327fd71c06688ddc703e62ee1c011f9ef213889a3cb828c78c11`                       |
+| Live-validated extension package size    | `366833 bytes`                                                                           |
+| Loader-reported version                  | `1.34.0`                                                                                 |
+| Bridge contract                          | `1.0.0`                                                                                  |
+| Dispatcher                               | `baked`                                                                                  |
+| Method registry hash                     | `4ae75b786795fddb`                                                                       |
+| Hot-swap compiled / enabled              | `false` / `false`                                                                        |
+
+The installed extension package and loader both reported version `1.34.0` during this validation.
+
+### Capability evidence
+
+| Capability                                   | Level  | Status   | Result                                                                                                                                                                                | Evidence                                                                                                                                                     |
+| -------------------------------------------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Exact candidate installed and cold-restarted | `live` | `passed` | Imported through the isolated native Extensions Manager, which listed 1.34.0 as enabled before and after a cold restart; the bridge then reported 1.34.0 and connected over loopback. | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-26-easyeda-4.1.128-91e5973-release-1340-readonly.json) |
+| Six native read-only checks on 1.34.0        | `live` | `passed` | System status, API inventory, schematic nets, schematic components, BOM, and ERC passed with write opt-in disabled.                                                                   | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-26-easyeda-4.1.128-91e5973-release-1340-readonly.json) |
+| PCB design-rule check and 3D preview         | `live` | `passed` | On the focused PCB, the design-rule check returned structured findings and the 3D preview with component models rendered from the native export.                                      | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-26-easyeda-4.1.128-91e5973-release-1340-readonly.json) |
+| Disposable project integrity after closing   | `live` | `passed` | Five project files matched their pre-smoke SHA-256 digests after the editor was stopped.                                                                                              | [Evidence](https://github.com/oaslananka/easyeda-mcp-pro/blob/main/docs/evidence/easyeda-live/2026-12-26-easyeda-4.1.128-91e5973-release-1340-readonly.json) |
+
+### Known limitations
+
+- Validated one Linux native desktop editor and one disposable project, not hosted sessions or other platforms. The Cloud changes in this release were not exercised here.
+- Writes, file exports, PCB placement planning, and hot-swap were not exercised. The fixture is the disposable project used for the 1.33.0 record.
+- The design-rule check returned only a netlist mismatch, so filled object names in clearance messages were not observed. A project with several boards was not used, so BOM scoping was not observed.
+- The 3D preview without component models was refused by the server because the mesh exceeded the preview budget; that fallback did not produce an image on this board.
+- The editor offered an update to EasyEDA Pro 4.1.140, which was not tested.
 
 ## 4.1.128.eafc08c8 on Ubuntu 26.04.1 LTS (x86_64) — easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-24-0da9a9d-release-1330-readonly
 
