@@ -1094,10 +1094,7 @@ describe('Hosted Cloud socket pairing after process restart', () => {
       expect(offlineRead).toMatchObject({
         ok: false,
         code: 'SESSION_DISCONNECTED',
-        message: expect.stringContaining('existing Cloud pairing'),
-      });
-      expect(offlineRead).not.toMatchObject({
-        message: expect.stringContaining('using a fresh pairing code'),
+        message: expect.stringContaining('reconnects by itself, without a new code'),
       });
 
       const recovered = await register(restarted.socket, {

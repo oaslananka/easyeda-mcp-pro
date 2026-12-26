@@ -6,11 +6,12 @@ resources are public; signing in to the Cloud is not required to read them.
 
 ## Start with a working connection
 
-For the recommended account-free experience, use the
-[Local MCP setup guide](getting-started.md). For
-Hosted Cloud, follow the [Cloud AI connectors guide](cloud-ai-connectors.md)
-and confirm both your **AI client** and **EasyEDA editor** are connected.
-OAuth success alone does not connect an editor or select a design.
+For the easiest setup, follow [Connect your AI app](cloud-ai-connectors.md). To run
+everything on your own computer without an account, use the
+[Local MCP setup guide](getting-started.md).
+
+In the Cloud, your **AI app** and your **EasyEDA editor** are two connections. Both are
+needed. OAuth success alone does not connect an editor or select a design.
 
 For an offline editor, version mismatch, connection failure or export
 problem, start with [Troubleshooting](troubleshooting.md).
@@ -34,6 +35,13 @@ the failed **action**, and a minimal reproduction using a disposable design.
 Do **not** attach OAuth tokens, session cookies, live pairing codes, private
 schematics, proprietary BOMs, API keys or unredacted logs to a public report.
 A public issue or discussion is **not** a private data-subject request channel.
+
+## Billing
+
+If a plan applies to your account, open **Usage** in your Cloud workspace to see it.
+**Manage billing** there lets you cancel a subscription or find invoices. For a refund or a
+payment question, use the support contact on your receipt. Do not post payment details in
+public issues. [Free and paid use](hosted-plans.md) explains what a plan counts.
 
 ## Service status and independent review
 

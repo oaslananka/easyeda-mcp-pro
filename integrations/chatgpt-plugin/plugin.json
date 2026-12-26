@@ -16,22 +16,22 @@
       "interface": {
         "displayName": "Circuit Review for EasyEDA",
         "shortDescription": "Inspect your EasyEDA design",
-        "longDescription": "Ask questions about the schematic or PCB that is open in your EasyEDA Pro editor: components, nets, bill of materials and design checks.\n\nYou need EasyEDA Pro with the bridge extension and a free Cloud account. The editor you pair and the design you select are the only ones a request can reach. Changing a design needs a permission you grant at sign-in and an approval inside EasyEDA; high-risk actions are approved separately.\n\nThis is an independent, open-source integration. It is not affiliated with or endorsed by EasyEDA. Results do not certify electrical correctness or manufacturing readiness.",
+        "longDescription": "Ask questions about the schematic or PCB that is open in your EasyEDA Pro editor: components, nets, bill of materials and design checks.\n\nYou need EasyEDA Pro with the bridge extension and a Cloud account. The editor you connect and the design you have open are the only ones a request can reach. When you sign in, you choose whether the app may only check your design or also edit it and create production files. EasyEDA asks you again before anything is deleted.\n\nThis is an independent, open-source integration. It is not affiliated with or endorsed by EasyEDA. Results do not certify electrical correctness or manufacturing readiness.",
         "developerName": "oaslananka",
         "category": "Developer Tools",
         "capabilities": [
           "Read schematic and PCB data",
           "Summarize nets and bills of materials",
-          "Request design changes with approval"
+          "Edit the design when you allow it"
         ],
         "websiteURL": "https://easyeda-mcp-pro.oaslananka.dev",
         "supportURL": "https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-support.html",
         "privacyPolicyURL": "https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html",
         "termsOfServiceURL": "https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-terms.html",
         "defaultPrompt": [
-          "Is my EasyEDA editor connected?",
+          "Check my schematic for mistakes and explain them simply.",
           "List the components on my open schematic.",
-          "Summarize the nets and check this design for problems."
+          "Is my EasyEDA editor connected?"
         ],
         "composerIcon": "./assets/icon.png",
         "logo": "./assets/logo.png"

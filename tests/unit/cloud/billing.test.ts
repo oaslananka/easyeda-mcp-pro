@@ -470,10 +470,10 @@ describe('plan in the workspace', () => {
     confirming: false,
   };
 
-  it('keeps the tool-call counter when there are no plans', async () => {
+  it('keeps the request counter when there are no plans', async () => {
     const page = await workspace(null);
     expect(page.element('plan-box').hidden).toBe(true);
-    expect(page.text('monthly-count')).toContain('reference calls');
+    expect(page.text('monthly-count')).toBe('7 requests');
   });
 
   it('shows a full free plan and opens the payment page', async () => {
@@ -484,7 +484,7 @@ describe('plan in the workspace', () => {
     expect(page.text('plan-detail')).toContain('No room for another project');
     expect(page.text('plan-detail')).toContain('50 projects a month');
     expect(page.text('monthly-count')).toBe('2 of 2 projects');
-    expect(page.text('usage-monthly-reference')).toBe(' tool calls');
+    expect(page.text('usage-monthly-reference')).toBe(' requests');
     expect(page.element('plan-upgrade').hidden).toBe(false);
     expect(page.element('plan-manage').hidden).toBe(true);
     expect(page.element('account-delete-plan').hidden).toBe(true);

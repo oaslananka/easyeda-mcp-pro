@@ -1,6 +1,6 @@
 # Privacy policy and support
 
-**Last updated: 24 December 2026**
+**Last updated: 26 December 2026**
 
 EasyEDA MCP Pro is an independently maintained, open-source integration.
 [Local MCP](getting-started.md) is the default and requires no account. This
@@ -8,8 +8,8 @@ policy covers the optional Hosted Cloud at
 <https://easyeda-mcp-pro.oaslananka.dev>, which is run by the maintainer of the
 [easyeda-mcp-pro repository](https://github.com/oaslananka/easyeda-mcp-pro)
 (the "operator"). The Hosted Cloud is open to anyone who signs in with GitHub
-or Google and is **Experimental**. It has no paid plan and no enforced usage
-allowance.
+or Google and is **Experimental**. [Free and paid use](hosted-plans.md) explains
+what can cost money.
 
 Local MCP communicates with EasyEDA through a bridge on your own computer and
 sends nothing to the Hosted Cloud. Your AI client, optional supplier searches
@@ -38,6 +38,21 @@ The site uses cookies to sign you in. It does not show advertising or load
 third-party analytics scripts. The operator does not sell account or design
 data, use it for advertising, or use it to train AI models.
 
+## Payments
+
+If paid plans are active, the service sends your internal account identifier to the
+operator's separate billing service, which runs on Cloudflare. That service keeps a hashed
+form of the identifier with your plan, its end date, and customer and order references from
+the payment provider. The Hosted Cloud also keeps a hashed reference for each project that
+AI apps used in the current month, to count it against the plan. The billing service
+receives no designs, project names, requests or results.
+
+Payments are handled by Polar Software, Inc., the merchant of record. Polar collects your
+name, email address, billing address and payment details under its own
+[privacy policy](https://polar.sh/legal/privacy-policy). Card numbers never reach EasyEDA
+MCP Pro. The operator can see your name, email address, country and purchase history in
+Polar in order to provide support, refunds and accounting.
+
 ## Who receives data
 
 - **Your AI app** (for example Claude or ChatGPT) receives the results of the
@@ -45,6 +60,7 @@ data, use it for advertising, or use it to train AI models.
 - **GitHub or Google** handle sign-in.
 - **Cloudflare** carries the traffic to the service, and the **hosting
   provider** runs the server.
+- **Polar** receives payment details, only if you buy a plan. See [Payments](#payments).
 - **Supplier search:** turned off in the Hosted Cloud, which sends no part
   numbers or search terms to suppliers. Sourcing tools report no supplier data
   there. Local MCP sends them to `jlcsearch.tscircuit.com` and LCSC unless you
@@ -78,9 +94,9 @@ remains after the account is deleted.
 
 Open your authenticated [Cloud workspace](https://easyeda-mcp-pro.oaslananka.dev/cloud).
 
-- In **Connected AI apps**, select **Revoke access** for a client and confirm to end its
-  authorization. Reconnect only with the scopes you actually need.
-- In **Editors**, choose **Remove access** and confirm to revoke the particular
+- In **Connected AI apps**, select **Remove app** and confirm to end the access of an
+  app. When you connect it again you choose its permissions again.
+- On **Home**, choose **Remove access** next to an editor and confirm to revoke the particular
   editor association. This does not delete your EasyEDA designs.
 - In EasyEDA, choose **MCP Bridge → Disconnect Cloud** to disconnect the editor.
   A remembered association may reconnect until you revoke it in Cloud.
@@ -92,13 +108,14 @@ without another prompt in EasyEDA, except deletions and other sensitive actions.
 
 ## Retention and deletion
 
-| Data                                                                                     | Kept                                                                      |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| Account, sign-in, AI app, editor, design selection, consent and usage records            | Until you delete the account or remove that app or editor.                |
-| Sign-in sessions                                                                         | Expire after 7 days without renewal.                                      |
-| Service logs                                                                             | Rotated by size; the provided deployment keeps at most three 10 MB files. |
-| Database backups taken before an upgrade                                                 | Deleted automatically 30 days after they are taken.                       |
-| Administrator action log (action, time, optional reason and a keyed hash of the account) | Kept after the account is deleted.                                        |
+| Data                                                                                     | Kept                                                                           |
+| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Account, sign-in, AI app, editor, design selection, consent and usage records            | Until you delete the account or remove that app or editor.                     |
+| Sign-in sessions                                                                         | Expire after 7 days without renewal.                                           |
+| Service logs                                                                             | Rotated by size; the provided deployment keeps at most three 10 MB files.      |
+| Database backups taken before an upgrade                                                 | Deleted automatically 30 days after they are taken.                            |
+| Billing and purchase records, if you bought a plan                                       | As long as tax and accounting law requires, also after you delete the account. |
+| Administrator action log (action, time, optional reason and a keyed hash of the account) | Kept after the account is deleted.                                             |
 
 Revocation removes effective access; it is not account deletion. To delete your
 account, open **Account → Delete Cloud account**. It requires the exact phrase

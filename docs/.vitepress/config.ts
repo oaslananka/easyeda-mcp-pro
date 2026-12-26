@@ -67,6 +67,7 @@ export default defineConfig({
           { text: 'Local vs Cloud', link: '/REMOTE_MCP_MODES' },
           { text: 'Troubleshooting', link: '/guide/troubleshooting' },
           { text: 'Privacy & Support', link: '/guide/privacy-and-support' },
+          { text: 'Free & Paid Use', link: '/guide/hosted-plans' },
           { text: 'Hosted Terms', link: '/guide/hosted-terms' },
           { text: 'Help & Support', link: '/guide/hosted-support' },
         ],

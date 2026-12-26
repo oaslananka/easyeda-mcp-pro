@@ -171,7 +171,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .guided-panel{padding:clamp(20px,2.5vw,30px);margin-bottom:20px}
 .guided-panel .section-heading{margin-bottom:6px}
 .guided-panel .section-description{max-width:720px;margin:0 0 18px}
-.guided-primary{margin:0 0 20px}.guided-primary .btn{min-height:44px;max-width:100%;overflow-wrap:anywhere;text-align:center}
+.guided-primary{margin:14px 0 20px}.guided-primary .btn{min-height:44px;max-width:100%;overflow-wrap:anywhere;text-align:center}
 @media(max-width:640px){.guided-primary .btn{width:100%}}
 #extensions-title:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .guided-progress{padding:0;margin:0 0 22px;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -183,7 +183,6 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .guided-progress li[data-state="current"] .guided-number{background:var(--primary);color:#fff}
 .guided-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:20px}
 .guided-choice,.guided-status{min-width:0}
-.guided-choice h3{font-size:14px;margin:0 0 10px;font-weight:700;color:var(--ink)}
 .client-chooser{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .client-choice{border:1px solid rgb(var(--edge-rgb)/0.08);border-radius:9px;background:rgb(var(--edge-rgb)/0.03);color:var(--muted);padding:8px 13px;min-height:40px;cursor:pointer;font-size:13px;font-weight:650;transition:background .15s,border-color .15s}
 .client-choice:hover{border-color:rgb(var(--edge-rgb)/0.16);color:var(--ink)}
@@ -204,7 +203,7 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .guided-status-line p{margin:2px 0 6px;font-size:12px;color:var(--muted)}
 .sample-board{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:0 0 20px;padding:14px 16px;border:1px solid rgb(var(--accent-rgb)/0.25);border-radius:11px;background:var(--surface-muted)}.sample-board[hidden]{display:none}
 .sample-board div{flex:1 1 280px;min-width:0}.sample-board p{margin:4px 0 0;font-size:13px}.sample-board .btn{min-height:44px}
-.start-choice{border:0;margin:20px 0;padding:0;display:grid;gap:12px}.start-choice legend{font-weight:600;padding:0;margin-bottom:12px}.start-choice .scope-option{padding:14px 16px;border:1px solid rgb(var(--edge-rgb)/0.06);border-radius:11px;background:var(--surface-muted)}.start-choice strong,.start-choice small{display:block;font-size:14px}.start-choice small{margin-top:4px;color:var(--muted);font-size:13px}
+.start-choice{border:0;margin:0 0 22px;padding:0;display:grid;gap:12px}.start-choice legend{font-weight:600;padding:0;margin-bottom:12px}.start-choice .scope-option{padding:14px 16px;border:1px solid rgb(var(--edge-rgb)/0.06);border-radius:11px;background:var(--surface-muted)}.start-choice strong,.start-choice small{display:block;font-size:14px}.start-choice small{margin-top:4px;color:var(--muted);font-size:13px}
 .guided-hint{margin:16px 0 0;border-top:1px solid rgb(var(--edge-rgb)/0.06);padding-top:12px;color:var(--accent);font-size:13px}
 
 @media(max-width:960px){
@@ -220,7 +219,6 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
   .guided-progress li{padding:8px}
   .guided-panel{padding:18px}
   .guided-actions>.btn{flex:1 1 140px}
-  .landing-intro .journey{display:none}
   .wrap{width:min(100% - 28px,1180px)}
   .nav{min-height:70px}
   .nav-right{gap:9px}
@@ -264,16 +262,12 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 .panel{box-shadow:none}
 .panel h2{font-weight:660}
 .section-kicker,.eyebrow{letter-spacing:.09em}
-.guided-choice>summary,.pairing-setup>summary{cursor:pointer;min-height:44px;padding:11px 0;font-weight:650;font-size:14px;color:var(--ink)}
-.guided-choice>summary:focus-visible,.pairing-setup>summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
-.guided-choice[open]>summary{margin-bottom:12px;border-bottom:1px solid var(--edge)}
+.pairing-setup>summary{cursor:pointer;min-height:44px;padding:11px 0;font-weight:650;font-size:14px;color:var(--ink)}
+.pairing-setup>summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .pairing-setup>summary{margin-top:6px}
 .guided-panel .guided-status{background:var(--surface-muted)}
 #cloud-root[data-ready="true"] .guided-progress,#cloud-root[data-ready="true"] #copy-first-question{display:none}
 #cloud-root[data-ready="false"] .guided-last{display:none}
-#cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])){grid-template-columns:minmax(0,1fr);gap:8px}
-#cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])) .guided-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:8px 16px}
-#cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])) .guided-status-line{border:0}
 #cloud-root[data-ready="true"] .guided-grid{grid-template-columns:minmax(0,1fr)}
 #cloud-root[data-ready="true"] .guided-status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:12px 16px}
 #cloud-root[data-ready="true"] .guided-status-line{border-bottom:0}
@@ -283,7 +277,6 @@ footer a{color:var(--muted)}footer a:hover{color:var(--ink)}
 @media(max-width:640px){
   .auth-card{padding:22px}
   #cloud-root[data-ready="true"] .guided-status,
-  #cloud-root[data-ready="false"] .guided-grid:has(.guided-choice:not([open])) .guided-status{grid-template-columns:1fr;gap:0}
   #cloud-root[data-ready="true"] .guided-status-line+ .guided-status-line{border-left:0;padding-left:0;border-top:1px solid var(--edge)}
 }
 
@@ -347,13 +340,22 @@ body{
 .journey{border-top:1px solid rgb(var(--edge-rgb)/.08)}
 .journey-step{border-top:none;border-bottom:1px solid rgb(var(--edge-rgb)/.10)}
 .trust-section{margin-top:40px}
+.code:empty{display:none}.client-chooser{margin-top:16px}#connections-title:focus{outline:none}.pair-button{justify-content:center}.session .client-permission{margin-left:10px}
+.client-steps{margin:14px 0 0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.55;color:var(--ink)}
+.consent-page{max-width:640px;margin:0 auto}.consent-heading{font-size:clamp(26px,4vw,36px);line-height:1.2;letter-spacing:-.03em;margin:0 0 22px;color:var(--ink);overflow-wrap:anywhere}
+.consent-lead{margin:0 0 16px;font-size:14px}.consent-details{margin:18px 0}.consent-details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-size:13px}
+.start-choice .scope-option:has(input:checked){border-color:rgb(var(--accent-rgb)/.5)}
+.ask-examples,.routes{margin-top:40px}.ask-examples h2,.routes h2{font-size:22px;letter-spacing:-.02em;margin:0 0 14px}
+.ask-examples ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}.ask-examples li{border:1px solid rgb(var(--edge-rgb)/.1);border-radius:12px;padding:11px 15px;background:var(--surface-muted);font-size:14px;color:var(--ink)}
+.route-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}.route{border:1px solid rgb(var(--edge-rgb)/.1);border-radius:13px;padding:22px;background:var(--surface);display:flex;flex-direction:column}
+.route h3{margin:0;font-size:17px;color:var(--ink)}.route-lead{margin:4px 0 12px;color:var(--accent);font-size:13px;font-weight:650}.route ul{margin:0 0 20px;padding-left:18px;display:grid;gap:8px;color:var(--muted);font-size:14px;line-height:1.55}.route .btn{margin-top:auto;align-self:flex-start}
 .sample-report{margin-top:40px}.sample-report h2{font-size:22px;letter-spacing:-.02em;margin:0 0 8px}
 .sample-report-intro,.sample-report-note{color:var(--muted);font-size:14px;line-height:1.65;max-width:760px;margin:0 0 18px}.sample-report-note{font-size:13px;margin:16px 0 0}
 .sample-report-grid{display:grid;gap:18px}.sample-report img{display:block;width:100%;max-width:640px;height:auto;border-radius:12px;border:1px solid rgb(var(--edge-rgb)/.1)}
 .sample-report ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
 .sample-report li{border:1px solid rgb(var(--edge-rgb)/.08);border-radius:12px;padding:14px 16px;background:var(--surface-muted);font-size:13px}
 .sample-report li strong{display:block;font-size:14px;color:var(--ink)}.sample-report li p{margin:6px 0 8px;color:var(--muted);line-height:1.55}
-.sample-report-where{display:block;margin-top:3px;color:var(--accent);font-size:12px}.sample-report code{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.sample-report-where{display:block;margin-top:3px;color:var(--accent);font-size:12px}
 .trust-section .trust-strip{margin-top:12px}
 .auth-card{border-radius:20px;box-shadow:0 18px 45px rgb(0 0 0/.18)}
 .btn{transition:background .16s ease,border-color .16s ease,box-shadow .16s ease}
@@ -385,12 +387,6 @@ body{
 }
 
 
-.local-route{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:22px 26px;margin-top:26px;border:1px solid rgb(var(--accent-rgb)/.18);border-radius:16px;background:rgb(var(--accent-rgb)/.055)}
-.local-route .section-kicker{margin-bottom:6px}
-.local-route h2{font-size:17px;letter-spacing:-.025em;margin:0 0 6px}
-.local-route p:not(.section-kicker){color:var(--muted);font-size:13px;max-width:760px;line-height:1.65;margin:0}
-.local-route .btn{flex-shrink:0;white-space:nowrap}
-@media(max-width:760px){.local-route{flex-direction:column;align-items:stretch;padding:20px}.local-route .btn{width:100%}}
 
 
 /* Product-family workspace: quiet graphite surfaces, bright blue actions. */
@@ -594,11 +590,26 @@ export const CLOUD_JS = String.raw`
     });
   }
   if (page === 'consent') {
+    // The checkboxes hold what is granted; the two choices only set them.
+    const scopeInputs = Array.from(document.querySelectorAll('input[name="cloud-scope"]'));
+    const modes = Array.from(document.querySelectorAll('input[name="access-mode"]'));
+    const editing = scopeInputs.filter((input) => input.dataset?.edits === 'true');
+    modes.forEach((mode) => mode.addEventListener('change', () => {
+      editing.forEach((input) => { input.checked = mode.value === 'edit'; });
+    }));
+    const syncModes = () => {
+      const granted = editing.filter((input) => input.checked).length;
+      modes.forEach((mode) => {
+        mode.checked = granted === (mode.value === 'edit' ? editing.length : 0);
+      });
+    };
+    editing.forEach((input) => input.addEventListener('change', syncModes));
+    if (modes.length) syncModes();
     document.querySelectorAll('[data-consent]').forEach((button) => {
       button.addEventListener('click', async () => {
         const restoreFocusOnError = document.activeElement === button;
         document.querySelectorAll('[data-consent]').forEach((b) => {b.disabled = true;});
-        setText('notice', 'Processing your decision…');
+        setText('notice', 'One moment…');
         try {
           const accepted = button.dataset.consent === 'allow';
           const selected = accepted
@@ -606,7 +617,7 @@ export const CLOUD_JS = String.raw`
                 (input) => input.value).filter((value) => typeof value === 'string')
             : [];
           if (accepted && selected.length === 0) {
-            throw new Error('Select at least one permission, or deny access.');
+            throw new Error('Select at least one permission, or choose Cancel.');
           }
           // Chosen before the grant, so the first question of the AI app already has a board.
           if (accepted && get('start-with-sample')?.checked) {
@@ -638,19 +649,19 @@ export const CLOUD_JS = String.raw`
     const workspaceViews = typeof document.querySelectorAll === 'function'
       ? Array.from(document.querySelectorAll('[data-workspace-view]')) : [];
     const destinations = new Map([
-      ['extensions-title', ['Editors', 'Your editors', 'Connect your editor, choose a design and start working with your AI assistant.']],
-      ['guided-choice', ['AI setup', 'Connect an AI app', 'Use your preferred MCP assistant with one secure connection.']],
-      ['clients-title', ['Connected AI apps', 'Connected AI apps', 'Review and revoke the permissions granted to each assistant.']],
-      ['usage-title', ['Usage', 'Your usage', 'See this month and your lifetime editor activity.']],
-      ['account-title', ['Account', 'Account & privacy', 'Control sign-in, permissions and Cloud account deletion.']],
+      ['extensions-title', ['Home', 'Your workspace', 'Connect EasyEDA and your AI app, then ask about your design.']],
+      ['guided-choice', ['Add to AI app', 'Add EasyEDA to your AI app', 'You do this once for each app.']],
+      ['clients-title', ['Connected AI apps', 'Connected AI apps', 'See which apps can use your EasyEDA, and remove them.']],
+      ['usage-title', ['Usage', 'Your usage', 'What your AI apps did in EasyEDA.']],
+      ['account-title', ['Account', 'Account & privacy', 'Privacy, support and deleting your account.']],
     ]);
-    // Present only in the owner's page; everyone else falls back to Editors.
+    // Present only in the owner's page; everyone else falls back to Home.
     if (workspaceViews.some((section) => section.getAttribute('data-workspace-view') === 'admin-title')) {
       destinations.set('admin-title', ['Admin', 'Accounts', 'See every account and suspend, sign out or delete it.']);
     }
     const setActiveWorkspaceSection = (destination, updateHistory = false) => {
       const requested = String(destination || '').replace(/^#/, '');
-      // "start" and "pair-title" are parts of the Editors page; old links keep working.
+      // "start" and "pair-title" are parts of the Home page; old links keep working.
       const target = requested === 'pair-title' || destinations.has(requested)
         ? requested : 'extensions-title';
       const view = target === 'pair-title' ? 'extensions-title' : target;
@@ -671,8 +682,8 @@ export const CLOUD_JS = String.raw`
         setText('workspace-view-title', labels[1]);
         setText('workspace-view-description', labels[2]);
       }
-      if (target === 'pair-title' || target === 'guided-choice') {
-        const disclosure = get(target === 'pair-title' ? 'pairing-setup' : 'guided-choice');
+      if (target === 'pair-title') {
+        const disclosure = get('pairing-setup');
         if (disclosure) disclosure.open = true;
       }
     };
@@ -706,36 +717,58 @@ export const CLOUD_JS = String.raw`
       usesSample()
         ? 'Check this board before I order it. Run the electrical, design rule and BOM checks, then list each fault with its evidence. Do not change anything.'
         : selectedDocumentType === 'pcb'
-        ? "Inspect the focused PCB's component placement and available routing. Explain what cannot be verified. Do not change anything."
+        ? 'Check the PCB I have open in EasyEDA. Run the design rule check, look at the placement and routing, and list the problems in plain words. Do not change anything.'
         : selectedDocumentType === 'schematic'
-          ? 'Inspect the focused schematic and explain its power connections. Do not change anything.'
-          : 'Inspect the selected EasyEDA design and summarize what can be verified. Do not change anything.';
+          ? 'Check the schematic I have open in EasyEDA. Run the electrical checks, explain the power connections and list the problems in plain words. Do not change anything.'
+          : 'Check the design I have open in EasyEDA and list the problems in plain words. Do not change anything.';
+    const signInStep = 'Sign in here when asked, choose what the app may do, then press Allow.';
     const clientOptions = {
       chatgpt: {
-        name: 'ChatGPT', instructions: 'In ChatGPT Plugins, choose Add custom MCP server. Paste this URL and approve Read access when prompted.',
+        name: 'ChatGPT', steps: [
+          'Copy the address above and open Plugins in ChatGPT, in a web browser.',
+          'Press the plus button and choose Add custom MCP server.',
+          'Enter EasyEDA as the name and paste the address. Confirm and create it.',
+          signInStep,
+          'Start a new chat, type @ and pick EasyEDA.',
+        ],
+        note: 'If there is no Add custom MCP server, your ChatGPT plan does not allow it yet.',
         link: 'https://chatgpt.com/plugins', linkText: 'Open ChatGPT Plugins', format: 'url',
       },
       claude: {
-        name: 'Claude', instructions: 'In Claude, open Customize → Connectors → Add custom connector. Paste this URL, then authorize Read.',
-        link: 'https://claude.ai/', linkText: 'Open Claude', format: 'url',
+        name: 'Claude', steps: [
+          'Press Add to Claude. The name and address are already filled in.',
+          'Press Continue, then Add and Connect.',
+          signInStep,
+          'In a chat, press + and turn on EasyEDA under Plugins (or Connectors).',
+        ],
+        note: 'By hand: Plugins → Add → Add custom connector. In a team, an owner adds it first.',
+        link: 'https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=EasyEDA&connectorUrl=' +
+          encodeURIComponent(mcpUrl), linkText: 'Add to Claude', format: 'url',
       },
       antigravity: {
-        name: 'Antigravity', instructions: 'For Google Gemini models. Run this command in a terminal with Antigravity CLI, or add the URL under MCP servers in the Antigravity app, then approve Read access. The Gemini chat app itself cannot connect yet.',
-        link: 'https://antigravity.google/docs/mcp', linkText: 'Antigravity MCP guide', format: 'command',
+        name: 'Antigravity', steps: [
+          'Run the command above in a terminal, or add the address under MCP servers in the Antigravity app.',
+          signInStep,
+        ],
+        note: 'This is how you use Google Gemini models here. The Gemini chat app is not confirmed yet.',
+        link: 'https://antigravity.google/docs/mcp', linkText: 'Antigravity guide', format: 'command',
         command: 'agy mcp add --type http easyeda-mcp-pro ',
       },
       cursor: {
-        name: 'Cursor', instructions: 'Add the remote MCP server in Cursor. Use one-click install where supported, then complete the OAuth Read approval.',
-        link: 'https://cursor.com/docs/mcp', linkText: 'Cursor MCP guide', format: 'cursor',
+        name: 'Cursor', steps: ['Press Add to Cursor and confirm in Cursor.', signInStep],
+        note: 'If the button does nothing, paste the text above into the MCP settings of Cursor.',
+        link: 'https://cursor.com/docs/mcp', linkText: 'Cursor guide', format: 'cursor',
       },
       codex: {
-        name: 'Codex', instructions: 'Run this command in a terminal with Codex installed. Codex will open OAuth when you connect.',
-        link: 'https://developers.openai.com/codex/mcp', linkText: 'Codex MCP guide', format: 'command',
+        name: 'Codex', steps: ['Run the command above in a terminal.', signInStep],
+        note: '',
+        link: 'https://developers.openai.com/codex/mcp', linkText: 'Codex guide', format: 'command',
         command: 'codex mcp add easyeda-mcp-pro --url ',
       },
       other: {
-        name: 'MCP client', instructions: 'Add a remote HTTP MCP server in your app with this URL and authorize Read access. Your client must support the server OAuth flow.',
-        link: 'https://modelcontextprotocol.io/', linkText: 'MCP documentation', format: 'url',
+        name: 'another app', steps: ['Find MCP servers or connectors in the settings of your app.', 'Add a remote (HTTP) server with the address above.', signInStep],
+        note: 'The app must support remote MCP servers with sign-in (OAuth).',
+        link: 'https://modelcontextprotocol.io/', linkText: 'What is MCP?', format: 'url',
       },
     };
     let selectedClient = 'chatgpt';
@@ -775,62 +808,62 @@ export const CLOUD_JS = String.raw`
     // design. Keep its next action aligned with the actual connection state.
     const guidedPresentation = (readyForQuestion) => {
       if (deviceStatusUnavailable) return {
-        kicker: 'STATUS UNAVAILABLE', title: 'Verify your EasyEDA connection', phase: 'RETRY CONNECTION CHECK',
+        kicker: 'STATUS UNAVAILABLE', title: 'We could not check your EasyEDA', phase: 'TRY AGAIN',
       };
       if (!deviceLoaded) return {
-        kicker: 'CHECKING CONNECTION', title: 'Verifying the selected EasyEDA design', phase: 'VERIFYING CURRENT DEVICE',
+        kicker: 'CHECKING CONNECTION', title: 'Checking your EasyEDA', phase: 'ONE MOMENT',
       };
       if (!clientStatusUnavailable && usesSample()) return readyForQuestion ? {
-        kicker: 'SAMPLE BOARD', title: 'Ask about the sample board', phase: 'NEXT: ASK A QUESTION',
+        kicker: 'SAMPLE BOARD', title: 'Ask about the sample board', phase: 'READY',
       } : {
-        kicker: 'SAMPLE BOARD', title: 'Connect your AI assistant', phase: 'APP ACCESS REQUIRED',
+        kicker: 'SAMPLE BOARD', title: 'Add your AI app', phase: 'STEP 3 OF 4',
       };
       if (clientStatusUnavailable && (hasSelectedDesign || usesSample())) return {
-        kicker: 'VERIFY PERMISSIONS', title: 'Check MCP authorization', phase: 'RETRY ACCESS CHECK',
+        kicker: 'STATUS UNAVAILABLE', title: 'We could not check your AI apps', phase: 'TRY AGAIN',
       };
       if (readyForQuestion) return {
-        kicker: 'DESIGN SELECTED', title: 'Your EasyEDA workspace', phase: 'NEXT: ASK A QUESTION',
+        kicker: 'READY', title: 'Ask about your design', phase: 'READY',
       };
       if (hasSelectedDesign) return {
-        kicker: 'AUTHORIZE ACCESS', title: 'Connect your AI assistant', phase: 'APP ACCESS REQUIRED',
+        kicker: 'ALMOST DONE', title: 'Add your AI app', phase: 'STEP 3 OF 4',
       };
       if (hasOnlineDevice) return {
-        kicker: 'SELECT A DESIGN', title: 'Choose your open design', phase: 'DESIGN NOT SELECTED',
+        kicker: 'EASYEDA CONNECTED', title: 'Choose your design', phase: 'STEP 2 OF 4',
       };
       if (hasPreviousPairings) return {
-        kicker: 'RECONNECT', title: 'Reconnect EasyEDA', phase: 'CONNECT YOUR DEVICE',
+        kicker: 'RECONNECT', title: 'Open EasyEDA', phase: 'OFFLINE',
       };
       return {
-        kicker: 'FIRST CONNECTION', title: 'Start using EasyEDA MCP Pro', phase: 'GUIDED SETUP',
+        kicker: 'WELCOME', title: 'Connect your EasyEDA', phase: 'STEP 1 OF 4',
       };
     };
     // The server follows the focused design for official Cloud connections only.
     const canFollow = (device) => device.mode === 'hosted';
     let primaryPending = false;
     const primaryAction = () => {
-      if (deviceStatusUnavailable) return { label: 'Retry editor connection', kind: 'retry-device' };
+      if (deviceStatusUnavailable) return { label: 'Try again', kind: 'retry-device' };
       if (!deviceLoaded) return { label: 'Checking connection…', kind: 'wait' };
       if (!usesSample() && !hasOnlineDevice) return hasPreviousPairings
-        ? { label: 'Reconnect EasyEDA', kind: 'devices' }
+        ? { label: 'Show my editors', kind: 'devices' }
         : { label: 'Connect EasyEDA', kind: 'pair' };
       if (!usesSample() && !hasSelectedDesign) {
         if (singleDesign) {
           const project = singleDesign.activeProject;
           const focus = project.documentType === 'pcb' ? 'PCB' : 'schematic';
           const follow = canFollow(singleDesign);
-          return { label: (follow ? 'Follow active ' : 'Use ') + focus + ' · ' + project.projectName, kind: 'select', device: singleDesign, follow };
+          return { label: 'Use my ' + focus + ' · ' + project.projectName, kind: 'select', device: singleDesign, follow };
         }
         return { label: 'Choose your design', kind: 'devices' };
       }
-      if (clientStatusUnavailable) return { label: 'Retry permission check', kind: 'retry-access' };
-      if (!clientsLoaded) return { label: 'Checking permissions…', kind: 'wait' };
+      if (clientStatusUnavailable) return { label: 'Try again', kind: 'retry-access' };
+      if (!clientsLoaded) return { label: 'Checking your AI apps…', kind: 'wait' };
       return selectedClientHasReadAccess()
         ? { label: 'Copy first question', kind: 'copy' }
-        : { label: 'Connect your AI assistant', kind: 'assistant' };
+        : { label: 'Add your AI app', kind: 'assistant' };
     };
     const focusStep = (targetId, disclosureId) => {
       const destination = disclosureId === 'pairing-setup' ? 'pair-title'
-        : disclosureId === 'guided-choice' ? 'guided-choice' : targetId;
+        : targetId === 'connections-title' ? 'guided-choice' : targetId;
       setActiveWorkspaceSection(destination, true);
       if (disclosureId) {
         const disclosure = get(disclosureId);
@@ -848,7 +881,7 @@ export const CLOUD_JS = String.raw`
     });
     get('nav-ai-connections')?.addEventListener('click', (event) => {
       event?.preventDefault();
-      focusStep('guided-choice-summary', 'guided-choice');
+      focusStep('connections-title');
     });
     const disclosureStates = new Map();
     const syncDisclosure = (id, shouldOpen) => {
@@ -868,8 +901,8 @@ export const CLOUD_JS = String.raw`
       box.dataset.active = String(active);
       setText('sample-board-title', active ? 'You are using the sample board' : 'Try it without installing anything');
       setText('sample-board-text', active
-        ? 'Your AI app sees a recorded demo board with faults planted on purpose, not your own design. It is read-only. It ends when you select a design of your own or link a new editor.'
-        : 'Let your AI app check a recorded EasyEDA board that has faults planted on purpose. It is read-only and needs no editor.');
+        ? 'Your AI app sees a demo board with mistakes made on purpose, not your own design. It ends when you choose a design of your own or connect a new editor.'
+        : 'Let your AI app check a demo board with mistakes made on purpose. You do not need EasyEDA for this.');
       const toggle = get('sample-board-toggle');
       if (toggle) {
         toggle.textContent = active ? 'Stop using the sample board' : 'Use the sample board';
@@ -883,7 +916,6 @@ export const CLOUD_JS = String.raw`
       const hasDesign = sample || hasSelectedDesign;
       const ready = hasDesign && chosenClientHasReadAccess;
       const presentation = guidedPresentation(ready);
-      if (deviceLoaded && clientsLoaded) syncDisclosure('guided-choice', hasDesign && !ready);
       if (deviceLoaded) syncDisclosure('pairing-setup', !sample && !hasOnlineDevice && !hasPreviousPairings && !deviceStatusUnavailable);
       root.dataset.ready = String(ready);
       const primary = get('guided-primary-action');
@@ -908,45 +940,45 @@ export const CLOUD_JS = String.raw`
       updateStage('progress-access', ready ? 'done' : hasDesign ? 'current' : 'waiting');
       // The sample question still needs to be asked inside the actual MCP client.
       updateStage('progress-ask', ready ? 'current' : 'waiting');
-      setText('guided-device-status', deviceStatusUnavailable ? 'Connection unavailable · refresh to retry' :
-        !deviceLoaded ? 'Checking connection…' :
+      setText('guided-device-status', deviceStatusUnavailable ? 'Could not check · try again' :
+        !deviceLoaded ? 'Checking…' :
         sample ? 'Sample board · not your design' :
-        hasSelectedDesign ? 'Connected · design selected' : hasOnlineDevice ? 'Connected · choose a design in Editors' :
-        hasPreviousPairings ? 'Saved pairing offline' : 'Not connected');
-      setText('guided-access-status', clientStatusUnavailable ? 'Authorization unavailable · refresh to retry' :
-        !clientsLoaded ? 'Checking authorization…' :
-        readClientCount ? 'Read access: ' + readClientNames.slice(0, 2).join(' · ') +
-          (readClientCount > 2 ? ' +' + (readClientCount - 2) : '') : 'No MCP client authorized yet');
+        hasSelectedDesign ? 'Connected · design chosen' : hasOnlineDevice ? 'Connected · choose a design' :
+        hasPreviousPairings ? 'Not open right now' : 'Not connected');
+      setText('guided-access-status', clientStatusUnavailable ? 'Could not check · try again' :
+        !clientsLoaded ? 'Checking…' :
+        readClientCount ? 'Connected: ' + readClientNames.slice(0, 2).join(' · ') +
+          (readClientCount > 2 ? ' +' + (readClientCount - 2) : '') : 'None yet');
       setText('guided-first-question-text', firstQuestionForSelectedDocument());
       const prompt = get('copy-first-question');
       if (prompt) prompt.disabled = !ready;
       updateSampleBoard();
       const connect = get('guided-connect-link');
       if (connect) {
-        connect.textContent = hasSelectedDesign ? 'View selected design ↓' :
-          hasOnlineDevice ? 'Choose the open design ↓' :
-          hasPreviousPairings ? 'Reconnect EasyEDA ↓' : 'Connect EasyEDA ↓';
+        connect.textContent = hasSelectedDesign ? 'Show my design ↓' :
+          hasOnlineDevice ? 'Choose a design ↓' :
+          hasPreviousPairings ? 'Show my editors ↓' : 'Connect EasyEDA ↓';
         connect.href = hasOnlineDevice || hasPreviousPairings ? '#extensions-title' : '#pair-title';
       }
       setText('guided-hint', deviceStatusUnavailable ?
-        'Cloud could not verify the connected EasyEDA editor. Refresh Editors before starting an MCP operation.' :
+        'The connection to your EasyEDA could not be checked. Press Try again.' :
         clientStatusUnavailable ?
-          'Cloud could not verify your MCP client permissions. Refresh AI clients before sending a question.' :
-        !deviceLoaded || !clientsLoaded ? 'Checking your connection and permissions…' :
+          'Your AI apps could not be checked. Press Try again.' :
+        !deviceLoaded || !clientsLoaded ? 'Checking your connections…' :
         sample ? (readClientCount
-          ? 'Your AI app reads the sample board now, not your own design. Copy the first question and ask it there.'
-          : 'Next: add the MCP server in your AI app and approve Read access. It will read the sample board.') :
+          ? 'Your AI app sees the sample board now, not your own design. Copy the first question and ask it there.'
+          : 'Next: add EasyEDA to your AI app. It will see the sample board.') :
         !hasOnlineDevice && hasPreviousPairings ?
-          'A saved pairing is offline. Reopen EasyEDA and let MCP Bridge reconnect; pair again only if access expired or was removed.' :
-        !hasOnlineDevice ? 'Next: install the bridge once, then open Connect editor to pair EasyEDA.' :
+          'Your editor is connected to this account but not open right now. Open EasyEDA with your design; it reconnects by itself. You do not need a new code.' :
+        !hasOnlineDevice ? 'Next: install the small EasyEDA extension once, then enter a code. It takes a few minutes.' :
         !hasSelectedDesign ? (singleDesign
-          ? 'Select the named open design. No new pairing needed.'
-          : 'Next: choose the open schematic or PCB on your editor card. No new pairing needed.') :
-        !readClientCount ? 'Next: add the MCP server in your AI app and approve Read access. Write and Export can be added later.' :
-        !chosenClientHasReadAccess ? chosenClientName + ' is not listed as Read-authorized. Check Authorized MCP clients, or choose Other MCP app for a custom-named connector.' :
+          ? 'Press the button above to use the design you have open.'
+          : 'Next: choose your schematic or PCB in the list of editors below.') :
+        !readClientCount ? 'Next: add EasyEDA to ChatGPT, Claude or another AI app.' :
+        !chosenClientHasReadAccess ? chosenClientName + ' is not connected yet. Add it under Add to AI app, or choose Another app there if you gave it a different name.' :
         selectedClient === 'other' ?
-          'Read access is listed for ' + readClientNames[0] + '. Confirm that this is your MCP client in AI clients, then try the sample question.' :
-          'A client with a ' + chosenClientName + ' label has Read access. Check its identity in AI clients, then try the sample question.');
+          readClientNames[0] + ' is connected. If this is the app you use, copy the first question and ask it there.' :
+          'An app named ' + chosenClientName + ' is connected. Copy the first question and ask it there.');
     };
     const selectClient = (key) => {
       const choice = clientOptions[key];
@@ -958,10 +990,11 @@ export const CLOUD_JS = String.raw`
       });
       const text = choice.format === 'command' ? choice.command + mcpUrl :
         choice.format === 'cursor' ? JSON.stringify({url:mcpUrl}, null, 2) : mcpUrl;
-      setText('client-instructions-title', 'Connect ' + choice.name);
-      setText('client-instructions', choice.instructions);
+      setText('client-instructions-title', 'Add to ' + choice.name);
+      get('client-steps')?.replaceChildren(...choice.steps.map((step) => el('li', '', step)));
+      setText('client-note', choice.note);
       setText('client-config', text);
-      setText('copy-client-config', choice.format === 'command' ? 'Copy command' : choice.format === 'cursor' ? 'Copy Cursor config' : 'Copy server URL');
+      setText('copy-client-config', choice.format === 'command' ? 'Copy command' : choice.format === 'cursor' ? 'Copy settings' : 'Copy address');
       const link = get('open-client');
       if (link) {
         link.href = choice.link;
@@ -984,14 +1017,14 @@ export const CLOUD_JS = String.raw`
         await navigator.clipboard.writeText(value);
         setText('notice', message);
       } catch {
-        setText('notice', 'Clipboard unavailable. Select the displayed text to copy it manually.');
+        setText('notice', 'Copying is blocked here. Select the text and copy it yourself.');
       }
     };
     get('copy-client-config')?.addEventListener('click', () =>
-      copyGuided(get('client-config')?.textContent || mcpUrl, 'Connection details copied. Add them in your AI app and approve Read access.'));
+      copyGuided(get('client-config')?.textContent || mcpUrl, 'Copied. Paste it into your AI app.'));
     get('copy-first-question')?.addEventListener('click', () => {
       if ((usesSample() || hasSelectedDesign) && selectedClientHasReadAccess())
-        void copyGuided(firstQuestionForSelectedDocument(), 'Question copied. Ask it in the selected, authorized MCP client.');
+        void copyGuided(firstQuestionForSelectedDocument(), 'Question copied. Paste it into your AI app.');
     });
     get('guided-primary-action')?.addEventListener('click', async () => {
       if (primaryPending || selectionPending) return;
@@ -1002,7 +1035,7 @@ export const CLOUD_JS = String.raw`
           case 'pair': focusStep('pairing-setup-summary', 'pairing-setup'); break;
           case 'devices': focusStep('extensions-title'); break;
           case 'select': await selectDesign(action.device, action.follow); break;
-          case 'assistant': focusStep('guided-choice-summary', 'guided-choice'); break;
+          case 'assistant': focusStep('connections-title'); break;
           case 'retry-device':
             try { await refreshExtensions(); } catch(error) { fail(error); }
             break;
@@ -1010,7 +1043,7 @@ export const CLOUD_JS = String.raw`
             try { await loadClients(); } catch(error) { fail(error); }
             break;
           case 'copy':
-            await copyGuided(firstQuestionForSelectedDocument(), 'Question copied. Ask it in the selected, authorized MCP client.');
+            await copyGuided(firstQuestionForSelectedDocument(), 'Question copied. Paste it into your AI app.');
             break;
         }
       } finally {
@@ -1048,8 +1081,8 @@ export const CLOUD_JS = String.raw`
         });
         await refreshExtensions();
         setText('notice', hasSelectedDesign && designMatches(selected, device)
-          ? followActive ? 'Following this editor. Changes go to the design you have focused.' : 'Document selected. MCP calls will target this extension and its currently focused document.'
-          : 'Selection changed or could not be verified. Check the current design before using MCP.');
+          ? followActive ? 'Your AI app now works on the design you have open in EasyEDA.' : 'Your AI app now works on this design only.'
+          : 'The design changed in the meantime. Check your editors below and choose again.');
       } catch(error) {
         if (error?.status === 404) {
           try { await refreshExtensions(); } catch { /* preserve the selection error */ }
@@ -1069,23 +1102,23 @@ export const CLOUD_JS = String.raw`
     };
     const addSession = (s) => {
       const reference = s.mode === 'hosted' ? connectionReference(s.sessionId) : null;
-      const referenceLabel = reference ? ' · Connection ref ' + reference : '';
+      const referenceLabel = reference ? ' · Reference ' + reference : '';
       const card = el('div','session');
       const info = el('div');
-      info.appendChild(el('strong','', s.activeProject?.projectName || 'EasyEDA extension'));
-      info.appendChild(el('p','', 'Version ' + s.extensionVersion + ' · ' + (s.mode === 'hosted' ? 'Cloud relay' : 'Remote relay')));
+      info.appendChild(el('strong','', s.activeProject?.projectName || 'EasyEDA editor'));
+      info.appendChild(el('p','', 'Extension ' + s.extensionVersion));
       const isExpired = !s.rememberedDevice && !s.connected && typeof s.expiresAt === 'string' &&
         Date.parse(s.expiresAt) <= Date.now();
       const state = el('span','status' + (s.connected ? '' : ' off'),
-        s.connected ? 'Connected' : isExpired ? 'Session expired' : 'Disconnected');
+        s.connected ? 'Connected' : isExpired ? 'Session expired' : 'Not open');
       info.appendChild(state);
       if (isExpired) info.appendChild(el('p','',
-        'Open EasyEDA to reconnect. If the previous connection cannot recover, pair with a new code.'));
+        'Open EasyEDA to reconnect. If that does not help, connect it again with a new code.'));
       if (reference) {
-        info.appendChild(el('p','connection-reference','Connection ref ' + reference));
+        info.appendChild(el('p','connection-reference','Reference ' + reference));
         info.appendChild(el('p','', s.connected
-          ? 'Match in EasyEDA → Cloud Connection Status (updated extension required).'
-          : 'Previous connection reference. Recheck after reconnecting.'));
+          ? 'EasyEDA shows the same reference under Cloud Connection Status.'
+          : 'It gets a new reference when it reconnects.'));
       }
       card.appendChild(info);
       if (s.connected && s.activeProject?.projectId && s.activeProject?.documentId) {
@@ -1095,7 +1128,7 @@ export const CLOUD_JS = String.raw`
         const focus = s.activeProject.documentType === 'pcb' ? 'PCB' :
           s.activeProject.documentType === 'schematic' ? 'schematic' : 'document';
         const following = isSelected && selected.followActive === true;
-        const choose = el('button','btn secondary', following ? 'Pin this ' + focus : isSelected ? 'Selected ' + focus : 'Use this ' + focus);
+        const choose = el('button','btn secondary', following ? 'Use only this ' + focus : isSelected ? 'Only this ' + focus + ' is used' : 'Use only this ' + focus);
         choose.type = 'button';
         choose.setAttribute('aria-label', choose.textContent + referenceLabel);
         choose.disabled = isSelected && !following;
@@ -1110,7 +1143,7 @@ export const CLOUD_JS = String.raw`
       if (s.connected && canFollow(s) && s.activeProject?.projectId && s.activeProject?.documentId) {
         const following = selected?.sessionId === s.sessionId && selected.followActive === true &&
           designMatches(selected, s);
-        const follow = el('button','btn secondary', following ? 'Following active design' : 'Follow active design');
+        const follow = el('button','btn secondary', following ? 'Using the open design' : 'Use the open design');
         follow.type = 'button';
         follow.disabled = following;
         follow.setAttribute('aria-label', follow.textContent + referenceLabel);
@@ -1129,8 +1162,8 @@ export const CLOUD_JS = String.raw`
       confirmation.hidden = true;
       confirmation.appendChild(el('p','',
         s.connected
-          ? 'This disconnects the editor from Cloud. Pair it again to reconnect. Your EasyEDA designs are not deleted.' + referenceLabel
-          : 'This removes the saved Cloud pairing. Your EasyEDA designs are not deleted.' + referenceLabel));
+          ? 'This disconnects EasyEDA from your account. You need a new code to connect it again. Your designs are not deleted.' + referenceLabel
+          : 'This removes the saved connection. Your designs are not deleted.' + referenceLabel));
       const keep = el('button','btn secondary small','Keep access');
       keep.type = 'button';
       keep.setAttribute('aria-label', 'Keep access' + referenceLabel);
@@ -1159,7 +1192,7 @@ export const CLOUD_JS = String.raw`
             : '/cloud/api/extensions/' + encodeURIComponent(s.sessionId);
           await request(target, { method: 'DELETE' });
           await refreshExtensions();
-          setText('notice','Extension access removed.');
+          setText('notice','Editor removed.');
         } catch (error) { fail(error); revoke.disabled = false; keep.disabled = false; }
       });
       card.appendChild(revoke);
@@ -1186,8 +1219,8 @@ export const CLOUD_JS = String.raw`
         selectedDocumentType = null;
         singleDesign = null;
         selected = null;
-        setText('device-count', 'Connection unavailable');
-        list.replaceChildren(el('div', 'empty', 'Could not verify editor connections. Select Refresh to retry.'));
+        setText('device-count', 'Could not check');
+        list.replaceChildren(el('div', 'empty', 'Your editors could not be checked. Press Refresh to try again.'));
         updateGuided();
         throw error;
       }
@@ -1216,18 +1249,18 @@ export const CLOUD_JS = String.raw`
       setText('device-count', online.length + ' connected');
       list.replaceChildren();
       if (!sessions.length) {
-        list.appendChild(el('div', 'empty', 'No editors connected. Select Generate pairing code in Connect EasyEDA to add your extension.'));
+        list.appendChild(el('div', 'empty', 'No editor connected yet. Follow the steps under Connect EasyEDA.'));
         return data;
       }
       if (!online.length && offline.length > 1) {
-        list.appendChild(el('div', 'empty', 'No editors online. Reopen EasyEDA to reconnect a saved pairing, then choose the active design.'));
+        list.appendChild(el('div', 'empty', 'EasyEDA is not open. Open it and it reconnects by itself.'));
       }
       online.forEach((session) => list.appendChild(addSession(session)));
       if (offline.length && (online.length || offline.length > 1)) {
         const previous = el('details', 'device-history');
         previous.open = previousConnectionsOpen;
-        previous.appendChild(el('summary', '', 'Previous connections (' + offline.length + ')'));
-        previous.appendChild(el('p', 'device-history-note', 'Offline connections cannot receive tool calls. Remove access here to revoke an old pairing.'));
+        previous.appendChild(el('summary', '', 'Earlier connections (' + offline.length + ')'));
+        previous.appendChild(el('p', 'device-history-note', 'These are not open now. Remove the ones you no longer use.'));
         offline.forEach((session) => previous.appendChild(addSession(session)));
         previous.addEventListener('toggle', () => { previousConnectionsOpen = previous.open; });
         list.appendChild(previous);
@@ -1272,8 +1305,8 @@ export const CLOUD_JS = String.raw`
       get('plan-manage').hidden = plan.tier !== 'pro';
       get('plan-confirming').hidden = plan.confirming !== true;
       get('account-delete-plan').hidden = plan.tier !== 'pro' || plan.cancelled === true;
-      setText('usage-monthly-status', 'Hosted MCP calls only. Your plan does not limit tool calls.');
-      setText('usage-monthly-reference', ' tool calls');
+      setText('usage-monthly-status', 'For your information only. Your plan does not limit requests.');
+      setText('usage-monthly-reference', ' requests');
       setText('monthly-title', 'Projects this month');
       setText('monthly-percent', plan.tier === 'pro' ? 'Pro' : 'Free');
       setText('monthly-count', used + ' projects');
@@ -1332,20 +1365,20 @@ export const CLOUD_JS = String.raw`
           month.enforcement === false) {
           setText('usage-monthly-total', month.total.toLocaleString());
           if (!hasPlan) {
-            setText('monthly-count', month.total.toLocaleString() + ' of ' + month.referenceAllowance.toLocaleString() + ' reference calls');
-            setText('monthly-percent', Math.round(month.total / month.referenceAllowance * 100) + '%');
+            setText('monthly-count', month.total.toLocaleString() + ' requests');
+            setText('monthly-percent', '');
             setMeter('monthly-meter', month.total, month.referenceAllowance);
             const reset = utcDay(month.resetsAt);
-            if (reset) setText('monthly-reset', 'Resets ' + reset + ' UTC · No limit enforced');
+            if (reset) setText('monthly-reset', 'No limit · counts again from ' + reset);
           }
         }
 
         const last = typeof data.lastCallAt === 'string' ? new Date(data.lastCallAt) : null;
         setText('usage-hint', last && !Number.isNaN(last.getTime())
-          ? 'Last completed call: ' + last.toLocaleString()
-          : 'No tool calls have completed yet.');
+          ? 'Last request: ' + last.toLocaleString()
+          : 'No requests yet.');
       } catch {
-        setText('usage-hint', 'Usage is unavailable. Select Refresh to retry.');
+        setText('usage-hint', 'Usage could not be loaded. Press Refresh to try again.');
       } finally {
         usagePending = false;
       }
@@ -1365,52 +1398,51 @@ export const CLOUD_JS = String.raw`
         readClientCount = readableClients.length;
         readClientNames = readableClients.map((consent) =>
           typeof consent.name === 'string' && consent.name.trim() ?
-            consent.name.trim().slice(0, 64) : 'Unrecognized MCP client');
+            consent.name.trim().slice(0, 64) : 'Unnamed app');
         updateGuided();
         dest.replaceChildren();
-        if (!consents.length) { dest.appendChild(el('div','empty','No MCP clients have your authorization yet.')); return; }
+        if (!consents.length) { dest.appendChild(el('div','empty','No AI app is connected yet. Open Add to AI app to add one.')); return; }
         consents.forEach((consent) => {
           const card = el('div','session');
           const info = el('div');
-          info.appendChild(el('strong','',consent.name || 'Unrecognized MCP client'));
+          info.appendChild(el('strong','',consent.name || 'Unnamed app'));
           const scopes = new Set(Array.isArray(consent.scopes) ? consent.scopes.filter((s) => typeof s === 'string') : []);
           const hasAdmin = scopes.has('easyeda.project_admin');
           const canRead = scopes.has('easyeda.read') || hasAdmin;
           const canWrite = scopes.has('easyeda.write') || hasAdmin;
           const canExport = scopes.has('easyeda.export') || hasAdmin;
-          const access = [canRead && 'Read', canWrite && 'Write', canExport && 'Export', hasAdmin && 'Admin'].filter(Boolean).join(' · ') || 'No EasyEDA scopes';
+          const access = [canRead && 'Read and check', canWrite && 'Edit', canExport && 'Export files', hasAdmin && 'Advanced edits'].filter(Boolean).join(' · ') || 'No access to EasyEDA';
           info.appendChild(el('span', 'client-permission' + (canWrite && canExport ? '' : ' limited'), access));
-          const absent = [!canWrite && '“Request design changes”', !canExport && '“Export design files”'].filter(Boolean);
+          const absent = [!canWrite && 'change your design', !canExport && 'export files'].filter(Boolean);
           info.appendChild(el('p', 'client-permission-help', absent.length
-            ? 'This app cannot ' + (absent.length === 2 ? 'change your design or export files' : canWrite ? 'export files' : 'change your design') +
-              '. To allow it, open Manage access, choose Revoke access, connect the app again and tick ' + absent.join(' and ') +
-              ' on the approval screen.'
-            : 'Write and export are authorized. EasyEDA asks again only before deletions and other sensitive actions.'));
+            ? 'This app cannot ' + absent.join(' or ') +
+              '. To allow it, remove the app here, connect it again and choose “Check and edit”.'
+            : 'EasyEDA asks you again only before deletions and a few other sensitive actions.'));
           card.appendChild(info);
           const manage = el('details', 'client-manage');
           manage.appendChild(el('summary', '', 'Manage access'));
           const permissions = el('div', 'client-scope-grid');
-          [['Read', canRead], ['Write', canWrite], ['Export', canExport], ['Admin', hasAdmin]].forEach(([name, enabled]) => {
+          [['Read and check', canRead], ['Edit', canWrite], ['Export files', canExport], ['Advanced edits', hasAdmin]].forEach(([name, enabled]) => {
             permissions.appendChild(el('span', 'client-scope' + (enabled ? ' granted' : ''), name + (enabled ? ' ✓' : ' —')));
           });
           manage.appendChild(permissions);
           manage.appendChild(el('p', 'client-permission-help',
-            'To change what this app may do, revoke its access and connect the app again. Revoking the app or the editor ends access.'));
+            'To change what this app may do, remove it and connect it again.'));
           if (typeof consent.id === 'string') {
-            const revoke = el('button', 'btn danger small', 'Revoke access');
+            const revoke = el('button', 'btn danger small', 'Remove app');
             revoke.type = 'button';
             let confirmRevoke = false;
             revoke.addEventListener('click', async () => {
               if (!confirmRevoke) {
                 confirmRevoke = true;
-                revoke.textContent = 'Confirm revoke';
+                revoke.textContent = 'Confirm removal';
                 return;
               }
               revoke.disabled = true;
               try {
                 await post('/api/auth/oauth2/delete-consent', { id: consent.id });
                 await loadClients();
-                setText('notice', 'MCP client access revoked. Reconnect it to authorize new permissions.');
+                setText('notice', 'App removed. It can no longer use your EasyEDA.');
               } catch (error) { fail(error); revoke.disabled = false; }
             });
             manage.appendChild(revoke);
@@ -1424,7 +1456,7 @@ export const CLOUD_JS = String.raw`
         readClientCount = 0;
         readClientNames = [];
         updateGuided();
-        dest.replaceChildren(el('div','empty','Client authorizations could not be loaded. Select Refresh to retry.'));
+        dest.replaceChildren(el('div','empty','Your AI apps could not be loaded. Press Refresh to try again.'));
         throw error;
       } finally {
         clientsPending = false;
@@ -1514,17 +1546,17 @@ export const CLOUD_JS = String.raw`
           copy.disabled = true;
           copy.hidden = true;
         };
-        const expireCode = () => finishCode('Expired', 'This code has expired. Generate a new code to pair your extension.');
+        const expireCode = () => finishCode('Expired', 'This code has expired. Press Show my code for a new one.');
         const markCodeUsed = () => {
-          finishCode('Code used', 'Choose the intended schematic or PCB in your connected editor. If it is not connected, check EasyEDA and generate a new code if needed.');
-          setText('notice', 'Pairing code used. Check your editor connection before selecting a design.');
+          finishCode('Code used', 'If your editor does not appear above, look for a message in EasyEDA or try a new code.');
+          setText('notice', 'EasyEDA used the code. Check your editor connection above.');
         };
         const updateExpiry = () => {
           const now = Date.now();
           const remaining = Math.max(0, Math.ceil((codeExpiresAt - now) / 1000));
           if (remaining === 0) { expireCode(); return; }
           const countdown = Math.floor(remaining / 60) + ':' + String(remaining % 60).padStart(2, '0');
-          setText('pairing-hint', 'Expires in ' + countdown + '. Paste the code into EasyEDA. Your editor appears automatically; then choose its schematic or PCB.');
+          setText('pairing-hint', 'Expires in ' + countdown + '. Type or paste the code into EasyEDA. This page changes by itself.');
           // Poll only while an owner-generated pairing code is live; no permanent background polling.
           if (now - lastPairingRefreshAt >= 5000 && !pairingRefreshPending) {
             lastPairingRefreshAt = now;
@@ -1534,7 +1566,7 @@ export const CLOUD_JS = String.raw`
               if (!currentCode || requestId !== currentRequestId || Date.now() >= codeExpiresAt) return;
               if (data?.pairingStatus === 'used') markCodeUsed();
               else if (data?.pairingStatus === 'unavailable') {
-                finishCode('Unavailable', 'This pairing code is no longer available. Generate a new code to connect EasyEDA.');
+                finishCode('Unavailable', 'This code no longer works. Press Show my code for a new one.');
               }
             }).catch(() => {
               // Manual Refresh remains available if an intermittent network request fails.
@@ -1548,9 +1580,9 @@ export const CLOUD_JS = String.raw`
           try {
             if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
             await navigator.clipboard.writeText(currentCode);
-            setText('notice', 'Code copied. Paste it into EasyEDA MCP Bridge > Connect EasyEDA MCP Pro Cloud.');
+            setText('notice', 'Code copied. Paste it in EasyEDA under MCP Bridge → Connect EasyEDA MCP Pro Cloud.');
           } catch {
-            setText('notice', 'Clipboard unavailable. Select the displayed code to copy it manually.');
+            setText('notice', 'Copying is blocked here. Select the code and copy it yourself.');
           }
         });
         pair.addEventListener('click',async () => {
@@ -1563,7 +1595,7 @@ export const CLOUD_JS = String.raw`
                 typeof data.requestId !== 'string' ||
                 !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(data.requestId) ||
                 !Number.isFinite(data.expiresInSeconds) || data.expiresInSeconds <= 0) {
-              throw new Error('Cloud did not provide a valid pairing code.');
+              throw new Error('We could not create a code. Try again.');
             }
             if (expiryTimer !== null) clearInterval(expiryTimer);
             currentRequestId = data.requestId;
@@ -1576,7 +1608,7 @@ export const CLOUD_JS = String.raw`
             codeGenerated = true;
             updateExpiry();
             expiryTimer = setInterval(updateExpiry, 1000);
-            setText('notice','Pairing code created. Use it before it expires.');
+            setText('notice','Code ready. Enter it in EasyEDA.');
           } catch(error) { fail(error); }
           finally {
             pair.disabled=false;
@@ -1593,7 +1625,7 @@ export const CLOUD_JS = String.raw`
           button.disabled = true;
           try {
             await loadClients();
-            setText('notice', 'MCP client permissions updated.');
+            setText('notice', 'AI apps updated.');
           } catch (error) { fail(error); }
           finally { button.disabled = false; }
         });
@@ -1604,7 +1636,7 @@ export const CLOUD_JS = String.raw`
           finally { button.disabled = false; }
         });
         get('refresh-extensions').addEventListener('click', async () => {
-          try { await refreshExtensions(); setText('notice', 'Editor connections updated.'); }
+          try { await refreshExtensions(); setText('notice', 'Editors updated.'); }
           catch(error) { fail(error); }
         });
         get('sign-out').addEventListener('click',async () => {

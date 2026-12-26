@@ -549,6 +549,12 @@ export function sideEffectForTool(tool: ToolDefinition): ToolSideEffect {
   return tool.sideEffect ?? (tool.confirmWrite ? 'design-mutation' : 'read-only');
 }
 
+/** True only when the tool itself declares that it changes nothing; silence is not enough. */
+function declaresReadOnly(tool: ToolDefinition): boolean {
+  const declared = tool.sideEffect ?? (tool.annotations.readOnlyHint ? 'read-only' : undefined);
+  return declared === 'read-only';
+}
+
 /** Resolve a tool's Remote Relay risk tier using explicit side-effect policy precedence. */
 export function remoteRiskForTool(tool: ToolDefinition): RemoteRiskLevel {
   if (tool.name === 'easyeda_execute') return 'destructive';
@@ -560,7 +566,8 @@ export function remoteRiskForTool(tool: ToolDefinition): RemoteRiskLevel {
     sideEffect === 'local-state-write' ||
     sideEffect === 'external-action' ||
     tool.confirmWrite ||
-    tool.risk === 'medium'
+    // A check that takes longer or needs care is still a read. Undeclared effects stay a write.
+    (tool.risk === 'medium' && !declaresReadOnly(tool))
   ) {
     return 'write';
   }

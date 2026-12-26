@@ -1,26 +1,118 @@
-# Connect EasyEDA MCP Pro Cloud to AI agents
+# Connect ChatGPT, Claude or another AI app
 
-> **Status:** The real-editor owner-pilot acceptance in
-> [#850](https://github.com/oaslananka/easyeda-mcp-pro/issues/850) is **closed**.
-> Hosted Cloud is open to anyone who signs in with GitHub or Google. It is
-> **Experimental**, with no uptime commitment; read the
-> [terms](hosted-terms.md) and [privacy policy](privacy-and-support.md). See
-> [Canonical Remote Relay status](../REMOTE_RELAY_STATUS.md) for the exact
-> deployed version and what has not been verified yet.
-> Local MCP remains account-free.
+Ask your AI app about the circuit you have open in EasyEDA Pro. The Cloud is the easiest way: there
+is no server to install, and it takes about five minutes.
 
-## One MCP endpoint, multiple agent hosts
+> **Good to know:** The Cloud is **Experimental** and has no uptime commitment. Read the
+> [terms](hosted-terms.md), the [privacy policy](privacy-and-support.md) and
+> [what is free and what is paid](hosted-plans.md). You can also run everything
+> [on your own computer](getting-started.md), free and without an account.
 
-Sign in once at the Cloud site, then point a compatible MCP client at:
+## What you need
+
+- **EasyEDA Pro**, as the desktop program or the web editor. EasyEDA Standard is not supported.
+- A **GitHub or Google account** to sign in.
+- An AI app that can add a remote MCP server. [See the list](#which-ai-apps-can-sign-in).
+
+No EasyEDA at hand? You can [try it with a sample board](#try-it-without-installing-anything) first.
+
+## 1. Connect EasyEDA
+
+1. Sign in at the [Cloud workspace](https://easyeda-mcp-pro.oaslananka.dev/cloud).
+2. Download the extension from the **Connect EasyEDA** steps and import it in the Extension Manager
+   of EasyEDA Pro. Turn on **Allow interactive with external** for it. Save your work, then restart
+   EasyEDA or reload the web page.
+3. Open your schematic or PCB. In the top menu choose
+   **MCP Bridge → Connect EasyEDA MCP Pro Cloud**.
+4. Press **Show my code** in the workspace and type the code into EasyEDA.
+
+You do this once. EasyEDA reconnects by itself the next time you open it.
+
+## 2. Add your AI app
+
+The address is the same for every app:
 
 `https://easyeda-mcp-pro.oaslananka.dev/mcp`
 
-Hosted Cloud requires HTTPS Streamable HTTP, OAuth 2.1 authorization
-discovery, PKCE, resource-bound access tokens, and a paired EasyEDA Pro
-extension with a real schematic or PCB selected through **Follow active design** or a fixed document selection. The local
-MCP server stays account-free and offline by default.
+**Claude**
 
-### Which AI apps can sign in
+1. Open [Add to Claude](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=EasyEDA&connectorUrl=https%3A%2F%2Feasyeda-mcp-pro.oaslananka.dev%2Fmcp).
+   The name and address are already filled in. By hand it is
+   **Plugins → Add → Add custom connector**. Some versions still show
+   **Customize → Connectors** instead of **Plugins**.
+2. Press **Continue**, then **Add** and **Connect**.
+3. In a chat, press **+** and turn on EasyEDA under **Plugins** (or **Connectors**).
+
+The free Claude plan allows one custom connector. In a team, an owner adds it first.
+
+**ChatGPT** (in a web browser)
+
+1. Open [Plugins](https://chatgpt.com/plugins), press the plus button and choose
+   **Add custom MCP server**.
+2. Enter EasyEDA as the name and paste the address. Confirm and create it.
+3. Start a new chat, type **@** and pick EasyEDA.
+
+If **Add custom MCP server** is missing, your ChatGPT plan or workspace does not allow it.
+
+**Other apps:** open **Add to AI app** in the workspace. It shows the steps for each app.
+
+## 3. Choose what the app may do
+
+The app sends you to a page of this service with two choices:
+
+- **Check and edit** (already chosen): the app can read and check your design, change it when you
+  ask, and create files such as Gerber and BOM.
+- **Only check**: the app can read and check your design. It cannot change anything.
+
+Press **Allow** and you are done. You can open **See or change each permission** to switch single
+permissions on or off.
+
+Your AI app has its own setting for every tool as well, for example always allow, ask first or
+block. That is the best place to decide how often you want to be asked. EasyEDA itself asks again
+only before deletions and a few other sensitive actions, such as closing a project.
+
+## 4. Ask
+
+- "Is my EasyEDA connected?"
+- "Check my schematic for mistakes and explain them simply."
+- "Which parts on this board are missing a part number?"
+- "Create the Gerber files for this board."
+
+The app works on the design you have open. When you open another design, it follows. To keep it on
+one design, choose **Use only this schematic** or **Use only this PCB** in the workspace.
+
+AI apps make mistakes. Check every change and every file before you order a board.
+
+## If something does not work
+
+| What you see                                    | What to do                                                                                                  |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| The app is connected but cannot see your design | EasyEDA is a separate connection. Open EasyEDA Pro and your design, then look at **Home** in the workspace. |
+| "EasyEDA is not connected yet"                  | Do step 1.                                                                                                  |
+| "EasyEDA is not open"                           | Open EasyEDA Pro. It reconnects by itself, without a new code.                                              |
+| "No design is selected"                         | Open a schematic or PCB and choose it in the workspace.                                                     |
+| The app says it may not change the design       | You chose **Only check**. Remove the app under **Connected AI apps** and connect it again.                  |
+| A deletion waits                                | Look at the EasyEDA window. It is asking you.                                                               |
+
+More help: [Troubleshooting](troubleshooting.md) and [Help & support](hosted-support.md).
+
+## Try it without installing anything
+
+An account without a linked editor can start with the **sample board**: a recorded
+EasyEDA design with six faults planted on purpose. Choose it on the permission page
+of your AI app, or with **Use the sample board** in the Cloud workspace. Then ask the
+app to check the board.
+
+- It is a recording, not a live editor, and not your design. Every tool result says so.
+- Read access is enough for all checks on it. Changes and exports are refused with
+  `SAMPLE_BOARD_READ_ONLY`, whatever the app was granted.
+- Data that was not recorded is refused, not made up. Supplier lookups are not part of it.
+- It is used only after you choose it. An editor that is missing or offline still
+  returns an error, never sample data.
+- It ends when you link a new editor, select a design of your own, or choose
+  **Stop using the sample board**. Your calls on it do not count as usage.
+
+## Which AI apps can sign in
 
 The Cloud identifies AI apps by their published client metadata document
 (CIMD). It does not offer Dynamic Client Registration, so an app that needs that
@@ -30,7 +122,7 @@ that every tool was exercised from that app.
 
 | App                                | State on 24 December 2026                                                                                                | How to add `https://easyeda-mcp-pro.oaslananka.dev/mcp`                                                 |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| Claude (web, desktop, mobile)      | Sign-in starts                                                                                                           | **Settings → Connectors → Add custom connector** and paste the URL.                                     |
+| Claude (web, desktop, mobile)      | Sign-in starts                                                                                                           | **Plugins → Add → Add custom connector** and paste the URL.                                             |
 | Claude Code                        | Sign-in starts                                                                                                           | `claude mcp add --transport http easyeda <URL>`                                                         |
 | ChatGPT                            | Sign-in starts                                                                                                           | At chatgpt.com/plugins choose **+ → Add custom MCP server**. Workspace policies apply.                  |
 | Codex CLI                          | Not checked. Its documentation lists CIMD support.                                                                       | `codex mcp add easyeda --url <URL>`, then `codex mcp login easyeda`                                     |
@@ -40,6 +132,14 @@ that every tool was exercised from that app.
 | Grok (grok.com, Grok Build)        | Unverified. No sign-in was attempted from Grok.                                                                          | Add the URL as a custom connector.                                                                      |
 | Gemini app                         | Unverified. The server accepts Gemini's client document and Google's signing keys; no completed sign-in is recorded yet. | On gemini.google.com add a custom app under **Connected Apps** and enter the URL.                       |
 | Gemini CLI                         | Not yet. It needs Dynamic Client Registration or a registered client.                                                    | Google has replaced it with Antigravity CLI for unpaid users.                                           |
+
+## Technical details
+
+The rest of this page is for developers, administrators and reviewers. See
+[Canonical Remote Relay status](../REMOTE_RELAY_STATUS.md) for the exact deployed version and what
+has not been verified yet. The Cloud serves HTTPS Streamable HTTP with OAuth 2.1 authorization
+discovery, PKCE and resource-bound access tokens. It asks for a paired EasyEDA Pro extension and a
+selected schematic or PCB. The local MCP server stays account-free and offline by default.
 
 ### Public agent discovery (no design access)
 
@@ -65,36 +165,13 @@ does not grant access or remove any legacy capability. In 2026 requests the
 client supplies `Mcp-Method`, per-request version metadata and no
 `MCP-Session-Id`. Use the official SDK, not simulated JSON-RPC envelopes.
 
-| Host                        | Where to connect                                                                                                              | Platform caveat                                                                                                                                                                                    |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ChatGPT**                 | Plugins → Add custom MCP server; enter the HTTPS URL, authenticate, inspect tools, then perform a project-scoped read.        | Custom MCP tools can read and write when workspace permissions allow; EasyEDA native writes still require explicit approval and live persistence acceptance.                                       |
-| **Claude web**              | Customize → Connectors → Add custom connector; enter the URL and use its OAuth client identity or the registered client flow. | Claude connects from Anthropic's public cloud over HTTPS port 443; private VPN or browser-only Access is insufficient. Claude Free allows one custom connector; live acceptance is still required. |
-| **Gemini web**              | Settings → Connected Apps → Custom apps; enter the URL and authorize it. Inspect schemas in Gemini Developer Mode.            | Google decides which accounts and languages have custom apps; check its help page linked below.                                                                                                    |
-| **Gemini API / Enterprise** | Configure the remote Streamable HTTP MCP tool or enterprise connector and its OAuth separately.                               | This is **not** the same integration path as consumer Gemini web.                                                                                                                                  |
-
-### Try it without installing anything
-
-An account without a linked editor can start with the **sample board**: a recorded
-EasyEDA design with six faults planted on purpose. Choose it on the permission page
-of your AI app, or with **Use the sample board** in the Cloud workspace. Then ask the
-app to check the board.
-
-- It is a recording, not a live editor, and not your design. Every tool result says so.
-- Read access is enough for all checks on it. Changes and exports are refused with
-  `SAMPLE_BOARD_READ_ONLY`, whatever the app was granted.
-- Data that was not recorded is refused, not made up. Supplier lookups are not part of it.
-- It is used only after you choose it. An editor that is missing or offline still
-  returns an error, never sample data.
-- It ends when you link a new editor, select a design of your own, or choose
-  **Stop using the sample board**. Your calls on it do not count as usage.
-
-### First real user journey
+### Acceptance run on a real editor
 
 1. Sign in to Hosted Cloud, install the extension version reviewed for the hosted deployment
    in an isolated EasyEDA Pro profile, and pair it using a one-time code.
 2. The first linked editor follows its active design automatically when paired
    using the Cloud setup flow. For existing or multiple editor connections, choose
-   **Follow active design** once in Editors, or pin a particular document instead.
+   **Use my schematic** or **Use my PCB** once on Home, or keep one particular document instead.
    Verify that the project and account identity match the intended native editor.
    Focus changes within a followed editor update the selected document after its
    verified heartbeat. Start a new tool call after switching; an in-flight call
@@ -102,7 +179,7 @@ app to check the board.
    transfer. An unknown focus or unresolved native mutation stops routing;
    after an ambiguous write, inspect the editor and explicitly select the design
    again. Existing fixed selections stay fixed until the owner changes them.
-3. Link the agent using only `easyeda.read`; first call `easyeda_health_check`.
+3. Link the agent with **Only check** (`easyeda.read`); first call `easyeda_health_check`.
    **MCP OAuth connected does not mean EasyEDA is connected.** The diagnostic
    reports `bridge_connected: false` and `status: degraded` until the owner's
    paired, focused project is reachable. After that check passes, verify
@@ -119,6 +196,33 @@ app to check the board.
 `SCH_PrimitiveText.delete` followed by native save acknowledged success
 but did not persist the deletion across editor restart. The tool refuses
 that path; it is tracked in #1060. Do not bypass with direct SQLite edits.
+
+## What is counted
+
+The Hosted Cloud counts finished tool requests per account and UTC calendar month. One request counts
+once, even if it performs several editor operations; opening the review panel counts as one. Listing
+tools, reading resources, refused sign-ins and requests that never reach a tool are not counted, and
+neither is the sample board. Successful and failed requests are recorded separately. These numbers
+are information only: requests are not limited or charged.
+
+An operator can connect a hosted installation to a billing service. A plan then limits how many
+different projects AI apps can work on per UTC month, and a request for one project too many fails
+with `PLAN_LIMIT_REACHED`. See [Free and paid use](hosted-plans.md).
+
+Local and self-hosted use is never counted.
+
+## Downloading generated files
+
+For Gerber, pick-and-place, PDF, netlist, 3D, ODB++ and DSN exports, omit
+`filePath` in Cloud. A successful result contains `delivery: inline`, a
+filename, base64-encoded file content, byte length and SHA-256. The client
+must save the bytes; the server does not create a file on your computer.
+The maximum inline payload is 1 MiB before encoding. For larger files, use
+the Local server and a new destination within its artifact directory.
+Local exports preserve existing files. An explicit existing path is refused;
+an omitted path receives a unique filename if the default already exists.
+Export authorization remains separate from design-edit authorization.
+This contract does not guarantee any particular host's attachment UI.
 
 ## Official directory publication
 
@@ -185,38 +289,3 @@ for real account acceptance.
 - [Gemini web custom connected apps](https://support.google.com/gemini/answer/17209137)
 - [Gemini Developer Mode](https://developers.google.com/connected-apps/mcp/dev-mode)
 - [MCPJam CLI](https://www.mcpjam.com/features/cli)
-
-## Usage tracking preview
-
-Local MCP remains free and open source, as does self-hosted use of the software. The optional
-first-party Hosted Cloud service measures completed, SDK-dispatched MCP tool invocations per
-authenticated owner and UTC calendar month. A single tool invocation counts once even if it
-performs multiple native editor operations; opening the app review panel counts as one invocation.
-Discovery, resource reads, unauthorized HTTP requests, invalid SDK requests that never reach a
-tool handler, and local/self-hosted requests are excluded. Successful and failed invocations are
-recorded separately. Historical lifetime editor-operation counters are retained separately and
-are not guessed into monthly MCP usage.
-
-The 10,000-call monthly reference is **not an enforced quota, a subscription, or a billing promise**.
-Monthly tracking begins when deployed. Retried invocations are separate observations, not a
-billing-grade deduplication guarantee, and tool calls are not limited or charged.
-
-An operator can connect a hosted installation to a billing service. A plan then limits how many
-different projects AI apps can work on per UTC month, and a request for one project too many fails
-with `PLAN_LIMIT_REACHED`. The **Usage** page of the workspace shows the plan if one applies. The
-sample board never counts.
-
-An editor connection is a paired MCP Bridge instance, not a computer inventory record. Desktop and browser editors can have separate connections even on the same machine. Hosted setup uses the same pairing code and outbound WSS where supported; if the web editor cannot establish the connection, use the desktop editor. Do not infer a runtime type from a display name. Existing internal device IDs and authorization boundaries are unchanged.
-
-## Downloading generated files
-
-For Gerber, pick-and-place, PDF, netlist, 3D, ODB++ and DSN exports, omit
-`filePath` in Cloud. A successful result contains `delivery: inline`, a
-filename, base64-encoded file content, byte length and SHA-256. The client
-must save the bytes; the server does not create a file on your computer.
-The maximum inline payload is 1 MiB before encoding. For larger files, use
-the Local server and a new destination within its artifact directory.
-Local exports preserve existing files. An explicit existing path is refused;
-an omitted path receives a unique filename if the default already exists.
-Export authorization remains separate from design-edit authorization.
-This contract does not guarantee any particular host's attachment UI.

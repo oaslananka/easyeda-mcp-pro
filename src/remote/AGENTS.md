@@ -51,6 +51,9 @@ fallback that silently downgrades an approval failure into a read or local-only 
 Keep runtime authorization aligned with tool metadata and `docs/TOOL_APPROVAL_POLICY.md`.
 
 - read operations may proceed after authentication/pairing when scopes permit;
+- a medium-risk tool counts as a read only when its own metadata declares that it changes nothing;
+  undeclared or contradictory effects stay a write;
+- the Hosted consent page may preselect only requested scopes it can explain; unknown scopes stay off;
 - in official Hosted Cloud, the reviewed operations in `CLIENT_CONSENT_OPERATIONS` (plus local
   exports and read-only analysis) need only the granted OAuth scope; deletions, project closing,
   library changes, raw code, external actions and unreviewed tools require an EasyEDA approval;

@@ -1,6 +1,6 @@
 # Official ChatGPT and Claude directory readiness
 
-Reviewed against the platform documentation on 2026-12-16. This is a release
+Reviewed against the platform documentation on 2026-12-26. This is a release
 checklist, not a claim of directory approval. The operator opened Hosted Cloud
 sign-up on 2026-12-24; the release and provider-review gates below are not
 closed by that decision.
@@ -12,8 +12,8 @@ closed by that decision.
 - The MCP Apps project-review resource and ordinary headless MCP tools share
   the same authenticated access boundary. No separate vendor-specific server is
   required. The actual ChatGPT and Claude web clients must each be tested.
-- Local and self-hosted software remain free and open source. Hosted usage
-  measurement is informational; no subscription or enforced cap is enabled.
+- Local and self-hosted software remain free and open source. Only the Hosted
+  Cloud may offer a paid plan, described in [Free and paid use](hosted-plans.md).
 - A paired editor is required for native design data. Follow-active mode is
   explicitly authorized by the owner; selection cannot move to another editor
   automatically, and native grants do not move to another design.
@@ -87,6 +87,25 @@ SDK evidence](../vendor-terms.md) distinguish documented third-party EEXT
 development from separate OpenAI listing and trademark authority. Do not send a
 vendor support request without separate owner approval.
 
+## What only the owner can supply
+
+Everything else in the packages is ready for a dry run. These items need a person
+and are deliberately left out of the repository:
+
+| Item                                                           | ChatGPT  | Claude   |
+| -------------------------------------------------------------- | -------- | -------- |
+| Verified publisher identity and a paid or developer account    | Required | Required |
+| Reviewer sign-in without MFA, with a connected, filled example | Required | Required |
+| Link to a recorded demo (`review.demo_recording_url`)          | Required | -        |
+| Domain challenge token from the portal                         | Required | -        |
+| 3 to 5 PNG screenshots of real answers, at least 1000 px wide  | -        | Required |
+| Statement about the rights to this integration                 | Required | Required |
+| A private contact address for reviewers                        | Required | Required |
+| Accepting the directory terms and pressing Submit              | Required | Required |
+
+Do not present the sample board as the product: OpenAI does not accept trial or
+demo plugins. It is a way to look at the checks before an editor is connected.
+
 ## Before submitting
 
 | Requirement                                | Evidence or outstanding work                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -156,7 +175,7 @@ before testing; do not represent this checklist as recorded test results.
 | Modify the design using a read-only client.           | Scope refusal; no native write.                                                                |
 | Change focus during a queued or multi-step tool call. | Stop the stale operation; request a new call for the current design. Never transfer approvals. |
 
-The first three positive cases also provide Claude's basic usage examples.
+Claude's example prompts are listed under [Claude listing text](#claude-listing-text).
 Before public submission, complete the full advertised tool inventory and
 record the actual responses and screenshots requested by each portal.
 
@@ -178,48 +197,52 @@ privacy and support, reviewer access, real MCP App screenshots, and
 narrowly described tools. Verify the applicable directory policy and
 terms before attestations.
 
-For future Hosted subscriptions, do not sell digital services, initiate
-checkout or promote an upgrade within ChatGPT. Existing account entitlements
-may be respected subject to current platform rules. Do not introduce
-ChatGPT-specific fees. Review both providers' current policies before
-introducing any paid plan, and disclose narrowly scoped usage measurement
-and user controls in the privacy materials.
+A Hosted plan must stay outside both apps. Listing texts, tool descriptions and
+tool results do not mention prices, plans, trials or upgrades, and never link to a
+checkout. A result may say that something is not available on the account's current
+plan and link to the informational [plans page](hosted-plans.md). Existing account
+entitlements may be respected. Do not introduce ChatGPT-specific fees. Buying and
+cancelling happen only in the Cloud workspace in a browser.
+
+Both apps let people set permissions for every tool (for example always allow, ask
+first or block), using the tool's title and hints. The consent page of this service
+therefore asks one plain question and does not repeat that per-tool choice.
 
 ## Claude listing text
 
 Submit as an **MCP connector** with the URL `https://easyeda-mcp-pro.oaslananka.dev/mcp`. These are the form values;
 the slug cannot be changed after publication.
 
-| Field          | Value                                                                                                                                                 |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Server name    | Unofficial EasyEDA MCP Pro by oaslananka                                                                                                              |
-| One-liner      | Review your open EasyEDA Pro schematic or PCB: components, nets, BOM and checks. Deletions need your approval in EasyEDA. Unofficial and open source. |
-| URL slug       | oaslananka-easyeda                                                                                                                                    |
-| Website        | https://easyeda-mcp-pro.oaslananka.dev                                                                                                                |
-| Documentation  | https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html                                                                           |
-| Privacy        | https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html                                                                           |
-| Support        | https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-support.html                                                                                |
-| Icon           | `docs/public/logo-512.png`                                                                                                                            |
-| Authentication | Always required; OAuth with a client ID metadata document (CIMD)                                                                                      |
-| Use            | Reads and writes. Needs EasyEDA Pro with the bridge extension and a free Cloud account.                                                               |
+| Field          | Value                                                                                                                                           |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Server name    | Unofficial EasyEDA MCP Pro by oaslananka                                                                                                        |
+| One-liner      | Review your open EasyEDA Pro schematic or PCB: components, nets, BOM and checks. EasyEDA asks you before deletions. Unofficial and open source. |
+| URL slug       | oaslananka-easyeda                                                                                                                              |
+| Website        | https://easyeda-mcp-pro.oaslananka.dev                                                                                                          |
+| Documentation  | https://oaslananka.github.io/easyeda-mcp-pro/guide/cloud-ai-connectors.html                                                                     |
+| Privacy        | https://oaslananka.github.io/easyeda-mcp-pro/guide/privacy-and-support.html                                                                     |
+| Support        | https://oaslananka.github.io/easyeda-mcp-pro/guide/hosted-support.html                                                                          |
+| Icon           | `docs/public/logo-512.png`                                                                                                                      |
+| Authentication | Always required; OAuth with a client ID metadata document (CIMD)                                                                                |
+| Use            | Reads and writes. Needs EasyEDA Pro with the bridge extension and a Cloud account.                                                              |
 
 Description:
 
 > Ask Claude about the schematic or PCB that is open in your EasyEDA Pro editor.
 > Claude can list components and nets, build a bill of materials, run design and
 > electrical rule checks and show a read-only project review panel. You need
-> EasyEDA Pro with this project's bridge extension and a free Cloud account. A request
-> can only reach the editor you paired and the design you selected. Changing a
-> design needs a permission you grant at sign-in and an approval inside EasyEDA,
-> and high-risk actions are approved separately. This is an unofficial,
+> EasyEDA Pro with this project's bridge extension and a Cloud account. A request
+> can only reach the editor you connected and the design you have open. When you sign
+> in, you choose whether Claude may only check your design or also edit it and create
+> production files. EasyEDA asks you again before anything is deleted. This is an unofficial,
 > open-source integration by oaslananka, not affiliated with or endorsed by EasyEDA.
 > Results do not certify electrical correctness or manufacturing readiness.
 
 Example prompts:
 
-1. Is my EasyEDA editor connected?
+1. Check my schematic for mistakes and explain them simply.
 2. List the components on my open schematic.
-3. Summarize the nets and check this design for problems.
+3. Is my EasyEDA editor connected?
 
 The form also asks who owns the underlying API. The answer is **We own the API**:
 the Hosted server talks to our own Cloud service and, through our bridge
