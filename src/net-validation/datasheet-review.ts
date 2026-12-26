@@ -4,6 +4,7 @@
  * from names. Native ERC and the power-tree analyzer remain authoritative for
  * their separate validated scope.
  */
+import { withoutRailSign } from './schema.js';
 import type { NetValidationEntry, DeviceValidationEntry } from './schema.js';
 
 export interface DatasheetReference {
@@ -300,7 +301,10 @@ function reviewPinVoltage(
       measured,
     );
   }
-  if (c.expectedNet !== undefined && pin.net.name !== c.expectedNet) {
+  if (
+    c.expectedNet !== undefined &&
+    withoutRailSign(pin.net.name) !== withoutRailSign(c.expectedNet)
+  ) {
     return finding(
       index,
       c,

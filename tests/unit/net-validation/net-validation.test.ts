@@ -7,6 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import { validateNets } from '../../../src/net-validation/validation.js';
 import { NetValidationCode } from '../../../src/net-validation/errors.js';
+import { type PinElectricalType } from '../../../src/net-validation/schema.js';
 import {
   VALID_INPUT,
   FLOATING_INPUT,
@@ -242,6 +243,121 @@ describe('edge cases', () => {
 });
 
 // ── Semantic ERC ───────────────────────────────────────────────────────────
+
+describe('supply names', () => {
+  const design = (...supplies: string[]) =>
+    validateNets({
+      nets: [
+        ...supplies.map((name) => ({
+          id: name,
+          name,
+          type: 'power' as const,
+          nodes: [{ deviceRef: 'U1', pin: name }],
+        })),
+        { id: 'gnd', name: 'GND', type: 'ground', nodes: [{ deviceRef: 'U1', pin: 'GND' }] },
+      ],
+    });
+  const missing = (result: ReturnType<typeof validateNets>) =>
+    [...result.errors, ...result.warnings]
+      .filter((issue) => issue.code === NetValidationCode.NetMissingPower)
+      .map((issue) => issue.netName);
+
+  it.each([
+    ['VIN', '3V3'],
+    ['VBUS', '+3V3'],
+    ['VBAT', '3.3V'],
+  ])('accepts %s and %s as the input supply and the 3.3 V rail', (input, rail) => {
+    const result = design(input, rail);
+    expect(missing(result)).toEqual([]);
+    expect(result.warnings.filter((w) => w.code === NetValidationCode.NetNamingConvention)).toEqual(
+      [],
+    );
+  });
+
+  it('still reports each supply that is absent', () => {
+    expect(missing(design('+5V'))).toEqual(['VIN', '3V3']);
+    expect(missing(design('VBUS', '+1V8'))).toEqual(['3V3']);
+    expect(missing(design('+3V3'))).toEqual(['VIN']);
+  });
+
+  it.each([
+    ['3.3V', 3.3],
+    ['+3V3', 3.3],
+    ['+1.8V', 1.8],
+    ['12V', 12],
+  ])('reads %s as %d V', (name, volts) => {
+    const check = (expectedVoltage: number) =>
+      validateNets({
+        nets: [
+          { id: 'n', name, type: 'power', nodes: [{ deviceRef: 'U1', pin: '1', expectedVoltage }] },
+        ],
+      }).errors.filter((e) => e.code === NetValidationCode.NetVoltageMismatch);
+    expect(check(volts)).toEqual([]);
+    expect(check(volts + 1)).toHaveLength(1);
+  });
+});
+
+describe('drivers that share a net', () => {
+  type Pin = [ref: string, pin: string, name: string, type: PinElectricalType];
+  const codes = (netType: 'signal' | 'power', ...pins: Pin[]) =>
+    validateNets({
+      nets: [
+        {
+          id: 'n',
+          name: netType === 'power' ? '+3V3' : 'BUS',
+          type: netType,
+          nodes: pins.map(([deviceRef, pin]) => ({ deviceRef, pin })),
+        },
+      ],
+      devices: [...new Set(pins.map(([ref]) => ref))].map((ref) => ({
+        id: ref,
+        ref,
+        pins: pins
+          .filter(([owner]) => owner === ref)
+          .map(([, pin, name, electricalType]) => ({ pin, name, electricalType })),
+      })),
+    }).errors.map((issue) => issue.code);
+  const { NetOutputContention, NetPowerConflict } = NetValidationCode;
+
+  it('allows bidirectional pins on a bus, with or without one output', () => {
+    const bus: Pin[] = [
+      ['U1', '3', 'IO4', 'bidirectional'],
+      ['U2', '4', 'SDA', 'bidirectional'],
+    ];
+    expect(codes('signal', ...bus)).not.toContain(NetOutputContention);
+    expect(codes('signal', ...bus, ['U3', '1', 'OUT', 'output'])).not.toContain(
+      NetOutputContention,
+    );
+  });
+
+  it('still reports two outputs on a bus that also has a bidirectional pin', () => {
+    expect(
+      codes(
+        'signal',
+        ['U1', '3', 'IO4', 'bidirectional'],
+        ['U2', '1', 'OUT', 'output'],
+        ['U3', '1', 'OUT', 'output'],
+      ),
+    ).toContain(NetOutputContention);
+  });
+
+  it('still reports two different outputs of one component', () => {
+    expect(codes('signal', ['U1', '1', '1OUT', 'output'], ['U1', '7', '2OUT', 'output'])).toContain(
+      NetOutputContention,
+    );
+  });
+
+  it('counts the VOUT pin and tab of one regulator as one source', () => {
+    const regulator: Pin[] = [
+      ['U1', '2', 'VOUT', 'power_output'],
+      ['U1', '4', 'VOUT', 'power_output'],
+    ];
+    expect(codes('power', ...regulator)).not.toContain(NetPowerConflict);
+    expect(codes('power', ...regulator, ['U2', '2', 'VOUT', 'power_output'])).toContain(
+      NetPowerConflict,
+    );
+  });
+});
 
 describe('semantic ERC', () => {
   it('detects active output contention on a signal net', () => {

@@ -11,6 +11,17 @@ describe('classifyNetType', () => {
     expect(classifyNetType('VIN')).toBe('power');
   });
 
+  it.each(['+3V3', '3.3V', '+5V', '-12V', 'VBUS', 'VUSB', 'VSYS'])(
+    'classifies the supply name %s as power',
+    (name) => {
+      expect(classifyNetType(name)).toBe('power');
+    },
+  );
+
+  it.each(['VBUS_DET', 'VBUS_SENSE', 'USB_DP', 'LED1_A'])('keeps %s a signal', (name) => {
+    expect(classifyNetType(name)).toBe('signal');
+  });
+
   it('classifies ground names', () => {
     expect(classifyNetType('GND')).toBe('ground');
     expect(classifyNetType('AGND')).toBe('ground');
