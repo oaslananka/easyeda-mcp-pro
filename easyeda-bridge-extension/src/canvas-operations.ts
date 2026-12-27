@@ -46,8 +46,8 @@ async function sameImage(left: unknown, right: unknown): Promise<boolean> {
   if (!isBlobLike(left) || !isBlobLike(right)) return left === right;
   if (left.size !== right.size) return false;
   const [a, b] = await Promise.all([left.arrayBuffer(), right.arrayBuffer()]);
-  const bytes = new Uint8Array(b);
-  return new Uint8Array(a).every((value, index) => value === bytes[index]);
+  const other = new DataView(b);
+  return new Uint8Array(a).every((value, index) => value === other.getUint8(index));
 }
 
 /**
@@ -113,7 +113,9 @@ export function createCanvasOperations({
     if (typeof requestFrame === 'function') {
       return new Promise<boolean>((resolve) => {
         // Browsers suspend animation frames in the background, so keep the wait bounded.
-        const timeout = setTimeout(() => resolve(false), FRAME_TIMEOUT_MS);
+        const timeout = setTimeout(() => {
+          resolve(false);
+        }, FRAME_TIMEOUT_MS);
         requestFrame.call(animationRoot, () =>
           requestFrame.call(animationRoot, () => {
             clearTimeout(timeout);
@@ -188,36 +190,38 @@ export function createCanvasOperations({
    * and still reports success. `zoomTo` works and returns the bounds it reached.
    */
   async function zoomPcbToRegion(region: CanvasRegion, tabId: unknown): Promise<boolean> {
-    const zoom = async (x: number, y: number, scaleRatio: number) =>
-      readViewport(await callFirst(['DMT_EditorControl.zoomTo'], x, y, scaleRatio, tabId), x, y);
-    try {
-      // The units show only away from the origin, so measure at the edge farthest from it.
-      const edge = Math.abs(region.left) > Math.abs(region.right) ? region.left : region.right;
-      const measured = await zoom(edge, region.top, DEFAULT_SCALE_RATIO);
-      if (!measured) return false;
-      const scale =
-        DEFAULT_SCALE_RATIO *
-        REGION_FIT *
-        Math.min(
-          (measured.right - measured.left) / (region.right - region.left),
-          (measured.top - measured.bottom) / (region.top - region.bottom),
-        );
-      if (!Number.isFinite(scale) || scale <= 0) return false;
-      const reached = await zoom(
-        (region.left + region.right) / 2,
-        (region.top + region.bottom) / 2,
-        scale,
+    const zoom = async (x: number, y: number, scaleRatio: number) => {
+      try {
+        const bounds = await callFirst(['DMT_EditorControl.zoomTo'], x, y, scaleRatio, tabId);
+        return readViewport(bounds, x, y);
+      } catch {
+        return undefined;
+      }
+    };
+    // The units show only away from the origin, so measure at the edge farthest from it.
+    const edge = Math.abs(region.left) > Math.abs(region.right) ? region.left : region.right;
+    const measured = await zoom(edge, region.top, DEFAULT_SCALE_RATIO);
+    if (!measured) return false;
+    const scale =
+      DEFAULT_SCALE_RATIO *
+      REGION_FIT *
+      Math.min(
+        (measured.right - measured.left) / (region.right - region.left),
+        (measured.top - measured.bottom) / (region.top - region.bottom),
       );
-      return (
-        reached !== undefined &&
-        reached.left <= region.left &&
-        reached.right >= region.right &&
-        reached.top >= region.top &&
-        reached.bottom <= region.bottom
-      );
-    } catch {
-      return false;
-    }
+    if (!Number.isFinite(scale) || scale <= 0) return false;
+    const reached = await zoom(
+      (region.left + region.right) / 2,
+      (region.top + region.bottom) / 2,
+      scale,
+    );
+    return (
+      reached !== undefined &&
+      reached.left <= region.left &&
+      reached.right >= region.right &&
+      reached.top >= region.top &&
+      reached.bottom <= region.bottom
+    );
   }
 
   async function capture(params: Record<string, unknown>): Promise<unknown> {
