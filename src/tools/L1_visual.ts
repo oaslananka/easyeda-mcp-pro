@@ -13,7 +13,17 @@ interface CanvasBinaryResult {
   originalDimensions?: { width: number; height: number };
   imageDimensions?: { width: number; height: number };
   payloadBudgetBytes?: number;
+  captureUnconfirmed?: 'background' | 'region';
 }
+
+const CAPTURE_WARNINGS = {
+  background:
+    'EasyEDA is in a background tab or window and may not have redrawn the schematic, so this image ' +
+    'can be blank or show an earlier view. Bring EasyEDA to the front and capture again before relying on it.',
+  region:
+    'EasyEDA could not confirm that it framed the requested PCB region, so this image may show the ' +
+    'whole board instead.',
+};
 
 const captureOutputSchema = z.object({
   captured: z.boolean(),
@@ -33,6 +43,7 @@ const captureOutputSchema = z.object({
     .optional(),
   downsampled: z.boolean().optional(),
   payload_budget_bytes: z.number().int().positive().optional(),
+  capture_warning: z.string().optional(),
   not_available: z.boolean().optional(),
   error: z.string().optional(),
 });
@@ -101,6 +112,9 @@ function buildCaptureOutput(result: unknown): CaptureOutput {
     image_dimensions: imageDimensions,
     downsampled: data.downsampled ?? false,
     payload_budget_bytes: data.payloadBudgetBytes,
+    ...(data.captureUnconfirmed
+      ? { capture_warning: CAPTURE_WARNINGS[data.captureUnconfirmed] }
+      : {}),
   };
 }
 
@@ -371,6 +385,7 @@ function registerVisualTools(
         const capture = buildCaptureOutput(raw);
         const imageDimensions = capture.image_dimensions;
         if (!imageDimensions) warnings.push('PNG image dimensions could not be decoded.');
+        if (capture.capture_warning) warnings.push(capture.capture_warning);
         if (raw.selectionCleared !== true) {
           warnings.push('The bridge could not prove that selection overlays were cleared.');
         }
@@ -420,7 +435,7 @@ function registerVisualTools(
     title: 'Zoom canvas to coordinate',
     description:
       'Zoom canvas to x/y (PCB/footprint: mil; schematic/symbol: 0.01 inch). ' +
-      'scaleRatio 200 means 200%. Returned viewport bounds use requested document units ' +
+      'Needs both x and y; scaleRatio 200 means 200%, default 100. Returned viewport bounds use requested document units ' +
       'only when center-based 1x/10x scaling is verified; otherwise the unit is unverified. ' +
       "Changes the user's viewport.",
     profile: 'core',
@@ -460,8 +475,21 @@ function registerVisualTools(
         scaleRatio?: number;
         tabId?: string;
       };
+      if (x === undefined || y === undefined) {
+        // EasyEDA breaks its schematic viewport on a missing value until the page is reopened.
+        return {
+          located: false,
+          not_available: true,
+          error: 'Provide both x and y in document coordinates.',
+        };
+      }
       try {
-        const result = await ctx.bridge.call('canvas.locate', { x, y, scaleRatio, tabId });
+        const result = await ctx.bridge.call('canvas.locate', {
+          x,
+          y,
+          scaleRatio: scaleRatio ?? 100,
+          tabId,
+        });
         const rect = result as
           { left?: number; right?: number; top?: number; bottom?: number } | false;
         if (!rect) {

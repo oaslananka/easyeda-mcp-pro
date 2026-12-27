@@ -108,6 +108,29 @@ describe('Visual Tools', () => {
     });
   });
 
+  describe('unconfirmed captures', () => {
+    it.each([
+      ['background', 'Bring EasyEDA to the front'],
+      ['region', 'whole board'],
+    ])('warns when the extension could not confirm the image: %s', async (reason, text) => {
+      const tool = registry.get('easyeda_canvas_capture_region');
+      bridgeCall.mockResolvedValue({ base64: 'YQ==', captureUnconfirmed: reason });
+
+      const result = await tool?.handler(context, { left: 0, right: 10, top: 10, bottom: 0 });
+
+      expect(result).toMatchObject({ captured: true });
+      expect(result?.capture_warning).toContain(text);
+      expect(tool!.outputSchema!.parse(result)).toHaveProperty('capture_warning');
+    });
+
+    it('adds no warning to a confirmed image', async () => {
+      const tool = registry.get('easyeda_canvas_capture');
+      bridgeCall.mockResolvedValue({ base64: 'YQ==' });
+
+      expect(await tool?.handler(context, {})).not.toHaveProperty('capture_warning');
+    });
+  });
+
   describe('easyeda_canvas_capture_region', () => {
     it('normalizes the region bounds and returns the captured image', async () => {
       const tool = registry.get('easyeda_canvas_capture_region');
@@ -375,9 +398,6 @@ describe('Visual Tools', () => {
       });
       expect(origin).not.toHaveProperty('viewport_scale_applied');
 
-      const missing = await tool?.handler(context, {});
-      expect(missing).toMatchObject({ viewport_unit: 'unverified' });
-
       const inconsistent = await tool?.handler(context, { x: 12345, y: -678 });
       expect(inconsistent).toMatchObject({ viewport_unit: 'unverified' });
     });
@@ -395,11 +415,39 @@ describe('Visual Tools', () => {
       expect(result).toMatchObject({ located: false, not_available: true });
     });
 
+    it('sends a full scale when none is given, because EasyEDA breaks on a missing one', async () => {
+      const tool = registry.get('easyeda_canvas_locate');
+      bridgeCall.mockResolvedValue({ left: 0, right: 10, top: 10, bottom: 0 });
+
+      await tool?.handler(context, { x: 5, y: 5 });
+
+      expect(bridgeCall).toHaveBeenCalledWith('canvas.locate', {
+        x: 5,
+        y: 5,
+        scaleRatio: 100,
+        tabId: undefined,
+      });
+    });
+
+    it.each([{}, { x: 5 }, { y: 5 }])(
+      'does not reach EasyEDA without a full point: %o',
+      async (p) => {
+        const tool = registry.get('easyeda_canvas_locate');
+        bridgeCall.mockClear();
+
+        const result = await tool?.handler(context, p);
+
+        expect(bridgeCall).not.toHaveBeenCalled();
+        expect(result).toMatchObject({ located: false, not_available: true });
+        expect(result?.error).toContain('both x and y');
+      },
+    );
+
     it('reports not_available when EasyEDA cannot zoom to the coordinate (returns false)', async () => {
       const tool = registry.get('easyeda_canvas_locate');
       bridgeCall.mockResolvedValue(false);
 
-      const result = await tool?.handler(context, {});
+      const result = await tool?.handler(context, { x: 5, y: 5 });
 
       expect(result?.located).toBe(false);
       expect(result?.not_available).toBe(true);
@@ -409,7 +457,7 @@ describe('Visual Tools', () => {
       const tool = registry.get('easyeda_canvas_locate');
       bridgeCall.mockRejectedValue(new Error('bridge offline'));
 
-      const result = await tool?.handler(context, {});
+      const result = await tool?.handler(context, { x: 5, y: 5 });
 
       expect(result?.located).toBe(false);
       expect(result?.not_available).toBe(true);
