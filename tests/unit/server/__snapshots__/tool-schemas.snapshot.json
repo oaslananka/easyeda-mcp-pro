@@ -100,12 +100,12 @@
     },
     "easyeda_canvas_capture": {
       "inputSchema": "201bcf7fbad23b2eb9af0914cf34201ab80b45dd2293684ba051b9c95f48151c",
-      "outputSchema": "8e261123e9877fe6975e1f936c9f5c5b9d027e2c40ad374da445646bbaaba971",
+      "outputSchema": "c9122b469716bb279eb32864b286240cc3ccc19ca63e5957e8f4c205977e0473",
       "annotations": "2e7fcf324b2df2692aecf8a5e83d1c37d2768dd32128caf778a19c3603ed8e0e"
     },
     "easyeda_canvas_capture_region": {
       "inputSchema": "fca4717befd7fd45e9fb14e588311c975639ac64b4600ed7a165912f3d347805",
-      "outputSchema": "8e261123e9877fe6975e1f936c9f5c5b9d027e2c40ad374da445646bbaaba971",
+      "outputSchema": "c9122b469716bb279eb32864b286240cc3ccc19ca63e5957e8f4c205977e0473",
       "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
     },
     "easyeda_canvas_locate": {
@@ -530,7 +530,7 @@
     },
     "easyeda_schematic_capture_full_page": {
       "inputSchema": "27ca75cbf8a283de5c2b4295ea731e840131729c8e2a5cda15652171ecf22c59",
-      "outputSchema": "6f5212a661cd783ada45f76102eebb13c477a6a3ab0f219430672cd11ff8663b",
+      "outputSchema": "d8fc410088be7a5559f06f66868c077113c5c9c83833fddf5d447ca19b87f3fa",
       "annotations": "d72d3cb182e3d7fcf0b1c6782251eee772cdf2a99470e1a4bd6a006b5c8f4e25"
     },
     "easyeda_schematic_check_collisions": {

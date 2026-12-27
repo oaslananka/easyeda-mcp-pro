@@ -123,6 +123,9 @@ Place a 0603 decoupling capacitor near U1's VCC pin and wire it to VCC and GND. 
 
 - `easyeda_canvas_capture_region` moves the user's visible viewport (EasyEDA Pro has no
   offscreen rendering API) — mention this to the user before use in an interactive session.
+- If the result has a `capture_warning`, the image may be blank or show another view, usually
+  because EasyEDA is in a background tab. Ask the user to bring EasyEDA to the front, then
+  capture again.
 - Treat the captured image as a visual sanity check, not a substitute for DRC/ERC.
 - A capture that fails with `not_available` (e.g. `PAYLOAD_TOO_LARGE`) should fall back to
   structural inspection tools rather than blocking the whole review.
