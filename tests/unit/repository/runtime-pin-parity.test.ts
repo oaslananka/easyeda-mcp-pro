@@ -114,6 +114,59 @@ afterEach(async () => {
   );
 });
 
+const containerLockPath = 'config/container-pnpm/package-lock.json';
+
+function lockedPnpm(version: string) {
+  return {
+    version,
+    resolved: `https://registry.npmjs.org/pnpm/-/pnpm-${version}.tgz`,
+    integrity: `sha512-${'A'.repeat(86)}==`,
+  };
+}
+
+/** The canonical fixture moved to Node.js 26, whose image installs pnpm from a lockfile. */
+async function createNode26Fixture() {
+  const root = await createCanonicalFixture();
+  for (const path of [
+    '.node-version',
+    '.nvmrc',
+    'config/runtime-policy.json',
+    'package.json',
+    'src/runtime/policy.ts',
+    'Dockerfile',
+    '.github/workflows/ci.yml',
+    'README.md',
+    'CONTRIBUTING.md',
+    'docs/INSTALLATION.md',
+    'docs/guide/getting-started.md',
+    'docs/guide/troubleshooting.md',
+    'docs/TROUBLESHOOTING.md',
+    'docs/COMPATIBILITY.md',
+  ]) {
+    const text = await readFile(join(root, path), 'utf8');
+    await write(
+      join(root, path),
+      text
+        .replaceAll('24.23.0', '26.0.0')
+        .replace('"supportedMajor": 24', '"supportedMajor": 26')
+        .replace('>=24 <25', '>=26 <27')
+        .replace('SUPPORTED_NODE_MAJOR = 24', 'SUPPORTED_NODE_MAJOR = 26')
+        .replace(/RUN corepack .*/, 'RUN npm ci --prefix /opt/pnpm --no-audit --no-fund'),
+    );
+  }
+  await writeJson(join(root, 'config/container-pnpm/package.json'), {
+    dependencies: { pnpm: '11.29.0' },
+  });
+  await writeJson(join(root, containerLockPath), {
+    packages: {
+      '': { dependencies: { pnpm: '11.29.0' } },
+      'node_modules/pnpm': lockedPnpm('11.29.0'),
+      'node_modules/@pnpm/exe.linux-x64-musl': lockedPnpm('11.29.0'),
+    },
+  });
+  return root;
+}
+
 describe('runtime pin parity', () => {
   it('accepts one canonical Node.js and pnpm version across every runtime surface', async () => {
     const root = await createCanonicalFixture();
@@ -212,6 +265,61 @@ describe('runtime pin parity', () => {
     const result = runChecker(root);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('Dockerfile Node image digest');
+  });
+
+  it('accepts a container pnpm lockfile that pins every package by hash', async () => {
+    const result = runChecker(await createNode26Fixture());
+
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  it.each([
+    ['another version', { version: '11.28.0' }],
+    ['a missing hash', { integrity: undefined }],
+    ['a weak hash', { integrity: 'sha1-W1TNgTkvUuJLT2hjvkzLCgu/9pc=' }],
+    ['another registry', { resolved: 'https://registry.example.com/pnpm.tgz' }],
+  ])('rejects a container pnpm platform binary with %s', async (_label, change) => {
+    const root = await createNode26Fixture();
+    const lock = JSON.parse(await readFile(join(root, containerLockPath), 'utf8'));
+    Object.assign(lock.packages['node_modules/@pnpm/exe.linux-x64-musl'], change);
+    await writeJson(join(root, containerLockPath), lock);
+
+    const result = runChecker(root);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      `${containerLockPath}: node_modules/@pnpm/exe.linux-x64-musl must be version 11.29.0`,
+    );
+  });
+
+  it('rejects a container pnpm lockfile without pnpm or for another request', async () => {
+    const root = await createNode26Fixture();
+    await writeJson(join(root, containerLockPath), {
+      packages: { '': { dependencies: { pnpm: '11.28.0' } } },
+    });
+
+    const result = runChecker(root);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${containerLockPath} pnpm dependency`);
+    expect(result.stderr).toContain(`${containerLockPath}: expected a locked pnpm package.`);
+  });
+
+  it('rejects a missing container pnpm lockfile and a direct install', async () => {
+    const root = await createNode26Fixture();
+    await rm(join(root, containerLockPath));
+    const dockerPath = join(root, 'Dockerfile');
+    const dockerfile = await readFile(dockerPath, 'utf8');
+    await write(
+      dockerPath,
+      dockerfile.replace(/RUN npm ci .*/, 'RUN npm install --global pnpm@11.29.0'),
+    );
+
+    const result = runChecker(root);
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${containerLockPath}: required runtime pin surface`);
+    expect(result.stderr).toContain('Dockerfile: expected to contain "RUN npm ci');
   });
 
   it('rejects Node, Docker, and documentation drift with file-specific diagnostics', async () => {

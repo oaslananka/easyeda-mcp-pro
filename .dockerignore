@@ -24,6 +24,12 @@ vendor/**
 config/**
 !config/runtime-policy.json
 
+# Hash-pinned pnpm used only by the builder stage.
+!config/container-pnpm/
+config/container-pnpm/**
+!config/container-pnpm/package.json
+!config/container-pnpm/package-lock.json
+
 # Root build inputs. Keep this list exact; release, test, and e2e automation
 # must not enter the production build context implicitly.
 !scripts/

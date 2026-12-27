@@ -26,6 +26,7 @@ reported by the parity checker:
 
 ```bash
 corepack prepare pnpm@<selected-version> --activate
+npm install --prefix config/container-pnpm --package-lock-only --save-exact pnpm@<selected-version>
 node scripts/check-runtime-pins.mjs
 pnpm install --lockfile-only
 pnpm verify

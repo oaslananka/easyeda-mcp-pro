@@ -1,0 +1,8 @@
+{
+  "name": "container-pnpm",
+  "private": true,
+  "description": "Hash-pinned pnpm for the container build",
+  "dependencies": {
+    "pnpm": "12.30.1"
+  }
+}

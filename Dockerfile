@@ -2,8 +2,11 @@
 # node:26.15.1-alpine
 FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS builder
 
-# Install the exact pnpm release (Node 26 does not bundle Corepack).
-RUN npm install --global pnpm@12.30.1
+# Install the exact pnpm release (Node 26 does not bundle Corepack). The lockfile
+# pins pnpm and its platform binaries by SHA-512 for every image architecture.
+COPY config/container-pnpm/package.json config/container-pnpm/package-lock.json /opt/pnpm/
+RUN npm ci --prefix /opt/pnpm --no-audit --no-fund
+ENV PATH=/opt/pnpm/node_modules/.bin:$PATH
 
 WORKDIR /app
 
