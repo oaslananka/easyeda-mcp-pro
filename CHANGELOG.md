@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.2](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.34.1...easyeda-mcp-pro-v1.34.2) (2026-12-27)
+
+
+### Bug Fixes
+
+* stop returning blank or wrong canvas captures ([#1393](https://github.com/oaslananka/easyeda-mcp-pro/issues/1393)) ([fff91a6](https://github.com/oaslananka/easyeda-mcp-pro/commit/fff91a6b741609762365b0ffbd2f7ddfcfd8116a))
+
 ## [1.34.1](https://github.com/oaslananka/easyeda-mcp-pro/compare/easyeda-mcp-pro-v1.34.0...easyeda-mcp-pro-v1.34.1) (2026-12-26)
 
 
