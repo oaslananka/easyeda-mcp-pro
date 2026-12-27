@@ -243,15 +243,50 @@ function inspectCompatibilitySource(policy, runtimeSource, errors) {
   }
 }
 
-function inspectDockerPnpmInstall(policy, dockerfile, pnpmVersion, errors) {
-  expectContains(
-    errors,
-    'Dockerfile',
-    dockerfile,
-    policy.node.supportedMajor >= 25
-      ? `npm install --global pnpm@${pnpmVersion}`
-      : `corepack prepare pnpm@${pnpmVersion} --activate`,
+function isHashPinnedPnpmPackage(entry, pnpmVersion) {
+  return (
+    entry?.version === pnpmVersion &&
+    String(entry.resolved).startsWith('https://registry.npmjs.org/') &&
+    /^sha512-[A-Za-z0-9+/]{86}==$/.test(String(entry.integrity))
   );
+}
+
+function inspectContainerPnpmLock(lock, pnpmVersion, errors) {
+  const label = 'config/container-pnpm/package-lock.json';
+  const { '': root, ...packages } = lock.packages ?? {};
+  expectEqual(errors, `${label} pnpm dependency`, root?.dependencies?.pnpm, pnpmVersion);
+  if (!packages['node_modules/pnpm']) errors.push(`${label}: expected a locked pnpm package.`);
+  for (const [path, entry] of Object.entries(packages)) {
+    if (!isHashPinnedPnpmPackage(entry, pnpmVersion)) {
+      errors.push(
+        `${label}: ${path} must be version ${pnpmVersion} from the npm registry with a SHA-512 integrity.`,
+      );
+    }
+  }
+}
+
+async function inspectDockerPnpmInstall(root, policy, dockerfile, pnpmVersion, errors) {
+  if (policy.node.supportedMajor < 25) {
+    expectContains(
+      errors,
+      'Dockerfile',
+      dockerfile,
+      `corepack prepare pnpm@${pnpmVersion} --activate`,
+    );
+    return;
+  }
+  expectContains(errors, 'Dockerfile', dockerfile, 'RUN npm ci --prefix /opt/pnpm ');
+  const directory = 'config/container-pnpm';
+  const manifest = await readRequired(root, `${directory}/package.json`, errors);
+  const lock = await readRequired(root, `${directory}/package-lock.json`, errors);
+  if (!manifest || !lock) return;
+  expectEqual(
+    errors,
+    `${directory}/package.json pnpm dependency`,
+    JSON.parse(manifest).dependencies?.pnpm,
+    pnpmVersion,
+  );
+  inspectContainerPnpmLock(JSON.parse(lock), pnpmVersion, errors);
 }
 
 export async function inspectRuntimePinParity(root = defaultRepoRoot) {
@@ -351,7 +386,7 @@ export async function inspectRuntimePinParity(root = defaultRepoRoot) {
     ),
     2,
   );
-  inspectDockerPnpmInstall(policy, dockerfile, pnpmVersion, errors);
+  await inspectDockerPnpmInstall(root, policy, dockerfile, pnpmVersion, errors);
 
   const workflows = await listWorkflowFiles(root);
   if (workflows.length === 0) {

@@ -155,7 +155,8 @@ describe('repository runtime policy', () => {
       2,
     );
     expect(dockerfile.match(/# node:26\.15\.1-alpine/g)).toHaveLength(2);
-    expect(dockerfile).toContain('npm install --global pnpm@12.30.1');
+    expect(dockerfile).toContain('RUN npm ci --prefix /opt/pnpm ');
+    expect(dockerfile).not.toMatch(/\bnpm (?:install|i) /);
     expect(dockerfile).toContain('RUN node scripts/check-runtime.mjs --require-pnpm');
   });
 
