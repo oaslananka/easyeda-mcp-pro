@@ -1,0 +1,181 @@
+{
+  "recordId": "easyeda-pro-4-1-128-ubuntu-26-04-x64-2026-12-27-daec7f4-release-1342-readonly",
+  "nativeExtensionInventory": {
+    "version": "1.34.2",
+    "enabled": true,
+    "externalInteractionsEnabledInIsolatedProfile": true,
+    "verifiedAfterColdRestart": true
+  },
+  "smoke": {
+    "status": "passed",
+    "writeEnabled": false,
+    "bridgeVersion": "1.34.2",
+    "easyedaVersion": "4.1.128",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "generatedAt": "2026-12-27T14:53:54.409Z",
+    "rawLocalReportSha256": "d4deb9bafdb3a2d879cce5dd3307822e7a4d0ada585603fc69eb64fc574957af",
+    "checks": [
+      {
+        "id": "system_status",
+        "method": "system.getStatus",
+        "status": "passed"
+      },
+      {
+        "id": "api_inventory",
+        "method": "system.apiInventory",
+        "status": "passed"
+      },
+      {
+        "id": "schematic_nets",
+        "method": "schematic.listNets",
+        "status": "passed"
+      },
+      {
+        "id": "schematic_components",
+        "method": "schematic.listComponents",
+        "status": "passed"
+      },
+      {
+        "id": "bom_generate",
+        "method": "bom.generate",
+        "status": "passed"
+      },
+      {
+        "id": "erc_check",
+        "method": "design.erc",
+        "status": "passed"
+      }
+    ]
+  },
+  "canvas": {
+    "writeEnabled": false,
+    "editorInForeground": true,
+    "imagesInspected": true,
+    "rawLocalReportSha256": {
+      "schematic": "89cee4496192e80f228c8924818563453931f791887fa57a0bff07318823447e",
+      "pcb": "10937b677c4cdf4477c70365c37e7b40d695e56678b46e173d81388fbc11b975"
+    },
+    "checks": [
+      {
+        "id": "schematic_full",
+        "status": "passed",
+        "captureWarning": false,
+        "imageSha256Prefix": "491df2f204e38aba"
+      },
+      {
+        "id": "schematic_region_a",
+        "status": "passed",
+        "captureWarning": false,
+        "imageSha256Prefix": "32e5b4f6e004ac7c"
+      },
+      {
+        "id": "schematic_region_b",
+        "status": "passed",
+        "captureWarning": false,
+        "imageSha256Prefix": "3cddbc836eb139a0"
+      },
+      {
+        "id": "pcb_full",
+        "status": "passed",
+        "captureWarning": false,
+        "imageSha256Prefix": "84dd078d1454f479"
+      },
+      {
+        "id": "pcb_region_a",
+        "status": "passed",
+        "captureWarning": false,
+        "imageSha256Prefix": "fdfe44f261821398",
+        "regionMil": {
+          "left": 40,
+          "right": 440,
+          "top": -700,
+          "bottom": -1000
+        },
+        "rulerMatchesRegion": true
+      },
+      {
+        "id": "pcb_region_b",
+        "status": "passed",
+        "captureWarning": false,
+        "imageSha256Prefix": "5148daaed5311c3e",
+        "regionMil": {
+          "left": 2075,
+          "right": 2475,
+          "top": -1820,
+          "bottom": -2120
+        },
+        "rulerMatchesRegion": true
+      },
+      {
+        "id": "locate_without_scale",
+        "status": "passed",
+        "documents": ["schematic", "pcb"]
+      },
+      {
+        "id": "locate_without_y",
+        "status": "refused",
+        "documents": ["schematic", "pcb"]
+      }
+    ]
+  },
+  "disposableProjectIntegrity": {
+    "checkedFiles": 5,
+    "allMatch": true
+  },
+  "status": "live-validated",
+  "validatedAt": "2026-12-27T14:53:54.409Z",
+  "easyedaPro": {
+    "version": "4.1.128.eafc08c8",
+    "versionProvenance": "Build string read from the unchanged isolated installation's files; bridge smoke reported 4.1.128.",
+    "electronVersion": "not independently recorded",
+    "chromiumVersion": "not independently recorded",
+    "electronVersionProvenance": "Electron version not independently measured for this run.",
+    "chromiumVersionProvenance": "Chromium version not independently measured for this run."
+  },
+  "environment": {
+    "operatingSystem": "Ubuntu 26.04.1 LTS",
+    "architecture": "x86_64",
+    "kernel": "7.0.0-56-generic",
+    "nodeVersion": "26.15.1"
+  },
+  "server": {
+    "validationPackageVersion": "1.34.2",
+    "releaseContainingFixes": "1.34.2",
+    "commit": "daec7f4f0fb69eea91fe92a78e5f481ed3265f89",
+    "compatibilitySnapshot": {
+      "algorithm": "git-tree-sha1",
+      "paths": {
+        "easyeda-bridge-extension/src": "b6528984936b5f58cadc400792970781d870bbc3",
+        "src/bridge": "53096b2764b52f8756aa061f60be35a09ba491dc",
+        "src/remote": "c005067cc2ada7074923be174fe3b35c71cd01b1",
+        "src/server/transports": "f6f3f767f709bea3794d70e3fa6fc7237dc59557",
+        "src/tools": "383391f48c9d3a959130c7be586ed674bb48012d",
+        "src/transactions": "bb24a91393974e8becb3ff39ee1ff063e6536dbc"
+      }
+    }
+  },
+  "extension": {
+    "installedPackageVersion": "1.34.2",
+    "loaderReportedVersion": "1.34.2",
+    "bridgeContractVersion": "1.0.0",
+    "methodRegistryHash": "4ae75b786795fddb",
+    "activeDispatcher": "baked",
+    "dispatcherBuildId": "d7e9fx97a5x5008",
+    "hotSwapCompiled": false,
+    "hotSwapEnabled": false,
+    "packageSha256": "75b1898a1adf109f5d94ad6a36352c4e6d1e9ba93017d645d36d97eec54637ce",
+    "packageSizeBytes": 369128
+  },
+  "fixture": {
+    "project": "Vendor Quick Start copied into an isolated temporary editor profile and converted to a disposable native folder project before baseline.",
+    "schematic": "Schematic / P1",
+    "disposable": true,
+    "readOnly": true
+  },
+  "knownLimitations": [
+    "Validated one Linux native desktop editor and one disposable project, not hosted sessions or other platforms.",
+    "Canvas captures ran with the editor in the foreground. Captures from a background window, including the late schematic repaint and its warning, were not exercised with this package.",
+    "Writes, file exports, the PCB design-rule check, the 3D preview, PCB placement planning, and hot-swap were not exercised. The fixture is the disposable project used for the 1.34.1 record.",
+    "This package was not installed in EasyEDA Pro 4.1.140."
+  ]
+}
