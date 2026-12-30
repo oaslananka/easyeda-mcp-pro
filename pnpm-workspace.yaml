@@ -29,5 +29,5 @@ overrides:
   '@vue/server-renderer': 3.5.48
   'undici@6.27.0': 6.29.2
   follow-redirects: 1.16.3
-  minimatch: 11.0.20
+  minimatch: 11.0.25
   picomatch: file:vendor/picomatch
